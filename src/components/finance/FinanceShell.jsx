@@ -4,7 +4,7 @@
  * sidebar and refused if opened by link.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, Cloud, CloudOff, Download, HardDrive, LogOut, Menu, Search, X } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, BookOpen, ChevronDown, Cloud, CloudOff, Download, HandCoins, HardDrive, LayoutGrid, LogOut, Menu, Plus, ReceiptText, Search, Undo2, Users, Wallet, X } from 'lucide-react';
 import { BrandHeader } from '../BrandHeader';
 import { NAV_SECTIONS, allowed, findPage } from '../../data/adminNavigation.js';
 import { useFinance } from '../../finance/FinanceContext.jsx';
@@ -87,6 +87,17 @@ const HIDDEN = {
 export function FinanceShell({ onSignOut, installPrompt, onInstallClick }) {
   const { route, navigate, can, user, access } = useFinance();
   const [mobileOpen, setMobileOpen] = useState(false);
+  // Close the phone menu whenever the page changes, and on Escape.
+  useEffect(() => {
+    setMobileOpen(false);
+    window.scrollTo(0, 0);
+  }, [route.path]);
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+    const onKey = (e) => e.key === 'Escape' && setMobileOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobileOpen]);
   const found = findPage(route.path);
   const hidden = HIDDEN[route.path];
 
@@ -118,11 +129,12 @@ export function FinanceShell({ onSignOut, installPrompt, onInstallClick }) {
       <Sidebar mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} onSignOut={onSignOut} user={user} access={access} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Header title={title} section={sectionLabel} onMenu={() => setMobileOpen(true)} installPrompt={installPrompt} onInstallClick={onInstallClick} />
-        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-5 sm:px-6 lg:px-8">
+        <main className="mx-auto w-full max-w-[1400px] flex-1 px-3 py-4 sm:px-6 sm:py-5 lg:px-8">
           <PageStack>{body}</PageStack>
         </main>
-        <footer className="px-6 pb-5 text-center text-[11px] text-[#9CA3AF]">Development build: books and permissions are stored in this browser and are not a secure production accounting system.</footer>
+        <footer className="px-6 pb-24 text-center text-[11px] text-[#9CA3AF] lg:pb-5">Development build: books and permissions are stored in this browser and are not a secure production accounting system.</footer>
       </div>
+      <TabBar current={route.path} onMore={() => setMobileOpen(true)} />
     </div>
   );
 }
@@ -240,8 +252,8 @@ function SyncChip() {
 function Header({ title, section, onMenu, installPrompt, onInstallClick }) {
   return (
     <header className="sticky top-0 z-20 border-b border-[#E5E7EB] bg-white/95 backdrop-blur">
-      <div className="mx-auto flex max-w-[1400px] items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
-        <button type="button" onClick={onMenu} aria-label="Open navigation menu" className="rounded-lg p-2 text-[#374151] hover:bg-[#F3F4F6] lg:hidden">
+      <div className="mx-auto flex max-w-[1400px] items-center gap-2 px-4 py-2.5 sm:gap-3 sm:px-6 sm:py-3 lg:px-8">
+        <button type="button" onClick={onMenu} aria-label="Open navigation menu" className="hidden rounded-lg p-2 text-[#374151] hover:bg-[#F3F4F6] sm:block lg:hidden">
           <Menu className="h-5 w-5" />
         </button>
         <div className="min-w-0 flex-1">
@@ -364,4 +376,112 @@ export function searchAll(query, state, books, fmt, can) {
     for (const [id, r] of Object.entries(REPORTS)) if (has(r.title)) groups.Reports.push({ key: id, title: r.title, path: `reports/${id}`, params: {} });
   }
   return Object.entries(groups).map(([label, items]) => ({ label, items }));
+}
+
+/* ------------------------------------------------------------------ */
+/* Phone tab bar                                                       */
+/* ------------------------------------------------------------------ */
+
+const TABS = [
+  { path: 'dashboard/overview', section: 'dashboard', label: 'Home', icon: LayoutGrid },
+  { path: 'parties/all', section: 'parties', label: 'Parties', icon: Users },
+  { add: true, label: 'New entry', icon: Plus },
+  { path: 'cashmgmt/book', section: 'cashmgmt', label: 'Cash book', icon: BookOpen },
+];
+
+const NEW_ENTRIES = [
+  { path: 'cash/received', label: 'Cash received', hint: 'From a party', icon: ArrowDownLeft, tone: 'text-[#047857] bg-[#ECFDF5]' },
+  { path: 'cash/paid', label: 'Cash paid', hint: 'To a party or an expense', icon: ArrowUpRight, tone: 'text-[#B91C1C] bg-[#FEF2F2]' },
+  { path: 'advances/give', label: 'Give advance', hint: 'Cash out, to be returned', icon: HandCoins, tone: 'text-[#C2410C] bg-[#FFF7ED]' },
+  { path: 'advances/return', label: 'Advance return', hint: 'Cash back from a party', icon: Undo2, tone: 'text-[#047857] bg-[#ECFDF5]' },
+  { path: 'cash/combined-receipt', label: 'Combined receipt', hint: 'One amount from several parties', icon: Wallet, tone: 'text-[#0F3D2E] bg-[#0F3D2E]/8' },
+  { path: 'cash/due', label: 'Contribution due', hint: 'Record what parties owe', icon: ReceiptText, tone: 'text-[#6D28D9] bg-[#F5F3FF]' },
+];
+
+function TabBar({ current, onMore }) {
+  const { navigate, can } = useFinance();
+  const [sheet, setSheet] = useState(false);
+  const section = current.split('/')[0];
+  const entries = NEW_ENTRIES.filter((e) => {
+    const f = findPage(e.path);
+    return f && allowed(f.page, can);
+  });
+  const go = (path) => {
+    setSheet(false);
+    navigate(path);
+  };
+  useEffect(() => {
+    if (!sheet) return undefined;
+    const onKey = (e) => e.key === 'Escape' && setSheet(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sheet]);
+
+  return (
+    <>
+      {sheet && (
+        <div className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={() => setSheet(false)} aria-hidden="true" />
+      )}
+      {sheet && (
+        <div role="dialog" aria-label="New entry" className="fixed inset-x-0 bottom-0 z-50 rounded-t-3xl bg-white px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 shadow-2xl lg:hidden">
+          <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#D1D5DB]" />
+          <div className="mb-2 flex items-center justify-between px-1">
+            <h2 className="font-display text-[16px] font-bold text-[#111827]">New entry</h2>
+            <button type="button" onClick={() => setSheet(false)} aria-label="Close" className="rounded-full p-1.5 text-[#6B7280] hover:bg-[#F3F4F6]">
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {entries.map((e) => (
+              <button key={e.path} type="button" onClick={() => go(e.path)} className="flex flex-col items-start gap-2 rounded-2xl border border-[#E5E7EB] p-3 text-left active:bg-[#F9FAFB]">
+                <span className={`rounded-xl p-2 ${e.tone}`}>
+                  <e.icon className="h-4 w-4" />
+                </span>
+                <span>
+                  <span className="block text-[13px] font-semibold text-[#111827]">{e.label}</span>
+                  <span className="block text-[11.5px] leading-snug text-[#6B7280]">{e.hint}</span>
+                </span>
+              </button>
+            ))}
+            {entries.length === 0 && <p className="col-span-2 py-6 text-center text-[13px] text-[#6B7280]">Your access does not include making entries.</p>}
+          </div>
+        </div>
+      )}
+      <nav aria-label="Quick navigation" className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E5E7EB] bg-white/95 backdrop-blur lg:hidden">
+        <div className="lf-safe-bottom mx-auto grid max-w-md grid-cols-5">
+          {TABS.map((t) => {
+            if (t.add) {
+              return (
+                <div key="add" className="flex justify-center">
+                  <button type="button" onClick={() => setSheet(true)} aria-label="New entry" aria-expanded={sheet} className="-mt-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0F3D2E] text-white shadow-lg shadow-[#0F3D2E]/30 ring-4 ring-[#F6F7F5] active:scale-95">
+                    <Plus className="h-6 w-6" />
+                  </button>
+                </div>
+              );
+            }
+            const f = findPage(t.path);
+            const ok = f && allowed(f.page, can);
+            const active = section === t.section;
+            return (
+              <button
+                key={t.path}
+                type="button"
+                disabled={!ok}
+                onClick={() => navigate(t.path)}
+                aria-current={active ? 'page' : undefined}
+                className={`flex flex-col items-center gap-0.5 py-2 text-[10.5px] font-semibold disabled:opacity-30 ${active ? 'text-[#0F3D2E]' : 'text-[#6B7280]'}`}
+              >
+                <t.icon className={`h-5 w-5 ${active ? 'stroke-[2.4]' : ''}`} />
+                {t.label}
+              </button>
+            );
+          })}
+          <button type="button" onClick={onMore} className="flex flex-col items-center gap-0.5 py-2 text-[10.5px] font-semibold text-[#6B7280]">
+            <Menu className="h-5 w-5" />
+            More
+          </button>
+        </div>
+      </nav>
+    </>
+  );
 }

@@ -336,12 +336,12 @@ export function TransactionsPage({ preset = {} }) {
             <>
               <Th>Date</Th>
               <Th>Voucher</Th>
-              <Th>Party / payee</Th>
+              <Th mobile="wide">Party / payee</Th>
               <Th>Category</Th>
               <Th align="right">Cash in</Th>
               <Th align="right">Cash out</Th>
               <Th>Status</Th>
-              <Th>Entered by</Th>
+              <Th mobile="hide">Entered by</Th>
             </>
           }
         >

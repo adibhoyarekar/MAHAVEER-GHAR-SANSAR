@@ -113,7 +113,7 @@ export function PartiesList() {
         <Table
           head={
             <>
-              <Th>Party</Th>
+              <Th mobile="wide">Party</Th>
               <Th>Type</Th>
               <Th>Group</Th>
               <Th align="right">Contribution due</Th>

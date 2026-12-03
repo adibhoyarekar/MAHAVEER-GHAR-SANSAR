@@ -15,6 +15,9 @@ import { add, maxMoney, sum } from '../../finance/money.js';
 import { FigureCard, FormField, Notice, PageStack, Panel, PanelBody, PanelHeader, buttonPrimary, buttonSecondary, controlClass } from './kit.jsx';
 import { BarChart, DonutChart, HBarChart, LineChart, SERIES, paletteColor } from './charts.jsx';
 
+const chip = (on) =>
+  `shrink-0 rounded-full border px-3.5 py-1.5 text-[12.5px] font-semibold transition ${on ? 'border-[#0F3D2E] bg-[#0F3D2E] text-white' : 'border-[#D1D5DB] bg-white text-[#374151] hover:border-[#9CA3AF]'}`;
+
 export function Dashboard({ view = 'overview' }) {
   const { state, books, fmt, navigate, reload, isAdmin, actor, replaceState } = useFinance();
   const booksEmpty = state.parties.length === 0 && state.transactions.length === 0;
@@ -25,6 +28,7 @@ export function Dashboard({ view = 'overview' }) {
   const today = todayIso();
   const [range, setRange] = useState(view === 'today' ? { from: today, to: today } : { from: '', to: '' });
   const [refreshed, setRefreshed] = useState(null);
+  const [custom, setCustom] = useState(false);
   const t = books.totals;
   const todayCash = cashForPeriod(books, today, today);
   const month = cashForPeriod(books, monthStart(today), today);
@@ -92,58 +96,87 @@ export function Dashboard({ view = 'overview' }) {
           </button>
         </Notice>
       )}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap items-end gap-3">
+      <div className="flex items-center gap-2">
+        <div className="-ml-3 flex min-w-0 flex-1 gap-1.5 overflow-x-auto pl-3 [scrollbar-width:none] sm:ml-0 sm:pl-0" role="group" aria-label="Period">
+          {[
+            ['all', 'All time', { from: '', to: '' }],
+            ['today', 'Today', { from: today, to: today }],
+            ['month', 'This month', { from: monthStart(today), to: today }],
+          ].map(([id, label, r]) => {
+            const on = !custom && range.from === r.from && range.to === r.to;
+            return (
+              <button key={id} type="button" aria-pressed={on} className={chip(on)} onClick={() => { setCustom(false); setRange(r); }}>
+                {label}
+              </button>
+            );
+          })}
+          <button type="button" aria-pressed={custom} className={chip(custom)} onClick={() => setCustom(true)}>
+            Custom dates
+          </button>
+        </div>
+        <button type="button" className={`${buttonSecondary} !px-2.5 sm:!px-4`} onClick={refresh} aria-label="Refresh">
+          <RefreshCw className="h-4 w-4" /> <span className="hidden sm:inline">Refresh</span>
+        </button>
+      </div>
+      {custom && (
+        <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
           <FormField label="From" htmlFor="db-from">
             <input id="db-from" type="date" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} className={controlClass} />
           </FormField>
           <FormField label="To" htmlFor="db-to">
             <input id="db-to" type="date" value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} className={controlClass} />
           </FormField>
-          <div className="flex gap-1 pb-0.5">
-            {[
-              ['All time', { from: '', to: '' }],
-              ['Today', { from: today, to: today }],
-              ['This month', { from: monthStart(today), to: today }],
-            ].map(([label, r]) => (
-              <button key={label} type="button" className={`${buttonSecondary} !px-3 !py-2 text-[12px]`} onClick={() => setRange(r)}>
-                {label}
-              </button>
-            ))}
-          </div>
         </div>
-        <button type="button" className={buttonSecondary} onClick={refresh}>
-          <RefreshCw className="h-4 w-4" /> Refresh
-        </button>
-      </div>
+      )}
       {refreshed && <p className="text-[12px] text-[#6B7280]">Reloaded from this browser’s saved books at {refreshed.toLocaleTimeString()}.</p>}
       {books.warnings.length > 0 && (
         <Notice tone="warning" title={`${books.warnings.length} record(s) need attention`}>
           {books.warnings.slice(0, 3).join(' ')}
         </Notice>
       )}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 2xl:grid-cols-7">
-        <FigureCard label="Current cash in hand" value={fmt.money(t.currentCash)} onClick={() => navigate('cashmgmt/book')} />
-        <FigureCard label="Today’s cash received" value={fmt.money(todayCash.received)} tone="in" onClick={() => navigate('cashmgmt/book', { from: today, to: today })} />
-        <FigureCard label="Today’s cash paid" value={fmt.money(todayCash.paid)} tone="out" onClick={() => navigate('cashmgmt/book', { from: today, to: today })} />
-        <FigureCard label="Monthly cash received" value={fmt.money(month.received)} tone="in" onClick={() => navigate('reports/monthly')} />
-        <FigureCard label="Monthly cash paid" value={fmt.money(month.paid)} tone="out" onClick={() => navigate('reports/monthly')} />
-        <FigureCard label="Gross contribution receivable" value={fmt.money(t.grossContributionReceivable)} tone="out" hint={`Net ${fmt.money(t.netContributionReceivable)} after credits`} onClick={() => navigate('ledgers/contribution')} />
-        <FigureCard label="Contribution credits" value={fmt.money(t.contributionCredits)} tone="credit" onClick={() => navigate('ledgers/credit')} />
+      <section aria-label="Company cash in hand" className="relative overflow-hidden rounded-3xl bg-[#0F3D2E] text-white">
+        <button type="button" onClick={() => navigate('cashmgmt/book')} className="relative block w-full px-5 pb-4 pt-5 text-left sm:px-7 sm:pt-6">
+          <span className="text-[13px] font-medium text-white/70">Cash in hand</span>
+          <span className="font-display mt-1 block text-[38px] font-extrabold leading-none tracking-tight tabular-nums sm:text-[46px]">{fmt.money(t.currentCash)}</span>
+        </button>
+        <div className="relative grid grid-cols-2 border-t border-white/12 sm:grid-cols-4">
+          {[
+            ['Received today', todayCash.received, 'in', { from: today, to: today }],
+            ['Paid today', todayCash.paid, 'out', { from: today, to: today }],
+            ['Received this month', month.received, 'in', 'month'],
+            ['Paid this month', month.paid, 'out', 'month'],
+          ].map(([label, v, dir, target], i) => (
+            <button
+              key={label}
+              type="button"
+              onClick={() => (target === 'month' ? navigate('reports/monthly') : navigate('cashmgmt/book', target))}
+              className={`px-5 py-3 text-left active:bg-white/5 sm:px-7 ${i % 2 ? 'border-l border-white/12' : ''} ${i >= 2 ? 'border-t border-white/12 sm:border-t-0' : ''} ${i === 2 ? 'sm:border-l' : ''}`}
+            >
+              <span className="block text-[11.5px] text-white/65">{label}</span>
+              <span className={`mt-0.5 block text-[15px] font-semibold tabular-nums sm:text-[17px] ${dir === 'in' ? 'text-[#86EFAC]' : 'text-[#FCA5A5]'}`}>
+                {dir === 'in' ? '+' : '−'} {fmt.money(v)}
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
+        <FigureCard label="Contribution receivable" value={fmt.money(t.grossContributionReceivable)} tone="out" hint={`Net ${fmt.money(t.netContributionReceivable)} after credits`} onClick={() => navigate('ledgers/contribution')} />
         <FigureCard label="Outstanding advances" value={fmt.money(t.outstandingAdvances)} tone="pending" onClick={() => navigate('advances/pending')} />
-        <FigureCard label="Excess advance return credits" value={fmt.money(t.advanceReturnCredits)} tone="credit" onClick={() => navigate('ledgers/credit')} />
-        <FigureCard label="Pending settlements" value={String(t.pendingSettlements)} tone={t.pendingSettlements ? 'pending' : undefined} onClick={() => navigate('settlement/history', { status: 'open' })} />
+        <FigureCard label="Contribution credits" value={fmt.money(t.contributionCredits)} tone="credit" onClick={() => navigate('ledgers/credit')} />
+        <FigureCard label="Advance return credits" value={fmt.money(t.advanceReturnCredits)} tone="credit" onClick={() => navigate('ledgers/credit')} />
         <FigureCard label="Unallocated receipts" value={fmt.money(t.unallocatedReceipts)} tone={t.unallocatedReceipts ? 'pending' : undefined} onClick={() => navigate('settlement/unallocated')} />
-        <FigureCard label="Total active parties" value={String(t.activeParties)} onClick={() => navigate('parties/all')} />
-        <FigureCard label="Total party groups" value={String(t.totalGroups)} onClick={() => navigate('parties/groups')} />
-        <FigureCard label="Transactions today" value={String(txToday)} onClick={() => navigate('cash/all', { from: today, to: today })} />
+        <FigureCard label="Pending settlements" value={String(t.pendingSettlements)} tone={t.pendingSettlements ? 'pending' : undefined} onClick={() => navigate('settlement/history', { status: 'open' })} />
+        <FigureCard label="Active parties" value={String(t.activeParties)} onClick={() => navigate('parties/all')} />
+        <FigureCard label="Party groups" value={String(t.totalGroups)} onClick={() => navigate('parties/groups')} />
+        <FigureCard label="Entries today" value={String(txToday)} onClick={() => navigate('cash/all', { from: today, to: today })} />
       </div>
       {(range.from || range.to) && (
         <p className="text-[12px] text-[#6B7280]">
           Selected period: received {fmt.money(period.received)}, paid {fmt.money(period.paid)}, closing {fmt.money(period.closing)}. Charts below follow this period; receivable, advance and credit balances are as on today.
         </p>
       )}
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-2">
         <ChartPanel title="Cash in vs cash out" description={view === 'today' ? 'By day' : 'By month'}>
           {view === 'today' || (range.from && range.from === range.to) ? (
             <BarChart data={days.map((d) => ({ key: d.date, label: fmt.date(d.date), values: { in: d.received, out: d.paid } }))} series={[{ key: 'in', label: 'Cash in', color: SERIES.in }, { key: 'out', label: 'Cash out', color: SERIES.out }]} onSelect={(d) => navigate('cashmgmt/book', { from: d.key, to: d.key })} />

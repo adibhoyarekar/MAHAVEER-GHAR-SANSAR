@@ -260,7 +260,7 @@ export function PartyStatement({ partyId }) {
               <Th>Date</Th>
               <Th>Voucher</Th>
               <Th>Ledger</Th>
-              <Th>Description</Th>
+              <Th mobile="wide">Description</Th>
               <Th align="right">Cash in</Th>
               <Th align="right">Cash out</Th>
               <Th align="right">Contribution due</Th>

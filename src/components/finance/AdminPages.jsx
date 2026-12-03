@@ -828,7 +828,7 @@ export function AuditPage() {
       </FilterPanel>
       <Panel>
         <PanelHeader title={`Audit history (${list.length})`} actions={<ExportMenu title="Audit log" getTables={() => [{ title: 'Audit log', columns: [{ label: 'Event ID' }, { label: 'Date and time' }, { label: 'User' }, { label: 'Module' }, { label: 'Action' }, { label: 'Record' }, { label: 'Description' }, { label: 'Reason' }], rows: list.map((a) => [a.id, fmt.dateTime(a.at), a.user, a.module, a.action, a.recordId || '', a.description || '', a.reason || '']) }]} />} />
-        <Table head={<><Th>When</Th><Th>User</Th><Th>Module</Th><Th>Action</Th><Th>Record</Th><Th>Description</Th></>}>
+        <Table head={<><Th>When</Th><Th>User</Th><Th>Module</Th><Th>Action</Th><Th>Record</Th><Th mobile="wide">Description</Th></>}>
           {list.length === 0 ? (
             <EmptyRow colSpan={6}>No events match.</EmptyRow>
           ) : (

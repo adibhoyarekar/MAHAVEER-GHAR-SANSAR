@@ -105,7 +105,7 @@ function PositionsTable({ title, list, columns = 'all' }) {
       <Table
         head={
           <>
-            <Th>Party</Th>
+            <Th mobile="wide">Party</Th>
             {show('contribution') && <Th align="right">Contribution receivable</Th>}
             {show('advance') && <Th align="right">Advance receivable</Th>}
             {show('credit') && <Th align="right">Credits</Th>}
@@ -487,7 +487,7 @@ export function SettlementHistory() {
           </div>
         }
       />
-      <Table head={<><Th>Number</Th><Th>Date</Th><Th>Party</Th><Th align="right">To collect</Th><Th align="right">To pay</Th><Th>Prepared by</Th><Th>Status</Th></>}>
+      <Table head={<><Th>Number</Th><Th>Date</Th><Th mobile="wide">Party</Th><Th align="right">To collect</Th><Th align="right">To pay</Th><Th>Prepared by</Th><Th>Status</Th></>}>
         {list.length === 0 ? (
           <EmptyRow colSpan={7}>No settlements.</EmptyRow>
         ) : (

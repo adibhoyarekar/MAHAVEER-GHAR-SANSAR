@@ -64,7 +64,7 @@ export function CompanyCashPage() {
       </FigureGrid>
       <Panel>
         <PanelHeader title="Latest transactions" actions={<button type="button" className={buttonSecondary} onClick={() => navigate('cashmgmt/book')}>Open cash book</button>} />
-        <Table head={<><Th>Date</Th><Th>Voucher</Th><Th>Party</Th><Th align="right">Cash in</Th><Th align="right">Cash out</Th><Th align="right">Balance</Th></>}>
+        <Table head={<><Th>Date</Th><Th>Voucher</Th><Th mobile="wide">Party</Th><Th align="right">Cash in</Th><Th align="right">Cash out</Th><Th align="right">Balance</Th></>}>
           {latest.length === 0 ? (
             <EmptyRow colSpan={6}>No cash records yet.</EmptyRow>
           ) : (
@@ -189,7 +189,7 @@ export function CashBookPage() {
       </FigureGrid>
       <Panel>
         <PanelHeader title="Cash book" description={filtered ? 'Running balance is hidden while rows are filtered, because it only makes sense for the full book.' : 'Posted cash records in order. Reversals appear with their originals and net to zero.'} actions={<ExportMenu title="Cash book" getTables={tables} filterLine={filterLine} />} />
-        <Table head={<><Th>Date</Th><Th>Voucher</Th><Th>Party</Th><Th>Description</Th><Th align="right">Cash in</Th><Th align="right">Cash out</Th><Th align="right">Balance</Th><Th>Entered by</Th><Th>Status</Th></>}>
+        <Table head={<><Th>Date</Th><Th>Voucher</Th><Th mobile="wide">Party</Th><Th mobile="wide">Description</Th><Th align="right">Cash in</Th><Th align="right">Cash out</Th><Th align="right">Balance</Th><Th mobile="hide">Entered by</Th><Th>Status</Th></>}>
           <tr className="bg-[#F9FAFB]">
             <Td>{f.from ? fmt.date(f.from) : 'Opening'}</Td>
             <Td />
@@ -329,7 +329,7 @@ export function VerificationPage() {
 function VerificationTable({ list, actions }) {
   const { fmt } = useFinance();
   return (
-    <Table head={<><Th>Date</Th><Th align="right">System</Th><Th align="right">Physical</Th><Th align="right">Difference</Th><Th>Status</Th><Th>Verified by</Th><Th>Remarks</Th><Th>Adjustment</Th>{actions && <Th />}</>}>
+    <Table head={<><Th>Date</Th><Th align="right">System</Th><Th align="right">Physical</Th><Th align="right">Difference</Th><Th>Status</Th><Th mobile="hide">Verified by</Th><Th mobile="wide">Remarks</Th><Th>Adjustment</Th>{actions && <Th />}</>}>
       {list.length === 0 ? (
         <EmptyRow colSpan={actions ? 9 : 8}>No verifications.</EmptyRow>
       ) : (
