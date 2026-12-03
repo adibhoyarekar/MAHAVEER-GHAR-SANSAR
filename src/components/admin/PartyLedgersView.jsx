@@ -108,59 +108,57 @@ export function PartyLedgersView({
   }, [parties, typeFilter, balanceFilter, statusFilter, effectiveQuery]);
 
   return (
-    <div className="space-y-4 sm:space-y-5">
+    <div className="space-y-5 sm:space-y-6">
       {/* Unified 4-Metric Summary Strip */}
-      <section className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-2xs">
-        <div className="grid grid-cols-2 divide-x divide-y divide-[#F3F4F6] lg:grid-cols-4 lg:divide-y-0">
-          <div className="p-3.5 sm:px-5 sm:py-4">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4 sm:p-5">
+            <div className="text-[12px] font-semibold text-[#4B5563]">
               Total parties
             </div>
-            <div className="font-display mt-1 text-lg font-bold tabular-nums text-[#111827] sm:text-2xl">
+            <div className="font-display mt-2.5 text-2xl font-bold leading-none tabular-nums text-[#111827] sm:text-[30px]">
               {metrics.total}
             </div>
-            <div className="mt-0.5 truncate text-[11px] text-[#6B7280]">
+            <div className="mt-2.5 text-[12px] leading-snug text-[#6B7280]">
               Across all party groups
             </div>
           </div>
 
-          <div className="p-3.5 sm:px-5 sm:py-4">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4 sm:p-5">
+            <div className="text-[12px] font-semibold text-[#4B5563]">
               Receivables
             </div>
-            <div className="font-display mt-1 truncate text-lg font-bold tabular-nums text-emerald-700 sm:text-2xl">
+            <div className="font-display mt-2.5 truncate text-2xl font-bold leading-none tabular-nums text-emerald-700 sm:text-[30px]">
               {formatInr(metrics.receivableTotal)}
             </div>
-            <div className="mt-0.5 truncate text-[11px] text-[#6B7280]">
+            <div className="mt-2.5 text-[12px] leading-snug text-[#6B7280]">
               {metrics.receivableCount} debit parties
             </div>
           </div>
 
-          <div className="p-3.5 sm:px-5 sm:py-4">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4 sm:p-5">
+            <div className="text-[12px] font-semibold text-[#4B5563]">
               Payables
             </div>
-            <div className="font-display mt-1 truncate text-lg font-bold tabular-nums text-amber-700 sm:text-2xl">
+            <div className="font-display mt-2.5 truncate text-2xl font-bold leading-none tabular-nums text-amber-700 sm:text-[30px]">
               {formatInr(metrics.payableTotal)}
             </div>
-            <div className="mt-0.5 truncate text-[11px] text-[#6B7280]">
+            <div className="mt-2.5 text-[12px] leading-snug text-[#6B7280]">
               {metrics.payableCount} credit parties
             </div>
           </div>
 
           <div className="bg-[#FAFAFA]/70 p-3.5 sm:px-5 sm:py-4">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
+            <div className="text-[12px] font-semibold text-[#4B5563]">
               Opening balances
             </div>
-            <div className="font-display mt-1 truncate text-lg font-bold tabular-nums text-[#111827] sm:text-2xl">
+            <div className="font-display mt-2.5 truncate text-2xl font-bold leading-none tabular-nums text-[#111827] sm:text-[30px]">
               {formatInr(metrics.openingTotal)}
             </div>
-            <div className="mt-0.5 truncate text-[11px] text-[#6B7280]">
+            <div className="mt-2.5 text-[12px] leading-snug text-[#6B7280]">
               Configured at setup
             </div>
           </div>
-        </div>
-      </section>
+      </div>
 
       {/* Main Directory Card (Filters + Table / Mobile Cards) */}
       <section className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-2xs">
@@ -195,7 +193,7 @@ export function PartyLedgersView({
                 type="button"
                 onClick={() => setFiltersOpen((prev) => !prev)}
                 aria-expanded={filtersOpen}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition ${
+                className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-[13px] font-semibold transition ${
                   filtersOpen || activeFiltersCount > 0
                     ? 'border-[#0F3D2E]/35 bg-[#0F3D2E]/5 text-[#0F3D2E]'
                     : 'border-[#D1D5DB] bg-white text-[#374151]'
@@ -204,7 +202,7 @@ export function PartyLedgersView({
                 <SlidersHorizontal className="h-3.5 w-3.5" />
                 <span>Filters</span>
                 {activeFiltersCount > 0 && (
-                  <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#0F3D2E] px-1 text-[10px] font-bold text-white">
+                  <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#0F3D2E] px-1 text-[11px] font-bold text-white">
                     {activeFiltersCount}
                   </span>
                 )}
@@ -213,7 +211,7 @@ export function PartyLedgersView({
               <button
                 type="button"
                 onClick={onCreateParty}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0F3D2E] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#0B2E22] active:scale-[0.99]"
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0F3D2E] px-4 py-2.5 text-[13px] font-semibold text-white shadow-xs transition hover:bg-[#0B2E22] active:scale-[0.99]"
               >
                 <Plus className="h-4 w-4" />
                 <span>Create party</span>
@@ -226,7 +224,7 @@ export function PartyLedgersView({
                   <button
                     type="button"
                     onClick={() => setTypeFilter('All')}
-                    className="inline-flex items-center gap-1 rounded-full bg-[#F3F4F6] px-2.5 py-1 text-[11px] font-medium text-[#374151]"
+                    className="inline-flex items-center gap-1 rounded-full bg-[#F3F4F6] px-2.5 py-1 text-[12px] font-medium text-[#374151]"
                   >
                     <span>Type: {typeFilter}</span>
                     <X className="h-3 w-3" />
@@ -236,7 +234,7 @@ export function PartyLedgersView({
                   <button
                     type="button"
                     onClick={() => setBalanceFilter('All')}
-                    className="inline-flex items-center gap-1 rounded-full bg-[#F3F4F6] px-2.5 py-1 text-[11px] font-medium text-[#374151]"
+                    className="inline-flex items-center gap-1 rounded-full bg-[#F3F4F6] px-2.5 py-1 text-[12px] font-medium text-[#374151]"
                   >
                     <span>Balance: {balanceFilter}</span>
                     <X className="h-3 w-3" />
@@ -246,7 +244,7 @@ export function PartyLedgersView({
                   <button
                     type="button"
                     onClick={() => setStatusFilter('All')}
-                    className="inline-flex items-center gap-1 rounded-full bg-[#F3F4F6] px-2.5 py-1 text-[11px] font-medium text-[#374151]"
+                    className="inline-flex items-center gap-1 rounded-full bg-[#F3F4F6] px-2.5 py-1 text-[12px] font-medium text-[#374151]"
                   >
                     <span>Status: {statusFilter}</span>
                     <X className="h-3 w-3" />
@@ -259,7 +257,7 @@ export function PartyLedgersView({
               <div className="space-y-3 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3">
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-[#6B7280]">
+                    <label className="mb-1.5 block text-[12px] font-medium text-[#4B5563]">
                       Party type
                     </label>
                     <select
@@ -277,7 +275,7 @@ export function PartyLedgersView({
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-[#6B7280]">
+                    <label className="mb-1.5 block text-[12px] font-medium text-[#4B5563]">
                       Balance type
                     </label>
                     <select
@@ -293,7 +291,7 @@ export function PartyLedgersView({
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-[#6B7280]">
+                    <label className="mb-1.5 block text-[12px] font-medium text-[#4B5563]">
                       Status
                     </label>
                     <select
@@ -315,14 +313,14 @@ export function PartyLedgersView({
                   <button
                     type="button"
                     onClick={clearAllFilters}
-                    className="text-xs font-semibold text-[#6B7280] hover:text-[#111827]"
+                    className="text-[13px] font-semibold text-[#6B7280] hover:text-[#111827]"
                   >
                     Reset filters
                   </button>
                   <button
                     type="button"
                     onClick={() => setFiltersOpen(false)}
-                    className="rounded-lg bg-[#0F3D2E] px-3 py-1.5 text-xs font-semibold text-white"
+                    className="rounded-lg bg-[#0F3D2E] px-3 py-1.5 text-[13px] font-semibold text-white"
                   >
                     Done
                   </button>
@@ -343,7 +341,7 @@ export function PartyLedgersView({
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search by party name, code, mobile or GSTIN..."
                   aria-label="Search party"
-                  className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] py-2 pl-9 pr-8 text-xs text-[#111827] placeholder-[#9CA3AF] transition focus:border-[#0F3D2E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F3D2E]/10"
+                  className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] py-2 pl-9 pr-8 text-[13px] text-[#111827] placeholder-[#9CA3AF] transition focus:border-[#0F3D2E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F3D2E]/10"
                 />
                 {search && (
                   <button
@@ -360,7 +358,7 @@ export function PartyLedgersView({
               <button
                 type="button"
                 onClick={onCreateParty}
-                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#0F3D2E] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#0B2E22] focus:outline-none focus:ring-3 focus:ring-[#0F3D2E]/25"
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#0F3D2E] px-4 py-2 text-[13px] font-semibold text-white shadow-xs transition hover:bg-[#0B2E22] focus:outline-none focus:ring-3 focus:ring-[#0F3D2E]/25"
               >
                 <Plus className="h-4 w-4" />
                 <span>Create party</span>
@@ -383,7 +381,7 @@ export function PartyLedgersView({
                       role="tab"
                       aria-selected={active}
                       onClick={() => setTypeFilter(type)}
-                      className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                      className={`rounded-lg px-3 py-1.5 text-[13px] font-semibold transition ${
                         active
                           ? 'bg-white text-[#111827] shadow-2xs'
                           : 'text-[#6B7280] hover:text-[#111827]'
@@ -400,7 +398,7 @@ export function PartyLedgersView({
                   aria-label="Balance type"
                   value={balanceFilter}
                   onChange={(e) => setBalanceFilter(e.target.value)}
-                  className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-1.5 text-xs font-medium text-[#111827] focus:border-[#0F3D2E] focus:bg-white focus:outline-none"
+                  className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-1.5 text-[13px] font-medium text-[#111827] focus:border-[#0F3D2E] focus:bg-white focus:outline-none"
                 >
                   <option value="All">All balances</option>
                   <option value="Dr">Dr — Receivable</option>
@@ -412,7 +410,7 @@ export function PartyLedgersView({
                   aria-label="Status"
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-1.5 text-xs font-medium text-[#111827] focus:border-[#0F3D2E] focus:bg-white focus:outline-none"
+                  className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-1.5 text-[13px] font-medium text-[#111827] focus:border-[#0F3D2E] focus:bg-white focus:outline-none"
                 >
                   <option value="All">All statuses</option>
                   {PARTY_STATUSES.map((status) => (
@@ -426,7 +424,7 @@ export function PartyLedgersView({
                   <button
                     type="button"
                     onClick={clearAllFilters}
-                    className="ml-1 text-xs font-semibold text-[#0F3D2E] hover:underline"
+                    className="ml-1 text-[13px] font-semibold text-[#0F3D2E] hover:underline"
                   >
                     Reset
                   </button>
@@ -440,16 +438,16 @@ export function PartyLedgersView({
         <div className="hidden overflow-x-auto md:block">
           <table className="w-full border-collapse text-left">
             <thead>
-              <tr className="border-b border-[#E5E7EB] bg-[#F9FAFB] text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
+              <tr className="border-b border-[#E5E7EB] bg-[#F9FAFB] text-[12px] font-semibold text-[#4B5563]">
                 <th className="px-5 py-3">Party</th>
-                <th className="px-4 py-3">Type</th>
-                <th className="px-4 py-3 text-right">Opening</th>
-                <th className="px-4 py-3 text-right">Current Balance</th>
-                <th className="px-4 py-3">Contact</th>
+                <th className="px-5 py-3.5">Type</th>
+                <th className="px-5 py-3.5 text-right">Opening</th>
+                <th className="px-5 py-3.5 text-right">Current Balance</th>
+                <th className="px-5 py-3.5">Contact</th>
                 <th className="px-5 py-3 text-right">Status / Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F3F4F6] text-xs">
+            <tbody className="divide-y divide-[#F3F4F6] text-[13px]">
               {filteredParties.length === 0 ? (
                 <tr>
                   <td
@@ -479,7 +477,7 @@ export function PartyLedgersView({
                         <div className="font-semibold text-[#111827]">
                           {party.name}
                         </div>
-                        <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[#6B7280]">
+                        <div className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[#6B7280]">
                           <span className="font-mono font-semibold text-[#4B5563]">
                             {party.partyCode}
                           </span>
@@ -493,14 +491,14 @@ export function PartyLedgersView({
                           )}
                         </div>
                       </td>
-                      <td className="px-4 py-3.5 text-[#4B5563]">
+                      <td className="px-5 py-4 text-[#4B5563]">
                         {party.partyType || '—'}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3.5 text-right font-medium tabular-nums text-[#374151]">
+                      <td className="whitespace-nowrap px-5 py-4 text-right font-medium tabular-nums text-[#374151]">
                         {openingLabel}
                       </td>
                       <td
-                        className={`whitespace-nowrap px-4 py-3.5 text-right font-semibold tabular-nums ${
+                        className={`whitespace-nowrap px-5 py-4 text-right font-semibold tabular-nums ${
                           currentLabel.startsWith('Dr')
                             ? 'text-emerald-700'
                             : currentLabel.startsWith('Cr')
@@ -510,7 +508,7 @@ export function PartyLedgersView({
                       >
                         {currentLabel}
                       </td>
-                      <td className="px-4 py-3.5 text-[#4B5563]">
+                      <td className="px-5 py-4 text-[#4B5563]">
                         {party.mobile || party.email || '—'}
                       </td>
                       <td
@@ -519,7 +517,7 @@ export function PartyLedgersView({
                       >
                         <div className="inline-flex items-center gap-2">
                           <span
-                            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${
                               party.status === 'Active'
                                 ? 'bg-emerald-50 text-emerald-700'
                                 : 'bg-[#F3F4F6] text-[#6B7280]'
@@ -530,7 +528,7 @@ export function PartyLedgersView({
                           <button
                             type="button"
                             onClick={() => onEditParty(party)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-1 text-xs font-semibold text-[#374151] transition hover:border-[#0F3D2E]/40 hover:text-[#0F3D2E]"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-1 text-[13px] font-semibold text-[#374151] transition hover:border-[#0F3D2E]/40 hover:text-[#0F3D2E]"
                           >
                             <Pencil className="h-3 w-3" />
                             <span>Edit</span>
@@ -548,7 +546,7 @@ export function PartyLedgersView({
         {/* Mobile Cards */}
         <div className="divide-y divide-[#F3F4F6] md:hidden">
           {filteredParties.length === 0 ? (
-            <div className="p-6 text-center text-xs text-[#6B7280]">
+            <div className="p-6 text-center text-[13px] text-[#6B7280]">
               <p>No parties match the current filters.</p>
               {(activeFiltersCount > 0 || search) && (
                 <button
@@ -574,7 +572,7 @@ export function PartyLedgersView({
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 text-[11px] text-[#6B7280]">
+                      <div className="flex items-center gap-1.5 text-[12px] text-[#6B7280]">
                         <span className="font-mono font-semibold">
                           {party.partyCode}
                         </span>
@@ -586,7 +584,7 @@ export function PartyLedgersView({
                       </div>
                     </div>
                     <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                         party.status === 'Active'
                           ? 'bg-emerald-50 text-emerald-700'
                           : 'bg-[#F3F4F6] text-[#6B7280]'
@@ -596,9 +594,9 @@ export function PartyLedgersView({
                     </span>
                   </div>
 
-                  <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-[#F9FAFB] p-2.5 text-xs">
+                  <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-[#F9FAFB] p-2.5 text-[13px]">
                     <div>
-                      <div className="text-[10px] font-semibold uppercase tracking-wide text-[#6B7280]">
+                      <div className="text-[12px] font-semibold text-[#6B7280]">
                         Opening
                       </div>
                       <div className="mt-0.5 font-semibold tabular-nums text-[#374151]">
@@ -609,7 +607,7 @@ export function PartyLedgersView({
                       </div>
                     </div>
                     <div>
-                      <div className="text-[10px] font-semibold uppercase tracking-wide text-[#6B7280]">
+                      <div className="text-[12px] font-semibold text-[#6B7280]">
                         Current
                       </div>
                       <div
@@ -626,7 +624,7 @@ export function PartyLedgersView({
                     </div>
                   </div>
 
-                  <div className="mt-2.5 flex items-center justify-between gap-2 text-xs text-[#6B7280]">
+                  <div className="mt-2.5 flex items-center justify-between gap-2 text-[13px] text-[#6B7280]">
                     <span className="truncate">
                       {party.mobile || party.email || 'No contact added'}
                     </span>
@@ -636,7 +634,7 @@ export function PartyLedgersView({
                         e.stopPropagation();
                         onEditParty(party);
                       }}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0F3D2E]"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-1 text-[12px] font-semibold text-[#0F3D2E]"
                     >
                       <Pencil className="h-3 w-3" />
                       <span>Edit</span>
@@ -650,8 +648,8 @@ export function PartyLedgersView({
       </section>
 
       {/* Footer note */}
-      <div className="flex flex-wrap items-center gap-2 text-xs text-[#6B7280]">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800">
+      <div className="flex flex-wrap items-center gap-2 text-[13px] text-[#6B7280]">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[12px] font-semibold text-emerald-800">
           <ShieldCheck className="h-3.5 w-3.5" />
           Opening balances verified
         </span>

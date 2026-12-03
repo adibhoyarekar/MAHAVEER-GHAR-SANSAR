@@ -95,22 +95,22 @@ export function PartyFormView({
   const inputClass =
     'w-full rounded-xl border border-[#D1D5DB] bg-white px-3.5 py-2.5 text-base text-[#111827] placeholder-[#9CA3AF] transition focus:border-[#0F3D2E] focus:outline-none focus:ring-3 focus:ring-[#0F3D2E]/12 sm:text-sm';
   const labelClass =
-    'mb-1.5 block text-xs font-semibold text-[#374151]';
+    'mb-1.5 block text-[13px] font-semibold text-[#374151]';
 
   return (
-    <div className="space-y-4 sm:space-y-5">
+    <div className="space-y-5 sm:space-y-6">
       {/* Top Back Bar (back button desktop-only; mobile uses system back) */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <button
           type="button"
           onClick={onCancel}
-          className="hidden w-fit items-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2 text-xs font-semibold text-[#374151] transition hover:bg-[#F9FAFB] md:inline-flex"
+          className="hidden w-fit items-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2 text-[13px] font-semibold text-[#374151] transition hover:bg-[#F9FAFB] md:inline-flex"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>Back to Party Ledgers</span>
         </button>
 
-        <span className="text-xs text-[#6B7280]">
+        <span className="text-[13px] text-[#6B7280]">
           Only <span className="font-semibold text-[#111827]">Legal / Trade Name</span> is mandatory; all other fields are optional.
         </span>
       </div>
@@ -129,13 +129,13 @@ export function PartyFormView({
                 <h2 className="font-display text-base font-bold text-[#111827]">
                   Basic Details
                 </h2>
-                <p className="mt-0.5 text-xs text-[#6B7280]">
+                <p className="mt-0.5 text-[13px] text-[#6B7280]">
                   {isEditing
                     ? `Editing ${initialParty.partyCode}`
                     : 'Enter legal / trade name and optional party contact details.'}
                 </p>
               </div>
-              <span className="rounded-full bg-[#F3F4F6] px-2.5 py-1 font-mono text-xs font-semibold text-[#374151]">
+              <span className="rounded-full bg-[#F3F4F6] px-2.5 py-1 font-mono text-[13px] font-semibold text-[#374151]">
                 {form.partyCode || suggestedCode}
               </span>
             </div>
@@ -192,7 +192,7 @@ export function PartyFormView({
                   }`}
                 />
                 {nameError && (
-                  <p className="mt-1.5 text-xs font-medium text-red-600">
+                  <p className="mt-1.5 text-[13px] font-medium text-red-600">
                     {nameError}
                   </p>
                 )}
@@ -272,7 +272,7 @@ export function PartyFormView({
 
               {/* Registered Address */}
               <div className="sm:col-span-2 pt-2">
-                <div className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                <div className="mb-2.5 text-[12px] font-semibold text-[#4B5563]">
                   Registered Address
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -358,7 +358,7 @@ export function PartyFormView({
               <h2 className="font-display text-base font-bold text-[#111827]">
                 Initial / Opening Balance
               </h2>
-              <p className="mt-0.5 text-xs text-[#6B7280]">
+              <p className="mt-0.5 text-[13px] text-[#6B7280]">
                 Optional opening ledger balance when setting up this party.
               </p>
             </div>
@@ -428,11 +428,11 @@ export function PartyFormView({
         {/* Right Side Panel: Record Control + Guide + Save */}
         <div className="flex flex-col gap-4 sm:gap-5">
           {/* 3. Record Control */}
-          <section className="order-1 rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-2xs sm:p-5">
+          <section className="order-1 rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-2xs sm:p-6">
             <h2 className="font-display text-sm font-bold text-[#111827]">
               Record Control
             </h2>
-            <p className="mt-1 text-xs leading-relaxed text-[#6B7280]">
+            <p className="mt-1 text-[13px] leading-relaxed text-[#6B7280]">
               Party records can be made inactive without deleting transaction
               history.
             </p>
@@ -445,7 +445,7 @@ export function PartyFormView({
                     key={statusOption}
                     type="button"
                     onClick={() => updateField('status', statusOption)}
-                    className={`rounded-lg py-2 text-xs font-semibold transition ${
+                    className={`rounded-lg py-2 text-[13px] font-semibold transition ${
                       active
                         ? statusOption === 'Active'
                           ? 'bg-emerald-600 text-white shadow-xs'
@@ -461,13 +461,13 @@ export function PartyFormView({
           </section>
 
           {/* Reference Guide */}
-          <section className="order-3 rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-2xs sm:p-5 xl:order-2">
+          <section className="order-3 rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-2xs sm:p-6 xl:order-2">
             <div className="flex items-center gap-2 text-sm font-bold text-[#111827]">
               <Info className="h-4 w-4 text-[#0F3D2E]" />
               <span>Balance Guide</span>
             </div>
 
-            <div className="mt-3 space-y-2.5 text-xs">
+            <div className="mt-3 space-y-2.5 text-[13px]">
               <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
                 <div className="font-semibold text-emerald-900">
                   Dr — Receivable (Debit)
@@ -487,7 +487,7 @@ export function PartyFormView({
               </div>
             </div>
 
-            <ul className="mt-4 space-y-1.5 text-xs text-[#6B7280]">
+            <ul className="mt-4 space-y-1.5 text-[13px] text-[#6B7280]">
               <li className="flex items-center gap-1.5">
                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#0F3D2E]" />
                 <span>Legal / Trade Name is the only required field.</span>
@@ -512,7 +512,7 @@ export function PartyFormView({
             <button
               type="button"
               onClick={onCancel}
-              className="w-full rounded-xl border border-[#D1D5DB] bg-white px-4 py-2.5 text-xs font-semibold text-[#374151] transition hover:bg-[#F9FAFB]"
+              className="w-full rounded-xl border border-[#D1D5DB] bg-white px-4 py-2.5 text-[13px] font-semibold text-[#374151] transition hover:bg-[#F9FAFB]"
             >
               Cancel
             </button>

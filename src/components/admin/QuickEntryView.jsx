@@ -131,7 +131,7 @@ export function QuickEntryView({
 
   const inputClass =
     'w-full rounded-xl border border-[#D1D5DB] bg-white px-3.5 py-2.5 text-base text-[#111827] placeholder-[#9CA3AF] transition focus:border-[#0F3D2E] focus:outline-none focus:ring-3 focus:ring-[#0F3D2E]/12 sm:text-sm';
-  const labelClass = 'mb-1.5 block text-xs font-semibold text-[#374151]';
+  const labelClass = 'mb-1.5 block text-[13px] font-semibold text-[#374151]';
 
   return (
     <div className="space-y-5">
@@ -154,7 +154,7 @@ export function QuickEntryView({
                 setError('');
                 setNotice('');
               }}
-              className={`shrink-0 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+              className={`shrink-0 rounded-xl border px-3.5 py-2 text-[13px] font-semibold transition ${
                 active
                   ? 'border-[#0F3D2E] bg-[#0F3D2E] text-white shadow-xs'
                   : 'border-[#E5E7EB] bg-white text-[#4B5563] hover:bg-[#F9FAFB] hover:text-[#111827]'
@@ -169,7 +169,7 @@ export function QuickEntryView({
       {notice && (
         <div
           role="status"
-          className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-900"
+          className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[13px] font-medium text-emerald-900"
         >
           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
           <span>{notice}</span>
@@ -179,7 +179,7 @@ export function QuickEntryView({
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-800"
+          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] font-medium text-red-800"
         >
           {error}
         </div>
@@ -223,7 +223,7 @@ export function QuickEntryView({
             </div>
 
             {/* Transaction Details */}
-            <div className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
+            <div className="mb-3 text-[12px] font-semibold text-[#4B5563]">
               Transaction Details
             </div>
 
@@ -359,7 +359,7 @@ export function QuickEntryView({
               <button
                 type="button"
                 onClick={() => handleAction('Draft', false)}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#D1D5DB] bg-white px-4 py-2.5 text-xs font-semibold text-[#374151] transition hover:bg-[#F9FAFB]"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#D1D5DB] bg-white px-4 py-2.5 text-[13px] font-semibold text-[#374151] transition hover:bg-[#F9FAFB]"
               >
                 <Save className="h-3.5 w-3.5" />
                 <span>Save as draft</span>
@@ -368,7 +368,7 @@ export function QuickEntryView({
               <button
                 type="button"
                 onClick={() => handleAction('Posted', true)}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#0F3D2E]/30 bg-[#0F3D2E]/5 px-4 py-2.5 text-xs font-semibold text-[#0F3D2E] transition hover:bg-[#0F3D2E]/10"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#0F3D2E]/30 bg-[#0F3D2E]/5 px-4 py-2.5 text-[13px] font-semibold text-[#0F3D2E] transition hover:bg-[#0F3D2E]/10"
               >
                 <PlusCircle className="h-3.5 w-3.5" />
                 <span>Save & add another</span>
@@ -377,7 +377,7 @@ export function QuickEntryView({
               <button
                 type="button"
                 onClick={() => handleAction('Posted', false)}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0F3D2E] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#0B2E22]"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0F3D2E] px-5 py-2.5 text-[13px] font-semibold text-white shadow-xs transition hover:bg-[#0B2E22]"
               >
                 <FileCheck2 className="h-4 w-4" />
                 <span>Post voucher</span>
@@ -388,23 +388,23 @@ export function QuickEntryView({
 
         {/* Right Column: Posting Preview */}
         <div className="space-y-5">
-          <section className="rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-2xs sm:p-5">
+          <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-2xs sm:p-6">
             <div className="flex items-center justify-between gap-2 border-b border-[#F3F4F6] pb-3.5">
               <div>
                 <h2 className="font-display text-sm font-bold text-[#111827]">
                   Posting preview
                 </h2>
-                <p className="mt-0.5 text-[11px] text-[#6B7280]">
+                <p className="mt-0.5 text-[12px] text-[#6B7280]">
                   Balanced double-entry summary
                 </p>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[12px] font-semibold text-emerald-700">
                 <Scale className="h-3 w-3" />
                 Balanced
               </span>
             </div>
 
-            <div className="mt-4 space-y-2.5 text-xs">
+            <div className="mt-4 space-y-2.5 text-[13px]">
               <div className="flex items-center justify-between rounded-xl bg-[#F9FAFB] px-3 py-2.5">
                 <span className="font-medium text-[#374151]">
                   {isPartyCredit
@@ -428,7 +428,7 @@ export function QuickEntryView({
               </div>
             </div>
 
-            <div className="mt-4 space-y-2 border-t border-[#F3F4F6] pt-3.5 text-xs">
+            <div className="mt-4 space-y-2 border-t border-[#F3F4F6] pt-3.5 text-[13px]">
               <div className="flex items-center justify-between">
                 <span className="text-[#6B7280]">Date</span>
                 <span className="font-medium text-[#111827]">
@@ -453,11 +453,11 @@ export function QuickEntryView({
       {/* Recent Quick Entries */}
       {vouchers.length > 0 && (
         <section className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-2xs">
-          <div className="flex items-center justify-between border-b border-[#E5E7EB] px-4 py-3.5 sm:px-6">
+          <div className="flex items-center justify-between border-b border-[#E5E7EB] px-5 py-4 sm:px-6">
             <h2 className="font-display text-sm font-bold text-[#111827]">
               Recent quick entries
             </h2>
-            <span className="rounded-full bg-[#F3F4F6] px-2 py-0.5 text-[11px] font-semibold text-[#4B5563]">
+            <span className="rounded-full bg-[#F3F4F6] px-2 py-0.5 text-[12px] font-semibold text-[#4B5563]">
               {vouchers.length}
             </span>
           </div>
@@ -466,7 +466,7 @@ export function QuickEntryView({
             {vouchers.slice(0, 10).map((v) => (
               <div
                 key={v.id}
-                className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 text-xs sm:px-6"
+                className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-[13px] sm:px-6"
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -478,7 +478,7 @@ export function QuickEntryView({
                       {v.partyName}
                     </span>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                         v.status === 'Posted'
                           ? 'bg-emerald-50 text-emerald-700'
                           : 'bg-amber-50 text-amber-800'
@@ -487,7 +487,7 @@ export function QuickEntryView({
                       {v.status}
                     </span>
                   </div>
-                  <div className="mt-0.5 text-[11px] text-[#6B7280]">
+                  <div className="mt-0.5 text-[12px] text-[#6B7280]">
                     {formatDisplayDate(v.date)} · {v.voucherType} · {v.mode}
                     {v.receiverName ? ` · Receiver: ${v.receiverName}` : ''}
                   </div>
@@ -501,7 +501,7 @@ export function QuickEntryView({
                     <button
                       type="button"
                       onClick={() => onPostDraft(v.id)}
-                      className="rounded-lg bg-[#0F3D2E] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#0B2E22]"
+                      className="rounded-lg bg-[#0F3D2E] px-2.5 py-1 text-[12px] font-semibold text-white hover:bg-[#0B2E22]"
                     >
                       Post
                     </button>

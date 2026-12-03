@@ -19,6 +19,12 @@ import {
   saveTeamMembers,
 } from '../../utils/userStorage';
 import {
+  loadBackupMeta,
+  loadSettings,
+  saveBackupMeta,
+  saveSettings,
+} from '../../utils/settingsStorage';
+import {
   bootstrapSharedState,
   fetchSharedState,
   pushSyncPatch,
@@ -34,6 +40,7 @@ import { TrialBalanceView } from './TrialBalanceView';
 import { AuditLogView } from './AuditLogView';
 import { DashboardView } from './DashboardView';
 import { ReportsExportsView } from './ReportsExportsView';
+import { SettingsBackupsView } from './SettingsBackupsView';
 
 /**
  * Main Admin shell featuring the sidebar, top header with
@@ -61,6 +68,19 @@ export function AdminLayout({
   const [selectedPartyId, setSelectedPartyId] = useState(null);
   const [returnModeAfterEdit, setReturnModeAfterEdit] = useState('list');
   const [savedNotice, setSavedNotice] = useState(null);
+
+  const [settings, setSettings] = useState(() => loadSettings());
+  const [backupMeta, setBackupMeta] = useState(() => loadBackupMeta());
+
+  const handleSaveSettings = (next) => {
+    setSettings(next);
+    saveSettings(next);
+  };
+
+  const handleBackupTaken = (meta) => {
+    setBackupMeta(meta);
+    saveBackupMeta(meta);
+  };
 
   const applyServerState = useCallback((server) => {
     if (!server || typeof server !== 'object') return;
@@ -418,6 +438,31 @@ export function AdminLayout({
     });
   };
 
+  /** Replaces every book with the contents of a backup file. */
+  const handleRestoreBackup = (data) => {
+    applyServerState({
+      parties: data.parties,
+      transactionsByParty: data.transactionsByParty,
+      vouchers: data.vouchers,
+      teamMembers: data.teamMembers,
+      accessRequests: data.accessRequests,
+    });
+
+    if (data.settings) handleSaveSettings(data.settings);
+
+    setSelectedPartyId(null);
+    setPartyMode('list');
+    setSavedNotice(null);
+
+    pushSyncPatch({
+      parties: data.parties || [],
+      transactionsByParty: data.transactionsByParty || {},
+      vouchers: data.vouchers || [],
+      teamMembers: data.teamMembers || [],
+      accessRequests: data.accessRequests || [],
+    });
+  };
+
   const isDashboard = activeNav === 'dashboard';
   const isPartyLedgers = activeNav === 'party-ledgers';
   const isUsersPermissions = activeNav === 'users-permissions';
@@ -425,11 +470,16 @@ export function AdminLayout({
   const isTrialBalance = activeNav === 'trial-balance';
   const isAuditLog = activeNav === 'audit-log';
   const isReportsExports = activeNav === 'reports-exports';
+  const isSettingsBackups = activeNav === 'settings-backups';
 
   let headerTitle = activeItem.label;
   let headerSubtitle = '';
 
-  if (isReportsExports) {
+  if (isSettingsBackups) {
+    headerTitle = 'Settings & Backups';
+    headerSubtitle =
+      'Set your organisation details and entry defaults, and keep a backup of the books.';
+  } else if (isReportsExports) {
     headerTitle = 'Reports & Exports';
     headerSubtitle =
       'Filter any dataset, export it to Excel, or import parties and vouchers from a spreadsheet.';
@@ -494,8 +544,8 @@ export function AdminLayout({
           onInstallClick={onInstallClick}
         />
 
-        <main className="flex-1 px-4 pt-4 pb-8 sm:px-6 sm:pt-6 lg:p-8">
-          <div className="mx-auto max-w-6xl">
+        <main className="flex-1 px-4 pt-5 pb-10 sm:px-6 sm:pt-6 lg:px-10 lg:py-8">
+          <div className="mx-auto max-w-7xl">
             {isDashboard ? (
               <DashboardView
                 parties={parties}
@@ -625,6 +675,19 @@ export function AdminLayout({
                 globalSearch={searchQuery}
                 onImportParties={handleImportParties}
                 onImportVouchers={handleImportVouchers}
+              />
+            ) : isSettingsBackups ? (
+              <SettingsBackupsView
+                settings={settings}
+                onSaveSettings={handleSaveSettings}
+                parties={parties}
+                transactionsByParty={transactionsByParty}
+                vouchers={vouchers}
+                teamMembers={teamMembers}
+                accessRequests={accessRequests}
+                backupMeta={backupMeta}
+                onBackupTaken={handleBackupTaken}
+                onRestoreBackup={handleRestoreBackup}
               />
             ) : isAuditLog ? (
               <AuditLogView
