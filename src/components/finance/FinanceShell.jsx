@@ -1,0 +1,367 @@
+/**
+ * The signed-in app: sidebar, header (global search, sync status, user),
+ * and the page router. Pages the user may not open are hidden in the
+ * sidebar and refused if opened by link.
+ */
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronDown, Cloud, CloudOff, Download, HardDrive, LogOut, Menu, Search, X } from 'lucide-react';
+import { BrandHeader } from '../BrandHeader';
+import { NAV_SECTIONS, allowed, findPage } from '../../data/adminNavigation.js';
+import { useFinance } from '../../finance/FinanceContext.jsx';
+import { REPORTS } from './ReportsPage.jsx';
+import { NoAccess, Notice, PageStack } from './kit.jsx';
+import { Dashboard } from './Dashboard.jsx';
+import { GroupsPage, PartiesList, PartyDetails, PartyForm } from './PartiesPage.jsx';
+import { TransactionsPage } from './TransactionsPage.jsx';
+import { CombinedPaymentForm, CombinedReceiptForm, ContributionDueForm, QuickCashEntry } from './TxForms.jsx';
+import { AdvanceReturnPage, AdvancesPage, AllLedgers, GiveAdvancePage, LedgerByType, StatementPage } from './LedgerPages.jsx';
+import { CollectionsPage, PartySettlementPage, RecoveriesPage, SettlementCreditsPage, SettlementDashboard, SettlementHistory, UnallocatedPage } from './SettlementPages.jsx';
+import { CashAdjustmentsPage, CashBookPage, CompanyCashPage, DayClosingPage, DenominationCounter, VerificationPage } from './CashPages.jsx';
+import { AdvanceVisualPage, AnalyticsOverview, ContributionVisualPage, CustomGroupPage, MoneyFlowPage, PartyVisualPage, SettlementVisualPage, TimelinePage } from './AnalyticsPages.jsx';
+import { ReportPage } from './ReportsPage.jsx';
+import { AuditPage, BackupPage, CategoriesPage, CompanySettingsPage, DataManagementPage, ImportExportPage, UsersPage, VoucherSettingsPage } from './AdminPages.jsx';
+
+const PAGES = {
+  'dashboard/overview': () => <Dashboard key="overview" />,
+  'dashboard/summary': () => <Dashboard key="summary" view="summary" />,
+  'dashboard/today': () => <Dashboard key="today" view="today" />,
+  'parties/all': () => <PartiesList />,
+  'parties/add': () => <PartyForm key="new" />,
+  'parties/groups': () => <GroupsPage />,
+  'parties/details': () => <PartyDetails />,
+  'parties/import': () => <ImportExportPage />,
+  'cash/all': () => <TransactionsPage key="all" />,
+  'cash/quick': () => <QuickCashEntry key="quick" />,
+  'cash/received': () => <QuickCashEntry key="in" fixedDirection="in" />,
+  'cash/paid': () => <QuickCashEntry key="out" fixedDirection="out" />,
+  'cash/combined-receipt': () => <CombinedReceiptForm />,
+  'cash/combined-payment': () => <CombinedPaymentForm />,
+  'cash/due': () => <ContributionDueForm />,
+  'ledgers/all': () => <AllLedgers />,
+  'ledgers/contribution': (r) => <LedgerByType key={`c-${r.params.id || ''}`} ledger="contribution" />,
+  'ledgers/advance': (r) => <LedgerByType key={`a-${r.params.id || ''}`} ledger="advance" />,
+  'ledgers/credit': (r) => <LedgerByType key={`r-${r.params.id || ''}`} ledger="credit" />,
+  'ledgers/statement': () => <StatementPage />,
+  'advances/all': () => <AdvancesPage key="all" />,
+  'advances/give': () => <GiveAdvancePage />,
+  'advances/return': () => <AdvanceReturnPage />,
+  'advances/pending': () => <AdvancesPage key="pending" view="pending" />,
+  'advances/history': () => <AdvancesPage key="history" view="history" />,
+  'settlement/dashboard': () => <SettlementDashboard />,
+  'settlement/party': (r) => <PartySettlementPage key={`${r.params.id || ''}-${r.params.settlement || ''}-${r.params.done || ''}`} />,
+  'settlement/collections': () => <CollectionsPage />,
+  'settlement/recoveries': () => <RecoveriesPage />,
+  'settlement/credits': () => <SettlementCreditsPage />,
+  'settlement/unallocated': () => <UnallocatedPage />,
+  'settlement/history': (r) => <SettlementHistory key={r.params.status || 'all'} />,
+  'cashmgmt/company': () => <CompanyCashPage />,
+  'cashmgmt/book': (r) => <CashBookPage key={`${r.params.from || ''}-${r.params.to || ''}`} />,
+  'cashmgmt/verify': () => <VerificationPage />,
+  'cashmgmt/counter': () => <DenominationCounter record={false} />,
+  'cashmgmt/closing': () => <DayClosingPage />,
+  'cashmgmt/adjustments': () => <CashAdjustmentsPage />,
+  'visual/overview': () => <AnalyticsOverview />,
+  'visual/money-flow': () => <MoneyFlowPage />,
+  'visual/party': () => <PartyVisualPage />,
+  'visual/custom': (r) => <CustomGroupPage key={r.params.group || 'custom'} />,
+  'visual/contribution': () => <ContributionVisualPage />,
+  'visual/advance': () => <AdvanceVisualPage />,
+  'visual/timeline': () => <TimelinePage />,
+  'visual/settlement': () => <SettlementVisualPage />,
+  ...Object.fromEntries(Object.keys(REPORTS).map((id) => [`reports/${id}`, () => <ReportPage key={id} report={id} />])),
+  'admin/users': () => <UsersPage />,
+  'admin/company': () => <CompanySettingsPage />,
+  'admin/vouchers': () => <VoucherSettingsPage />,
+  'admin/categories': () => <CategoriesPage />,
+  'admin/import-export': () => <ImportExportPage />,
+  'admin/backup': () => <BackupPage />,
+  'admin/audit': () => <AuditPage />,
+  'admin/data': () => <DataManagementPage />,
+};
+
+/** Pages reached by link only (not in the sidebar). */
+const HIDDEN = {
+  'parties/edit': { title: 'Edit party', section: 'Party Management', perm: 'editParty', render: (r) => <PartyForm key={r.params.id} partyId={r.params.id} /> },
+};
+
+export function FinanceShell({ onSignOut, installPrompt, onInstallClick }) {
+  const { route, navigate, can, user, access } = useFinance();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const found = findPage(route.path);
+  const hidden = HIDDEN[route.path];
+
+  let title = 'Page not found';
+  let sectionLabel = '';
+  let body = (
+    <Notice tone="info" title="This page does not exist">
+      <button type="button" className="font-semibold underline" onClick={() => navigate('dashboard/overview')}>
+        Go to the dashboard
+      </button>
+    </Notice>
+  );
+  if (found) {
+    title = found.page.label;
+    sectionLabel = found.section.label;
+    body = allowed(found.page, can) ? PAGES[route.path](route) : <NoAccess />;
+  } else if (hidden) {
+    title = hidden.title;
+    sectionLabel = hidden.section;
+    body = can(hidden.perm) ? hidden.render(route) : <NoAccess />;
+  }
+
+  useEffect(() => {
+    document.title = `${title} · LedgerFlow`;
+  }, [title]);
+
+  return (
+    <div className="flex min-h-screen bg-[#F6F7F5]">
+      <Sidebar mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} onSignOut={onSignOut} user={user} access={access} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Header title={title} section={sectionLabel} onMenu={() => setMobileOpen(true)} installPrompt={installPrompt} onInstallClick={onInstallClick} />
+        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-5 sm:px-6 lg:px-8">
+          <PageStack>{body}</PageStack>
+        </main>
+        <footer className="px-6 pb-5 text-center text-[11px] text-[#9CA3AF]">Development build: books and permissions are stored in this browser and are not a secure production accounting system.</footer>
+      </div>
+    </div>
+  );
+}
+
+function Sidebar({ mobileOpen, onClose, onSignOut, user, access }) {
+  const { route, navigate, can } = useFinance();
+  const current = route.path.split('/')[0];
+  const [open, setOpen] = useState(() => new Set([current]));
+  useEffect(() => {
+    setOpen((s) => (s.has(current) ? s : new Set([...s, current])));
+  }, [current]);
+  const sections = NAV_SECTIONS.map((s) => ({ ...s, pages: s.pages.filter((p) => allowed(p, can)) })).filter((s) => s.pages.length);
+  const go = (path) => {
+    navigate(path);
+    onClose();
+  };
+  const initials = (user.name || user.email).split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
+  return (
+    <>
+      {mobileOpen && <div className="fixed inset-0 z-30 bg-black/30 lg:hidden" onClick={onClose} aria-hidden="true" />}
+      <aside aria-label="Main navigation" className={`fixed inset-y-0 left-0 z-40 flex w-[264px] shrink-0 flex-col border-r border-[#E5E7EB] bg-white transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+        <div className="flex items-center justify-between px-5 py-5">
+          <BrandHeader />
+          <button type="button" onClick={onClose} aria-label="Close navigation menu" className="rounded-lg p-1.5 text-[#6B7280] hover:bg-[#F3F4F6] lg:hidden">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <nav className="flex-1 overflow-y-auto px-3 pb-4">
+          {sections.map((s) => {
+            const Icon = s.icon;
+            const isOpen = open.has(s.id);
+            const active = current === s.id;
+            return (
+              <div key={s.id} className="mb-0.5">
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => setOpen((x) => { const n = new Set(x); if (n.has(s.id)) n.delete(s.id); else n.add(s.id); return n; })}
+                  className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-semibold transition ${active ? 'text-[#0F3D2E]' : 'text-[#374151] hover:bg-[#F3F4F6]'}`}
+                >
+                  <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-[#0F3D2E]' : 'text-[#6B7280]'}`} />
+                  <span className="flex-1 truncate">{s.label}</span>
+                  <ChevronDown className={`h-3.5 w-3.5 text-[#9CA3AF] transition ${isOpen ? 'rotate-180' : ''}`} />
+                </button>
+                {isOpen && (
+                  <ul className="mb-2 ml-[18px] border-l border-[#E5E7EB] pl-2">
+                    {s.pages.map((p) => {
+                      const path = `${s.id}/${p.id}`;
+                      const on = route.path === path;
+                      return (
+                        <li key={p.id}>
+                          <a
+                            href={`#/${path}`}
+                            onClick={(e) => { e.preventDefault(); go(path); }}
+                            aria-current={on ? 'page' : undefined}
+                            className={`block rounded-md px-2.5 py-1.5 text-[13px] transition ${on ? 'bg-[#0F3D2E] font-semibold text-white' : 'text-[#4B5563] hover:bg-[#F3F4F6] hover:text-[#111827]'}`}
+                          >
+                            {p.label}
+                          </a>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
+        </nav>
+        <div className="border-t border-[#E5E7EB] p-4">
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-[#F9FAFB] px-2.5 py-2">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0F3D2E] text-xs font-bold text-white">{initials}</div>
+              <div className="min-w-0 leading-tight">
+                <div className="truncate text-xs font-semibold text-[#111827]">{user.name}</div>
+                <div className="truncate text-[11px] text-[#6B7280]">{access.isAdmin ? 'Admin' : access.user?.role || 'User'}</div>
+              </div>
+            </div>
+            <button type="button" onClick={onSignOut} title="Sign out" aria-label="Sign out" className="rounded-lg p-1.5 text-[#6B7280] hover:bg-white hover:text-red-600">
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      </aside>
+    </>
+  );
+}
+
+function SyncChip() {
+  const { sync, retrySync } = useFinance();
+  const [show, setShow] = useState(false);
+  const Icon = sync.mode === 'shared-dev' ? Cloud : sync.mode === 'error' ? CloudOff : HardDrive;
+  const label = sync.mode === 'shared-dev' ? 'Dev sync' : sync.mode === 'error' ? 'Not synced' : sync.mode === 'checking' ? 'Checking…' : 'This browser only';
+  const tone = sync.mode === 'error' ? 'border-[#FCA5A5] bg-[#FEF2F2] text-[#B91C1C]' : sync.mode === 'shared-dev' ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]' : 'border-[#E5E7EB] bg-white text-[#4B5563]';
+  return (
+    <div className="relative">
+      <button type="button" onClick={() => setShow((x) => !x)} className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-semibold ${tone}`}>
+        <Icon className="h-3.5 w-3.5" />
+        <span className="hidden sm:inline">{label}</span>
+      </button>
+      {show && (
+        <div className="absolute right-0 z-50 mt-2 w-72 rounded-xl border border-[#E5E7EB] bg-white p-3 text-[12px] text-[#374151] shadow-lg">
+          <p>{sync.message}</p>
+          <p className="mt-2 text-[#6B7280]">Records are saved in this browser’s storage. The development sync server only exists when running the app locally; a deployed site does not share data between users or devices.</p>
+          {sync.mode === 'error' && (
+            <button type="button" className="mt-2 font-semibold text-[#0F3D2E] underline" onClick={retrySync}>
+              Retry sync
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Header({ title, section, onMenu, installPrompt, onInstallClick }) {
+  return (
+    <header className="sticky top-0 z-20 border-b border-[#E5E7EB] bg-white/95 backdrop-blur">
+      <div className="mx-auto flex max-w-[1400px] items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
+        <button type="button" onClick={onMenu} aria-label="Open navigation menu" className="rounded-lg p-2 text-[#374151] hover:bg-[#F3F4F6] lg:hidden">
+          <Menu className="h-5 w-5" />
+        </button>
+        <div className="min-w-0 flex-1">
+          {section && <div className="truncate text-[11px] font-medium text-[#6B7280]">{section}</div>}
+          <h1 className="font-display truncate text-[17px] font-bold text-[#111827]">{title}</h1>
+        </div>
+        <GlobalSearch />
+        <SyncChip />
+        {installPrompt && (
+          <button type="button" onClick={onInstallClick} className="hidden items-center gap-1.5 rounded-full border border-[#D1D5DB] bg-white px-3 py-1 text-[12px] font-semibold text-[#0F3D2E] sm:inline-flex">
+            <Download className="h-3.5 w-3.5" /> Install
+          </button>
+        )}
+      </div>
+    </header>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Global search                                                       */
+/* ------------------------------------------------------------------ */
+
+function GlobalSearch() {
+  const { state, books, navigate, fmt, can } = useFinance();
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setOpen(true);
+        setTimeout(() => ref.current?.focus(), 0);
+      }
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  const results = useMemo(() => searchAll(q, state, books, fmt, can), [q, state, books, fmt, can]);
+  const pick = (r) => {
+    navigate(r.path, r.params);
+    setOpen(false);
+    setQ('');
+  };
+  const total = results.reduce((a, g) => a + g.items.length, 0);
+  return (
+    <div className="relative">
+      <button type="button" onClick={() => { setOpen(true); setTimeout(() => ref.current?.focus(), 0); }} aria-label="Search" className="inline-flex items-center gap-2 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] px-2.5 py-1.5 text-[13px] text-[#6B7280] hover:border-[#D1D5DB]">
+        <Search className="h-4 w-4" />
+        <span className="hidden md:inline">Search</span>
+        <kbd className="hidden rounded border border-[#E5E7EB] bg-white px-1 text-[10px] md:inline">Ctrl K</kbd>
+      </button>
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/30 px-4 pt-[10vh]" onClick={() => setOpen(false)}>
+          <div className="w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Search everything">
+            <div className="flex items-center gap-2 border-b border-[#E5E7EB] px-4">
+              <Search className="h-4 w-4 text-[#6B7280]" />
+              <input ref={ref} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Party, code, group, voucher, transaction ID, settlement, description…" aria-label="Search everything" className="w-full py-3.5 text-[14px] outline-none" />
+              <button type="button" aria-label="Close search" onClick={() => setOpen(false)} className="text-[#6B7280]">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="max-h-[60vh] overflow-y-auto py-2">
+              {q.trim().length < 1 ? (
+                <p className="px-4 py-6 text-center text-[13px] text-[#6B7280]">Type to search parties, groups, vouchers, advances, settlements and reports.</p>
+              ) : total === 0 ? (
+                <p className="px-4 py-6 text-center text-[13px] text-[#6B7280]">Nothing matches “{q}”.</p>
+              ) : (
+                results.map((g) =>
+                  g.items.length ? (
+                    <div key={g.label} className="px-2 pb-2">
+                      <div className="px-2 py-1 text-[11px] font-semibold text-[#6B7280]">
+                        {g.label} ({g.items.length})
+                      </div>
+                      {g.items.slice(0, 8).map((r) => (
+                        <button key={r.key} type="button" onClick={() => pick(r)} className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-2 text-left hover:bg-[#F3F4F6]">
+                          <span className="min-w-0">
+                            <span className="block truncate text-[13px] font-medium text-[#111827]">{r.title}</span>
+                            {r.sub && <span className="block truncate text-[12px] text-[#6B7280]">{r.sub}</span>}
+                          </span>
+                          {r.right && <span className="shrink-0 text-[12px] tabular-nums text-[#374151]">{r.right}</span>}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null
+                )
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function searchAll(query, state, books, fmt, can) {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  const has = (...v) => v.filter(Boolean).join(' ').toLowerCase().includes(q);
+  const pname = new Map(state.parties.map((p) => [p.id, p.name]));
+  const groups = { Parties: [], Transactions: [], Groups: [], Advances: [], Settlements: [], Reports: [] };
+  if (can('viewParties')) {
+    for (const p of state.parties) if (has(p.name, p.code, p.mobile, p.email, p.city)) groups.Parties.push({ key: p.id, title: `${p.name} (${p.code})`, sub: [p.type, p.city, p.status].filter(Boolean).join(' · '), path: 'parties/details', params: { id: p.id } });
+    for (const g of state.groups) if (has(g.name, g.code, g.description)) groups.Groups.push({ key: g.id, title: g.name, sub: g.type === 'financial' ? 'Financial contribution group' : 'Reporting group', path: 'visual/custom', params: { group: g.id } });
+  }
+  if (can('viewTransactions')) {
+    for (const t of state.transactions) {
+      const names = (t.allocations || []).map((a) => pname.get(a.partyId)).join(' ');
+      if (has(t.voucherNo, t.id, t.description, t.remarks, t.reference, t.payeeName, names)) groups.Transactions.push({ key: t.id, title: `${t.voucherNo} · ${t.description || t.category}`, sub: `${fmt.date(t.date)} · ${names || t.payeeName || '—'}`, right: fmt.money(t.amount), path: 'cash/all', params: { tx: t.id } });
+    }
+    for (const s of books.parties.values())
+      for (const a of s.advances)
+        if (has(a.voucherNo, a.purpose, s.party.name)) groups.Advances.push({ key: a.id, title: `${a.voucherNo} · ${s.party.name}`, sub: `${a.purpose || 'Advance'} · ${a.status}`, right: fmt.money(a.outstanding), path: 'ledgers/advance', params: { id: s.party.id } });
+  }
+  if (can('viewSettlement')) {
+    for (const s of state.settlements || []) if (has(s.number, s.id, pname.get(s.partyId), s.notes)) groups.Settlements.push({ key: s.id, title: `${s.number} · ${pname.get(s.partyId) || ''}`, sub: s.status, path: 'settlement/party', params: { settlement: s.id } });
+  }
+  if (can('viewReports')) {
+    for (const [id, r] of Object.entries(REPORTS)) if (has(r.title)) groups.Reports.push({ key: id, title: r.title, path: `reports/${id}`, params: {} });
+  }
+  return Object.entries(groups).map(([label, items]) => ({ label, items }));
+}
