@@ -33,6 +33,7 @@ import { UsersPermissionsView } from './UsersPermissionsView';
 import { QuickEntryView } from './QuickEntryView';
 import { TrialBalanceView } from './TrialBalanceView';
 import { AuditLogView } from './AuditLogView';
+import { DashboardView } from './DashboardView';
 
 /**
  * Main Admin shell featuring the sidebar, top header with
@@ -302,6 +303,45 @@ export function AdminLayout({
     applyPostedVoucherToLedger(updated, nextVouchers);
   };
 
+  const isAdminUser = useMemo(() => {
+    const email = (adminUser.email || '').toLowerCase();
+    const match = teamMembers.find(
+      (member) => (member.email || '').toLowerCase() === email
+    );
+    return match ? match.role === 'Admin' : true;
+  }, [adminUser.email, teamMembers]);
+
+  const handleDeleteAllData = () => {
+    const keptMembers = teamMembers.filter(
+      (member) =>
+        (member.email || '').toLowerCase() ===
+        (adminUser.email || '').toLowerCase()
+    );
+
+    setParties([]);
+    setTransactionsByParty({});
+    setVouchers([]);
+    setAccessRequests([]);
+    setTeamMembers(keptMembers);
+    setSelectedPartyId(null);
+    setPartyMode('list');
+    setSavedNotice(null);
+
+    saveParties([]);
+    saveAllTransactions({});
+    saveVouchers([]);
+    saveAccessRequests([]);
+    saveTeamMembers(keptMembers);
+
+    pushSyncPatch({
+      parties: [],
+      transactionsByParty: {},
+      vouchers: [],
+      accessRequests: [],
+      teamMembers: keptMembers,
+    });
+  };
+
   const handleUpdateMembersAndRequests = (nextMembers, nextRequests) => {
     setTeamMembers(nextMembers);
     setAccessRequests(nextRequests);
@@ -387,7 +427,13 @@ export function AdminLayout({
         <main className="flex-1 px-4 pt-4 pb-24 sm:px-6 sm:pt-6 lg:p-8">
           <div className="mx-auto max-w-6xl">
             {isDashboard ? (
-              <section aria-label="Dashboard content" className="min-h-[320px]" />
+              <DashboardView
+                parties={parties}
+                transactionsByParty={transactionsByParty}
+                vouchers={vouchers}
+                canDeleteAllData={isAdminUser}
+                onDeleteAllData={handleDeleteAllData}
+              />
             ) : isPartyLedgers ? (
               partyMode === 'detail' && selectedParty ? (
                 <PartyDetailView
