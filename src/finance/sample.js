@@ -4,7 +4,7 @@
  * loaded from Administration into an empty book for training.
  */
 
-import { emptyState, saveGroup, saveParty, createCombinedReceipt, createCombinedPayment, createCashReceipt, createAdvanceReturn } from './service.js';
+import { emptyState, saveGroup, saveParty, createCombinedReceipt, createCombinedPayment, createCashReceipt, createCashPayment, createAdvance, createAdvanceReturn, createContributionDue, setOpeningCash } from './service.js';
 
 export const SAMPLE_EXPECTED = {
   currentCash: 37,
@@ -74,4 +74,55 @@ export function buildSampleState(actor, { date = '2026-04-01' } = {}) {
   step(createCashReceipt, { date, time: '11:00', partyId: ids.E, amount: 7, category: 'contribution', description: 'T7 contribution from E' });
 
   return { state, ids, groupId: group.id };
+}
+
+/** ISO date `days` before `iso`. */
+function daysBefore(iso, days) {
+  const d = new Date(`${iso}T00:00:00`);
+  d.setDate(d.getDate() - days);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+export const DEMO_EXPECTED = {
+  currentCash: 6950, // 5,000 opening + 1,200 + 1,500 + 300 − 800 − 250
+  cashReceived: 3000,
+  cashPaid: 1050,
+  grossContributionReceivable: 1800, // party 1: 2,000 + 500 − 1,200 = 1,300; party 2: 1,500 + 500 − 1,500 = 500
+  outstandingAdvances: 500,
+};
+
+/**
+ * A small dummy book with two parties, for trying the screens. Every amount
+ * is posted through the service functions, so all figures come from real
+ * records. Dates run over the week before `date`.
+ */
+export function buildDemoState(actor, { date = '2026-04-08' } = {}) {
+  let state = emptyState();
+  const step = (fn, input, opts) => {
+    const out = fn(state, input, actor, opts);
+    state = out.state;
+    return out.record;
+  };
+  const start = daysBefore(date, 6);
+
+  step(setOpeningCash, { amount: 5000, date: start });
+  const one = step(saveParty, { code: 'DEMO-1', name: 'Demo Party One', type: 'Business', mobile: '', openingContributionDue: 2000, effectiveDate: start });
+  const two = step(saveParty, { code: 'DEMO-2', name: 'Demo Party Two', type: 'Individual', mobile: '', openingContributionDue: 1500, effectiveDate: start });
+
+  step(createCashReceipt, { date: start, time: '10:00', partyId: one.id, amount: 1200, category: 'contribution', description: 'Demo: part contribution from Party One' });
+  step(createCashReceipt, { date: daysBefore(date, 5), time: '11:00', partyId: two.id, amount: 1500, category: 'contribution', description: 'Demo: full contribution from Party Two' });
+  step(createAdvance, { date: daysBefore(date, 4), time: '12:00', partyId: two.id, amount: 800, purpose: 'Demo advance', description: 'Demo: advance to Party Two' });
+  step(createCashPayment, { date: daysBefore(date, 3), time: '15:00', amount: 250, category: 'expense', expenseCategory: 'Office expense', payeeName: 'Local stationery shop', description: 'Demo: tea and stationery' });
+  step(createAdvanceReturn, { date: daysBefore(date, 2), time: '16:00', partyId: two.id, amount: 300, description: 'Demo: part advance return from Party Two' });
+  step(createContributionDue, {
+    date: daysBefore(date, 1),
+    allocations: [
+      { partyId: one.id, amount: 500 },
+      { partyId: two.id, amount: 500 },
+    ],
+    description: 'Demo: monthly contribution due',
+  });
+
+  return { state, ids: { one: one.id, two: two.id } };
 }

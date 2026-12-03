@@ -18,7 +18,7 @@ import { buildMultiSheetXlsx, downloadBytes } from '../../utils/exportExcel.js';
 import { IMPORT_TARGETS, applyImport, autoMap, templateHeaders, validateImport } from '../../finance/importer.js';
 import { backupFileName, buildBackup, downloadJson, loadSafetySnapshot, readBackup, saveSafetySnapshot } from '../../finance/backup.js';
 import { applyMigration, markMigrationDone, migrationRecord, previewMigration, VOUCHER_MAPPING } from '../../finance/migration.js';
-import { buildSampleState } from '../../finance/sample.js';
+import { buildDemoState, buildSampleState } from '../../finance/sample.js';
 import { saveOwnerEmail } from '../../finance/permissions.js';
 import { CATEGORY_LABELS, CREDIT_LABELS, todayIso } from '../../finance/format.js';
 import { maxMoney } from '../../finance/money.js';
@@ -952,8 +952,25 @@ export function DataManagementPage() {
       </Panel>
       {(state.legacy || []).length > 0 && <LegacyReview />}
       <Panel>
-        <PanelHeader title="Sample data" description="Loads the documented sample (parties SMP-A to SMP-J, one financial group and seven transactions) so you can see every screen working. Only possible while the books are empty." />
-        <PanelBody>
+        <PanelHeader title="Sample data" description="Dummy records for trying the screens. Only possible while the books are empty; remove them later with Delete all financial data." />
+        <PanelBody className="space-y-3">
+          <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={buttonPrimary}
+            disabled={!empty || !isAdmin}
+            onClick={() => {
+              try {
+                const { state: demo } = buildDemoState(actor, { date: todayIso() });
+                replaceState({ ...demo, audit: [...(state.audit || []), ...(demo.audit || [])] });
+                setMsg('Demo data loaded: 2 parties and 6 transactions.');
+              } catch (e) {
+                setError(e.message);
+              }
+            }}
+          >
+            Load demo data (2 parties)
+          </button>
           <button
             type="button"
             className={buttonSecondary}
@@ -968,8 +985,10 @@ export function DataManagementPage() {
               }
             }}
           >
-            Load sample data
+            Load test sample (10 parties)
           </button>
+          </div>
+          <p className="text-[12px] text-[#6B7280]">Demo data: Demo Party One and Demo Party Two, ₹5,000 opening cash, contributions, an advance and its part return, one expense and a monthly due, dated over the past week. The test sample is the 10-party scenario the accounting checks use.</p>
           {!empty && <p className="mt-2 text-[12px] text-[#6B7280]">The books already have records, so the sample cannot be loaded.</p>}
         </PanelBody>
       </Panel>

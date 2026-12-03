@@ -10,12 +10,18 @@ import { cashForPeriod, dailyCashSummary } from '../../finance/engine.js';
 import { cashBalanceSeries, cashPieces, monthlyCash } from '../../finance/viz.js';
 import { monthLabel, monthStart, todayIso } from '../../finance/format.js';
 import { SETTLEMENT_STATUSES } from '../../finance/constants.js';
+import { buildDemoState } from '../../finance/sample.js';
 import { add, maxMoney, sum } from '../../finance/money.js';
-import { FigureCard, FormField, Notice, PageStack, Panel, PanelBody, PanelHeader, buttonSecondary, controlClass } from './kit.jsx';
+import { FigureCard, FormField, Notice, PageStack, Panel, PanelBody, PanelHeader, buttonPrimary, buttonSecondary, controlClass } from './kit.jsx';
 import { BarChart, DonutChart, HBarChart, LineChart, SERIES, paletteColor } from './charts.jsx';
 
 export function Dashboard({ view = 'overview' }) {
-  const { state, books, fmt, navigate, reload } = useFinance();
+  const { state, books, fmt, navigate, reload, isAdmin, actor, replaceState } = useFinance();
+  const booksEmpty = state.parties.length === 0 && state.transactions.length === 0;
+  const loadDemo = () => {
+    const { state: demo } = buildDemoState(actor, { date: todayIso() });
+    replaceState({ ...demo, audit: [...(state.audit || []), ...(demo.audit || [])] });
+  };
   const today = todayIso();
   const [range, setRange] = useState(view === 'today' ? { from: today, to: today } : { from: '', to: '' });
   const [refreshed, setRefreshed] = useState(null);
@@ -78,6 +84,14 @@ export function Dashboard({ view = 'overview' }) {
 
   return (
     <PageStack>
+      {booksEmpty && isAdmin && (
+        <Notice title="The books are empty">
+          <p>Add your first party, or load dummy data with two parties to see every screen working. You can delete it later from Administration → Data Management.</p>
+          <button type="button" className={`${buttonPrimary} mt-2`} onClick={loadDemo}>
+            Load demo data (2 parties)
+          </button>
+        </Notice>
+      )}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-wrap items-end gap-3">
           <FormField label="From" htmlFor="db-from">
@@ -108,7 +122,7 @@ export function Dashboard({ view = 'overview' }) {
           {books.warnings.slice(0, 3).join(' ')}
         </Notice>
       )}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-7">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 2xl:grid-cols-7">
         <FigureCard label="Current cash in hand" value={fmt.money(t.currentCash)} onClick={() => navigate('cashmgmt/book')} />
         <FigureCard label="Today’s cash received" value={fmt.money(todayCash.received)} tone="in" onClick={() => navigate('cashmgmt/book', { from: today, to: today })} />
         <FigureCard label="Today’s cash paid" value={fmt.money(todayCash.paid)} tone="out" onClick={() => navigate('cashmgmt/book', { from: today, to: today })} />

@@ -411,11 +411,11 @@ export function FigureCard({ label, value, hint, tone, icon: Icon, onClick }) {
   const Tag = onClick ? 'button' : 'div';
   return (
     <Tag type={onClick ? 'button' : undefined} onClick={onClick} className={`rounded-2xl border border-[#E5E7EB] bg-white p-4 text-left sm:p-5 ${onClick ? 'transition hover:border-[#0F3D2E]/40 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-[#0F3D2E]/20' : ''}`}>
-      <div className="flex items-center gap-2 text-[12px] font-medium text-[#4B5563]">
+      <div className="flex items-start gap-2 text-[12px] font-medium leading-snug text-[#4B5563]">
         {Icon && <Icon className="h-4 w-4 shrink-0 text-[#6B7280]" />}
-        <span className="truncate">{label}</span>
+        <span>{label}</span>
       </div>
-      <div className={`font-display mt-2.5 truncate text-[22px] font-bold leading-none tabular-nums sm:text-[26px] ${color}`}>{value}</div>
+      <div title={typeof value === 'string' ? value : undefined} className={`font-display mt-2.5 truncate text-[22px] font-bold leading-none tabular-nums sm:text-[26px] ${color}`}>{value}</div>
       {hint && <div className="mt-2 text-[12px] leading-snug text-[#6B7280]">{hint}</div>}
     </Tag>
   );
