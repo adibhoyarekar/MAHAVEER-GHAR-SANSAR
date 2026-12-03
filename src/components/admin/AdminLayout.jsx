@@ -32,6 +32,7 @@ import { PartyDetailView } from './PartyDetailView';
 import { UsersPermissionsView } from './UsersPermissionsView';
 import { QuickEntryView } from './QuickEntryView';
 import { TrialBalanceView } from './TrialBalanceView';
+import { AuditLogView } from './AuditLogView';
 
 /**
  * Main Admin shell featuring the sidebar, top header with
@@ -317,11 +318,16 @@ export function AdminLayout({
   const isUsersPermissions = activeNav === 'users-permissions';
   const isQuickEntry = activeNav === 'quick-entry';
   const isTrialBalance = activeNav === 'trial-balance';
+  const isAuditLog = activeNav === 'audit-log';
 
   let headerTitle = activeItem.label;
   let headerSubtitle = '';
 
-  if (isTrialBalance) {
+  if (isAuditLog) {
+    headerTitle = 'Audit Log';
+    headerSubtitle =
+      'Trace every posting, change and access event with user, record and device details.';
+  } else if (isTrialBalance) {
     headerTitle = 'Trial Balance';
     headerSubtitle =
       'Verify debit and credit balances for the selected accounting period.';
@@ -490,6 +496,15 @@ export function AdminLayout({
                 parties={parties}
                 transactionsByParty={transactionsByParty}
                 vouchers={vouchers}
+                globalSearch={searchQuery}
+              />
+            ) : isAuditLog ? (
+              <AuditLogView
+                vouchers={vouchers}
+                parties={parties}
+                teamMembers={teamMembers}
+                accessRequests={accessRequests}
+                adminName={adminUser.name}
                 globalSearch={searchQuery}
               />
             ) : (
