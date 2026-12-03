@@ -32,7 +32,7 @@ const PREVIEW_LIMIT = 25;
 function Field({ label, children }) {
   return (
     <div>
-      <label className="mb-1 block text-[11px] font-semibold text-[#6B7280]">
+      <label className="mb-1.5 block text-[12px] font-medium text-[#4B5563]">
         {label}
       </label>
       {children}
@@ -41,7 +41,7 @@ function Field({ label, children }) {
 }
 
 const inputClass =
-  'w-full rounded-xl border border-[#D1D5DB] bg-white px-3 py-2 text-sm text-[#111827] placeholder-[#9CA3AF] focus:border-[#0F3D2E] focus:outline-none md:rounded-xl md:border-[#E5E7EB] md:bg-[#F9FAFB] md:py-2 md:text-xs md:font-medium md:focus:bg-white';
+  'w-full rounded-xl border border-[#D1D5DB] bg-white px-3 py-2 text-sm text-[#111827] placeholder-[#9CA3AF] focus:border-[#0F3D2E] focus:outline-none md:rounded-xl md:border-[#E5E7EB] md:bg-[#F9FAFB] md:py-2 md:text-[13px] md:font-medium md:focus:bg-white';
 
 /**
  * Reports & Exports: pick a dataset, narrow it with the same filters the
@@ -255,7 +255,7 @@ export function ReportsExportsView({
   const activeTarget = IMPORT_TARGETS.find((t) => t.id === importTarget);
 
   return (
-    <div className="space-y-4 sm:space-y-5">
+    <div className="space-y-5 sm:space-y-6">
       {/* Report picker */}
       <section className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-2xs">
         <div className="flex flex-wrap items-center gap-2 border-b border-[#E5E7EB] p-3.5 sm:p-5">
@@ -264,7 +264,7 @@ export function ReportsExportsView({
               key={type.id}
               type="button"
               onClick={() => setReportId(type.id)}
-              className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+              className={`rounded-xl px-3.5 py-2 text-[13px] font-semibold transition ${
                 reportId === type.id
                   ? 'bg-[#0F3D2E] text-white shadow-xs'
                   : 'border border-[#D1D5DB] bg-white text-[#374151] hover:bg-[#F9FAFB]'
@@ -286,7 +286,7 @@ export function ReportsExportsView({
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={`Search ${reportLabel.toLowerCase()}...`}
                 aria-label="Search report"
-                className="w-full rounded-xl border border-[#D1D5DB] bg-[#F9FAFB] py-2.5 pl-9 pr-8 text-sm text-[#111827] placeholder-[#9CA3AF] focus:border-[#0F3D2E] focus:bg-white focus:outline-none sm:py-2 sm:text-xs"
+                className="w-full rounded-xl border border-[#D1D5DB] bg-[#F9FAFB] py-2.5 pl-9 pr-8 text-sm text-[#111827] placeholder-[#9CA3AF] focus:border-[#0F3D2E] focus:bg-white focus:outline-none sm:py-2 sm:text-[13px]"
               />
               {search && (
                 <button
@@ -304,7 +304,7 @@ export function ReportsExportsView({
               type="button"
               onClick={() => setFiltersOpen((prev) => !prev)}
               aria-expanded={filtersOpen}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-[13px] font-semibold transition ${
                 filtersOpen || activeFilterCount > 0
                   ? 'border-[#0F3D2E]/35 bg-[#0F3D2E]/5 text-[#0F3D2E]'
                   : 'border-[#D1D5DB] bg-white text-[#374151]'
@@ -313,7 +313,7 @@ export function ReportsExportsView({
               <SlidersHorizontal className="h-3.5 w-3.5" />
               <span>Filters</span>
               {activeFilterCount > 0 && (
-                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#0F3D2E] px-1 text-[10px] font-bold text-white">
+                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#0F3D2E] px-1 text-[11px] font-bold text-white">
                   {activeFilterCount}
                 </span>
               )}
@@ -323,7 +323,7 @@ export function ReportsExportsView({
               <button
                 type="button"
                 onClick={resetFilters}
-                className="px-1 text-xs font-semibold text-[#0F3D2E] hover:underline"
+                className="px-1 text-[13px] font-semibold text-[#0F3D2E] hover:underline"
               >
                 Reset
               </button>
@@ -333,7 +333,7 @@ export function ReportsExportsView({
               type="button"
               onClick={handleExport}
               disabled={rows.length === 0}
-              className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-[#0F3D2E] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#0B2E22] disabled:cursor-not-allowed disabled:bg-[#9CA3AF]"
+              className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-[#0F3D2E] px-4 py-2 text-[13px] font-semibold text-white shadow-xs transition hover:bg-[#0B2E22] disabled:cursor-not-allowed disabled:bg-[#9CA3AF]"
             >
               <FileSpreadsheet className="h-3.5 w-3.5" />
               <span>Export Excel</span>
@@ -478,7 +478,7 @@ export function ReportsExportsView({
             </div>
           )}
 
-          <p className="text-[11px] text-[#6B7280]">
+          <p className="text-[12px] text-[#6B7280]">
             {rows.length} row{rows.length === 1 ? '' : 's'} match ·{' '}
             {describeFilters(reportId, filters, parties)}
           </p>
@@ -488,11 +488,11 @@ export function ReportsExportsView({
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left">
             <thead>
-              <tr className="border-b border-[#E5E7EB] bg-[#F9FAFB] text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
+              <tr className="border-b border-[#E5E7EB] bg-[#F9FAFB] text-[12px] font-semibold text-[#4B5563]">
                 {columns.map((column) => (
                   <th
                     key={column.key}
-                    className={`whitespace-nowrap px-4 py-3 ${
+                    className={`whitespace-nowrap px-5 py-3.5 ${
                       column.numeric ? 'text-right' : ''
                     }`}
                   >
@@ -501,7 +501,7 @@ export function ReportsExportsView({
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F3F4F6] text-xs">
+            <tbody className="divide-y divide-[#F3F4F6] text-[13px]">
               {rows.length === 0 ? (
                 <tr>
                   <td
@@ -520,7 +520,7 @@ export function ReportsExportsView({
                     {columns.map((column) => (
                       <td
                         key={column.key}
-                        className={`px-4 py-3 ${
+                        className={`px-5 py-3.5 ${
                           column.numeric
                             ? 'whitespace-nowrap text-right tabular-nums'
                             : ''
@@ -541,7 +541,7 @@ export function ReportsExportsView({
         </div>
 
         {rows.length > PREVIEW_LIMIT && (
-          <div className="border-t border-[#E5E7EB] bg-[#F9FAFB] px-4 py-2.5 text-[11px] text-[#6B7280]">
+          <div className="border-t border-[#E5E7EB] bg-[#F9FAFB] px-4 py-2.5 text-[12px] text-[#6B7280]">
             Showing the first {PREVIEW_LIMIT} of {rows.length} rows. The export
             contains all {rows.length}.
           </div>
@@ -555,7 +555,7 @@ export function ReportsExportsView({
             <FileUp className="h-4 w-4" />
             Import from Excel
           </h2>
-          <p className="mt-1 text-[11px] text-[#6B7280] sm:text-xs">
+          <p className="mt-1 text-[12px] text-[#6B7280] sm:text-[13px]">
             Upload a .xlsx or .csv file. Rows are checked before anything is
             saved, and you confirm the import after reviewing the preview.
           </p>
@@ -565,7 +565,7 @@ export function ReportsExportsView({
           {importNotice && (
             <div
               role="status"
-              className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-900"
+              className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-[13px] font-medium text-emerald-900"
             >
               <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
               <span>{importNotice}</span>
@@ -575,7 +575,7 @@ export function ReportsExportsView({
           {importError && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-900"
+              className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[13px] font-medium text-rose-900"
             >
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
               <span>{importError}</span>
@@ -613,7 +613,7 @@ export function ReportsExportsView({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F3D2E] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#0B2E22]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F3D2E] px-4 py-2 text-[13px] font-semibold text-white shadow-xs transition hover:bg-[#0B2E22]"
             >
               <Upload className="h-3.5 w-3.5" />
               <span>Choose file</span>
@@ -628,20 +628,20 @@ export function ReportsExportsView({
                   `${importTarget}-import-template.xlsx`
                 )
               }
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#D1D5DB] bg-white px-4 py-2 text-xs font-semibold text-[#374151] transition hover:bg-[#F9FAFB]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#D1D5DB] bg-white px-4 py-2 text-[13px] font-semibold text-[#374151] transition hover:bg-[#F9FAFB]"
             >
               <FileDown className="h-3.5 w-3.5" />
               <span>Download template</span>
             </button>
           </div>
 
-          <p className="text-[11px] text-[#6B7280]">
+          <p className="text-[12px] text-[#6B7280]">
             Expected columns: {activeTarget.headers.join(', ')}.
           </p>
 
           {importPreview && (
             <div className="space-y-3 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
                 <span className="font-semibold text-[#111827]">
                   {importPreview.fileName}
                 </span>
@@ -656,7 +656,7 @@ export function ReportsExportsView({
               </div>
 
               {importPreview.invalid.length > 0 && (
-                <div className="max-h-40 overflow-y-auto rounded-lg border border-rose-200 bg-white p-2.5 text-[11px] text-rose-900">
+                <div className="max-h-40 overflow-y-auto rounded-lg border border-rose-200 bg-white p-2.5 text-[12px] text-rose-900">
                   {importPreview.invalid.slice(0, 20).map((item) => (
                     <div key={item.rowNumber} className="py-0.5">
                       <span className="font-semibold">Row {item.rowNumber}:</span>{' '}
@@ -673,7 +673,7 @@ export function ReportsExportsView({
 
               {importPreview.valid.length > 0 && (
                 <div className="max-h-48 overflow-auto rounded-lg border border-[#E5E7EB] bg-white">
-                  <table className="w-full text-left text-[11px]">
+                  <table className="w-full text-left text-[12px]">
                     <tbody className="divide-y divide-[#F3F4F6]">
                       {importPreview.valid.slice(0, 10).map((item) => (
                         <tr key={item.rowNumber}>
@@ -705,7 +705,7 @@ export function ReportsExportsView({
                   type="button"
                   onClick={applyImport}
                   disabled={importPreview.valid.length === 0}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F3D2E] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#0B2E22] disabled:cursor-not-allowed disabled:bg-[#9CA3AF]"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F3D2E] px-4 py-2 text-[13px] font-semibold text-white shadow-xs transition hover:bg-[#0B2E22] disabled:cursor-not-allowed disabled:bg-[#9CA3AF]"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   <span>Import {importPreview.valid.length} rows</span>
@@ -713,7 +713,7 @@ export function ReportsExportsView({
                 <button
                   type="button"
                   onClick={() => setImportPreview(null)}
-                  className="rounded-xl border border-[#D1D5DB] bg-white px-4 py-2 text-xs font-semibold text-[#374151] transition hover:bg-[#F9FAFB]"
+                  className="rounded-xl border border-[#D1D5DB] bg-white px-4 py-2 text-[13px] font-semibold text-[#374151] transition hover:bg-[#F9FAFB]"
                 >
                   Cancel
                 </button>

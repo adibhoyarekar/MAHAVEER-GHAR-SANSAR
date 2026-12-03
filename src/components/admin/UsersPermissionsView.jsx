@@ -131,12 +131,12 @@ export function UsersPermissionsView({
   };
 
   return (
-    <div className="space-y-4 sm:space-y-5">
+    <div className="space-y-5 sm:space-y-6">
       {/* Top 3 KPI Cards: New Requests, Total Users, Active Users */}
-      <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
-        <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3.5 shadow-2xs sm:p-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+        <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4 sm:p-5">
           <div className="flex items-center justify-between gap-1.5">
-            <span className="truncate text-[11px] font-medium text-[#6B7280] sm:text-xs">
+            <span className="truncate text-[12px] font-medium text-[#6B7280] sm:text-[13px]">
               New requests
             </span>
             <UserPlus
@@ -146,43 +146,43 @@ export function UsersPermissionsView({
             />
           </div>
           <div
-            className={`font-display mt-1.5 text-xl font-bold tabular-nums sm:mt-2 sm:text-2xl ${
+            className={`font-display mt-2.5 text-2xl font-bold leading-none tabular-nums sm:text-[30px] ${
               requests.length > 0 ? 'text-amber-700' : 'text-[#111827]'
             }`}
           >
             {requests.length}
           </div>
-          <div className="mt-0.5 truncate text-[11px] text-[#6B7280]">
+          <div className="mt-2.5 text-[12px] leading-snug text-[#6B7280]">
             Pending approval
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3.5 shadow-2xs sm:p-4">
+        <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4 sm:p-5">
           <div className="flex items-center justify-between gap-1.5">
-            <span className="truncate text-[11px] font-medium text-[#6B7280] sm:text-xs">
+            <span className="truncate text-[12px] font-medium text-[#6B7280] sm:text-[13px]">
               Total users
             </span>
             <Users className="h-4 w-4 shrink-0 text-[#0F3D2E]" />
           </div>
-          <div className="font-display mt-1.5 text-xl font-bold tabular-nums text-[#111827] sm:mt-2 sm:text-2xl">
+          <div className="font-display mt-2.5 text-2xl font-bold leading-none tabular-nums text-[#111827] sm:text-[30px]">
             {members.length}
           </div>
-          <div className="mt-0.5 truncate text-[11px] text-[#6B7280]">
+          <div className="mt-2.5 text-[12px] leading-snug text-[#6B7280]">
             Team accounts
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3.5 shadow-2xs sm:p-4">
+        <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4 sm:p-5">
           <div className="flex items-center justify-between gap-1.5">
-            <span className="truncate text-[11px] font-medium text-[#6B7280] sm:text-xs">
+            <span className="truncate text-[12px] font-medium text-[#6B7280] sm:text-[13px]">
               Active users
             </span>
             <UserCheck className="h-4 w-4 shrink-0 text-emerald-600" />
           </div>
-          <div className="font-display mt-1.5 text-xl font-bold tabular-nums text-emerald-700 sm:mt-2 sm:text-2xl">
+          <div className="font-display mt-2.5 text-2xl font-bold leading-none tabular-nums text-emerald-700 sm:text-[30px]">
             {activeCount}
           </div>
-          <div className="mt-0.5 truncate text-[11px] text-[#6B7280]">
+          <div className="mt-2.5 text-[12px] leading-snug text-[#6B7280]">
             Currently active
           </div>
         </div>
@@ -190,24 +190,24 @@ export function UsersPermissionsView({
 
       {/* New Access Requests Section */}
       <section className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-2xs">
-        <div className="flex items-center justify-between border-b border-[#F3F4F6] px-4 py-3.5 sm:px-6">
+        <div className="flex items-center justify-between border-b border-[#F3F4F6] px-5 py-4 sm:px-6">
           <div className="flex items-center gap-2">
             <h2 className="font-display text-sm font-bold text-[#111827] sm:text-base">
               New requests
             </h2>
             {requests.length > 0 && (
-              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[12px] font-semibold text-amber-800">
                 {requests.length} pending
               </span>
             )}
           </div>
-          <span className="hidden text-xs text-[#6B7280] sm:inline">
+          <span className="hidden text-[13px] text-[#6B7280] sm:inline">
             Assign role and permission before approving
           </span>
         </div>
 
         {requests.length === 0 ? (
-          <div className="px-4 py-6 text-center text-xs text-[#6B7280] sm:px-6">
+          <div className="px-4 py-6 text-center text-[13px] text-[#6B7280] sm:px-6">
             No pending access requests right now.
           </div>
         ) : (
@@ -217,17 +217,17 @@ export function UsersPermissionsView({
               return (
                 <div
                   key={req.email}
-                  className="flex flex-col gap-3 p-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between"
+                  className="flex flex-col gap-3 p-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-xs font-bold text-amber-800">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-[13px] font-bold text-amber-800">
                       {getInitials(req.fullName)}
                     </div>
                     <div className="min-w-0">
                       <div className="truncate text-sm font-semibold text-[#111827]">
                         {req.fullName}
                       </div>
-                      <div className="truncate text-xs text-[#6B7280]">
+                      <div className="truncate text-[13px] text-[#6B7280]">
                         {req.email} · Requested{' '}
                         {formatRequestTime(req.requestedAt)}
                       </div>
@@ -241,7 +241,7 @@ export function UsersPermissionsView({
                       onChange={(e) =>
                         updateDraft(req.email, { role: e.target.value })
                       }
-                      className="rounded-xl border border-[#D1D5DB] bg-white px-2.5 py-2 text-xs font-medium text-[#111827] focus:border-[#0F3D2E] focus:outline-none"
+                      className="rounded-xl border border-[#D1D5DB] bg-white px-3 py-2.5 text-[13px] font-medium text-[#111827] focus:border-[#0F3D2E] focus:outline-none"
                     >
                       {USER_ROLES.map((role) => (
                         <option key={role} value={role}>
@@ -256,7 +256,7 @@ export function UsersPermissionsView({
                       onChange={(e) =>
                         updateDraft(req.email, { access: e.target.value })
                       }
-                      className="rounded-xl border border-[#D1D5DB] bg-white px-2.5 py-2 text-xs font-medium text-[#111827] focus:border-[#0F3D2E] focus:outline-none"
+                      className="rounded-xl border border-[#D1D5DB] bg-white px-3 py-2.5 text-[13px] font-medium text-[#111827] focus:border-[#0F3D2E] focus:outline-none"
                     >
                       {ACCESS_MODES.map((mode) => (
                         <option key={mode} value={mode}>
@@ -268,7 +268,7 @@ export function UsersPermissionsView({
                     <button
                       type="button"
                       onClick={() => handleApproveRequest(req)}
-                      className="inline-flex items-center gap-1 rounded-xl bg-[#0F3D2E] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#0B2E22]"
+                      className="inline-flex items-center gap-1 rounded-xl bg-[#0F3D2E] px-3.5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#0B2E22]"
                     >
                       <Check className="h-3.5 w-3.5" />
                       <span>Approve</span>
@@ -278,7 +278,7 @@ export function UsersPermissionsView({
                       type="button"
                       onClick={() => handleRejectRequest(req.email)}
                       aria-label={`Decline ${req.fullName}`}
-                      className="inline-flex items-center gap-1 rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-xs font-semibold text-[#6B7280] transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+                      className="inline-flex items-center gap-1 rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-[13px] font-semibold text-[#6B7280] transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"
                     >
                       <X className="h-3.5 w-3.5" />
                       <span>Decline</span>
@@ -293,13 +293,13 @@ export function UsersPermissionsView({
 
       {/* Team Members Section */}
       <section className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-2xs">
-        <div className="space-y-3 border-b border-[#E5E7EB] p-4 sm:px-6">
+        <div className="space-y-3 border-b border-[#E5E7EB] p-5 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex items-center gap-2">
               <h2 className="font-display text-sm font-bold text-[#111827] sm:text-base">
                 Team members
               </h2>
-              <span className="rounded-full bg-[#F3F4F6] px-2 py-0.5 text-[11px] font-semibold text-[#4B5563]">
+              <span className="rounded-full bg-[#F3F4F6] px-2 py-0.5 text-[12px] font-semibold text-[#4B5563]">
                 {filteredMembers.length}
               </span>
             </div>
@@ -319,7 +319,7 @@ export function UsersPermissionsView({
                     role="tab"
                     aria-selected={active}
                     onClick={() => setAccessFilter(tab)}
-                    className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                    className={`rounded-lg px-2.5 py-1.5 text-[13px] font-semibold transition ${
                       active
                         ? 'bg-white text-[#111827] shadow-2xs'
                         : 'text-[#6B7280] hover:text-[#111827]'
@@ -340,7 +340,7 @@ export function UsersPermissionsView({
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search username, email, role or assigned by..."
               aria-label="Search team members"
-              className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] py-2 pl-8.5 pr-8 text-sm text-[#111827] placeholder-[#9CA3AF] focus:border-[#0F3D2E] focus:bg-white focus:outline-none md:text-xs"
+              className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] py-2.5 pl-9 pr-8 text-sm text-[#111827] placeholder-[#9CA3AF] focus:border-[#0F3D2E] focus:bg-white focus:outline-none md:text-[13px]"
             />
             {search && (
               <button
@@ -359,17 +359,17 @@ export function UsersPermissionsView({
         <div className="hidden overflow-x-auto md:block">
           <table className="w-full border-collapse text-left">
             <thead>
-              <tr className="border-b border-[#E5E7EB] bg-[#F9FAFB] text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
+              <tr className="border-b border-[#E5E7EB] bg-[#F9FAFB] text-[12px] font-semibold text-[#4B5563]">
                 <th className="px-6 py-3">Username</th>
-                <th className="px-4 py-3">Email</th>
-                <th className="px-4 py-3">Role</th>
-                <th className="px-4 py-3">Assigned by</th>
-                <th className="px-4 py-3">Last active</th>
-                <th className="px-4 py-3">Permission</th>
+                <th className="px-5 py-3.5">Email</th>
+                <th className="px-5 py-3.5">Role</th>
+                <th className="px-5 py-3.5">Assigned by</th>
+                <th className="px-5 py-3.5">Last active</th>
+                <th className="px-5 py-3.5">Permission</th>
                 <th className="px-6 py-3 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F3F4F6] text-xs">
+            <tbody className="divide-y divide-[#F3F4F6] text-[13px]">
               {filteredMembers.length === 0 ? (
                 <tr>
                   <td
@@ -384,7 +384,7 @@ export function UsersPermissionsView({
                   <tr key={member.id} className="hover:bg-[#F9FAFB]/70">
                     <td className="px-6 py-3.5">
                       <div className="flex items-center gap-2.5">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0F3D2E]/10 text-[11px] font-bold text-[#0F3D2E]">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0F3D2E]/10 text-[12px] font-bold text-[#0F3D2E]">
                           {getInitials(member.username)}
                         </div>
                         <div>
@@ -392,7 +392,7 @@ export function UsersPermissionsView({
                             {member.username}
                           </div>
                           <div
-                            className={`text-[11px] font-medium ${
+                            className={`text-[12px] font-medium ${
                               member.status === 'Active'
                                 ? 'text-emerald-700'
                                 : 'text-[#9CA3AF]'
@@ -403,26 +403,26 @@ export function UsersPermissionsView({
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3.5 text-[#4B5563]">
+                    <td className="px-5 py-4 text-[#4B5563]">
                       {member.email}
                     </td>
-                    <td className="px-4 py-3.5 font-medium text-[#111827]">
+                    <td className="px-5 py-4 font-medium text-[#111827]">
                       {member.role}
                     </td>
-                    <td className="px-4 py-3.5 text-[#4B5563]">
+                    <td className="px-5 py-4 text-[#4B5563]">
                       {member.assignedBy}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3.5 text-[#4B5563]">
+                    <td className="whitespace-nowrap px-5 py-4 text-[#4B5563]">
                       {member.lastActive}
                     </td>
-                    <td className="px-4 py-3.5">
+                    <td className="px-5 py-4">
                       {member.access === 'Edit' ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[12px] font-semibold text-emerald-700">
                           <Pencil className="h-3 w-3" />
                           <span>Can Edit</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#F3F4F6] px-2.5 py-0.5 text-[11px] font-semibold text-[#4B5563]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#F3F4F6] px-2.5 py-0.5 text-[12px] font-semibold text-[#4B5563]">
                           <Eye className="h-3 w-3" />
                           <span>View Only</span>
                         </span>
@@ -432,7 +432,7 @@ export function UsersPermissionsView({
                       <button
                         type="button"
                         onClick={() => setEditingMember({ ...member })}
-                        className="rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-1 text-xs font-semibold text-[#374151] transition hover:border-[#0F3D2E]/40 hover:text-[#0F3D2E]"
+                        className="rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-1 text-[13px] font-semibold text-[#374151] transition hover:border-[#0F3D2E]/40 hover:text-[#0F3D2E]"
                       >
                         Manage
                       </button>
@@ -447,15 +447,15 @@ export function UsersPermissionsView({
         {/* Mobile Team Member Rows */}
         <div className="divide-y divide-[#F3F4F6] md:hidden">
           {filteredMembers.length === 0 ? (
-            <div className="px-4 py-8 text-center text-xs text-[#6B7280]">
+            <div className="px-4 py-8 text-center text-[13px] text-[#6B7280]">
               No team members match your search.
             </div>
           ) : (
             filteredMembers.map((member) => (
-              <div key={member.id} className="space-y-2.5 p-4">
+              <div key={member.id} className="space-y-2.5 px-5 py-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0F3D2E]/10 text-xs font-bold text-[#0F3D2E]">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0F3D2E]/10 text-[13px] font-bold text-[#0F3D2E]">
                       {getInitials(member.username)}
                     </div>
                     <div className="min-w-0">
@@ -471,7 +471,7 @@ export function UsersPermissionsView({
                           }`}
                         />
                       </div>
-                      <div className="truncate text-xs text-[#6B7280]">
+                      <div className="truncate text-[13px] text-[#6B7280]">
                         {member.email}
                       </div>
                     </div>
@@ -480,15 +480,15 @@ export function UsersPermissionsView({
                   <button
                     type="button"
                     onClick={() => setEditingMember({ ...member })}
-                    className="shrink-0 rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0F3D2E]"
+                    className="shrink-0 rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-1 text-[12px] font-semibold text-[#0F3D2E]"
                   >
                     Manage
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#F9FAFB] p-2.5 text-xs">
+                <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#F9FAFB] p-2.5 text-[13px]">
                   <div>
-                    <div className="text-[10px] font-semibold uppercase text-[#6B7280]">
+                    <div className="text-[12px] font-semibold text-[#6B7280]">
                       Role
                     </div>
                     <div className="mt-0.5 font-semibold text-[#111827]">
@@ -496,7 +496,7 @@ export function UsersPermissionsView({
                     </div>
                   </div>
                   <div>
-                    <div className="text-[10px] font-semibold uppercase text-[#6B7280]">
+                    <div className="text-[12px] font-semibold text-[#6B7280]">
                       Permission
                     </div>
                     <div className="mt-0.5 font-semibold text-[#111827]">
@@ -504,7 +504,7 @@ export function UsersPermissionsView({
                     </div>
                   </div>
                   <div>
-                    <div className="text-[10px] font-semibold uppercase text-[#6B7280]">
+                    <div className="text-[12px] font-semibold text-[#6B7280]">
                       Assigned by
                     </div>
                     <div className="mt-0.5 text-[#374151]">
@@ -512,7 +512,7 @@ export function UsersPermissionsView({
                     </div>
                   </div>
                   <div>
-                    <div className="text-[10px] font-semibold uppercase text-[#6B7280]">
+                    <div className="text-[12px] font-semibold text-[#6B7280]">
                       Last active
                     </div>
                     <div className="mt-0.5 text-[#374151]">
@@ -540,7 +540,7 @@ export function UsersPermissionsView({
                 <h3 className="font-display text-base font-bold text-[#111827]">
                   {editingMember.username}
                 </h3>
-                <p className="text-xs text-[#6B7280]">{editingMember.email}</p>
+                <p className="text-[13px] text-[#6B7280]">{editingMember.email}</p>
               </div>
               <button
                 type="button"
@@ -554,7 +554,7 @@ export function UsersPermissionsView({
 
             <form onSubmit={handleSaveMemberEdit} className="mt-4 space-y-4">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#374151]">
+                <label className="mb-1.5 block text-[13px] font-semibold text-[#374151]">
                   Role
                 </label>
                 <select
@@ -576,7 +576,7 @@ export function UsersPermissionsView({
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#374151]">
+                <label className="mb-1.5 block text-[13px] font-semibold text-[#374151]">
                   Permission (Edit or View only)
                 </label>
                 <div className="grid grid-cols-2 rounded-xl bg-[#F3F4F6] p-1">
@@ -592,7 +592,7 @@ export function UsersPermissionsView({
                             access: mode,
                           }))
                         }
-                        className={`rounded-lg py-2 text-xs font-semibold transition ${
+                        className={`rounded-lg py-2 text-[13px] font-semibold transition ${
                           active
                             ? 'bg-white text-[#111827] shadow-xs'
                             : 'text-[#6B7280]'
@@ -606,7 +606,7 @@ export function UsersPermissionsView({
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#374151]">
+                <label className="mb-1.5 block text-[13px] font-semibold text-[#374151]">
                   Account Status
                 </label>
                 <div className="grid grid-cols-2 rounded-xl bg-[#F3F4F6] p-1">
@@ -622,7 +622,7 @@ export function UsersPermissionsView({
                             status,
                           }))
                         }
-                        className={`rounded-lg py-2 text-xs font-semibold transition ${
+                        className={`rounded-lg py-2 text-[13px] font-semibold transition ${
                           active
                             ? status === 'Active'
                               ? 'bg-emerald-600 text-white shadow-xs'
@@ -641,13 +641,13 @@ export function UsersPermissionsView({
                 <button
                   type="button"
                   onClick={() => setEditingMember(null)}
-                  className="rounded-xl border border-[#D1D5DB] bg-white px-4 py-2 text-xs font-semibold text-[#374151]"
+                  className="rounded-xl border border-[#D1D5DB] bg-white px-4 py-2 text-[13px] font-semibold text-[#374151]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-[#0F3D2E] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0B2E22]"
+                  className="rounded-xl bg-[#0F3D2E] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#0B2E22]"
                 >
                   Save changes
                 </button>
