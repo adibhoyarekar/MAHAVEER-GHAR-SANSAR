@@ -1,18 +1,13 @@
 import {
   LayoutDashboard,
   FilePlus2,
-  BookOpen,
   Landmark,
   Users,
-  FolderTree,
-  CheckSquare,
-  GitCompareArrows,
   BarChart3,
   Scale,
   UserCog,
   History,
   Settings,
-  ShieldAlert,
 } from 'lucide-react';
 
 export const ADMIN_NAV_GROUPS = [
@@ -21,7 +16,6 @@ export const ADMIN_NAV_GROUPS = [
     items: [
       { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
       { id: 'quick-entry', label: 'Quick Entry', icon: FilePlus2 },
-      { id: 'day-book', label: 'Day Book', icon: BookOpen },
     ],
   },
   {
@@ -29,18 +23,6 @@ export const ADMIN_NAV_GROUPS = [
     items: [
       { id: 'cash-bank', label: 'Cash & Bank', icon: Landmark },
       { id: 'party-ledgers', label: 'Party Ledgers', icon: Users },
-      { id: 'chart-of-accounts', label: 'Chart of Accounts', icon: FolderTree },
-    ],
-  },
-  {
-    label: 'OPERATIONS',
-    items: [
-      { id: 'voucher-approvals', label: 'Voucher Approvals', icon: CheckSquare },
-      {
-        id: 'bank-reconciliation',
-        label: 'Bank Reconciliation',
-        icon: GitCompareArrows,
-      },
     ],
   },
   {
@@ -56,7 +38,6 @@ export const ADMIN_NAV_GROUPS = [
       { id: 'users-permissions', label: 'Users & Permissions', icon: UserCog },
       { id: 'audit-log', label: 'Audit Log', icon: History },
       { id: 'settings-backups', label: 'Settings & Backups', icon: Settings },
-      { id: 'data-governance', label: 'Data Governance', icon: ShieldAlert },
     ],
   },
 ];
