@@ -25,7 +25,6 @@ import {
 } from '../../utils/syncClient';
 import { AdminSidebar } from './AdminSidebar';
 import { AdminHeader } from './AdminHeader';
-import { MobileBottomNav } from './MobileBottomNav';
 import { PartyLedgersView } from './PartyLedgersView';
 import { PartyFormView } from './PartyFormView';
 import { PartyDetailView } from './PartyDetailView';
@@ -424,7 +423,7 @@ export function AdminLayout({
           onInstallClick={onInstallClick}
         />
 
-        <main className="flex-1 px-4 pt-4 pb-24 sm:px-6 sm:pt-6 lg:p-8">
+        <main className="flex-1 px-4 pt-4 pb-8 sm:px-6 sm:pt-6 lg:p-8">
           <div className="mx-auto max-w-6xl">
             {isDashboard ? (
               <DashboardView
@@ -563,12 +562,6 @@ export function AdminLayout({
           </div>
         </main>
       </div>
-
-      <MobileBottomNav
-        activeNav={activeNav}
-        onSelectNav={handleSelectNav}
-        onOpenMore={() => setMobileOpen(true)}
-      />
     </div>
   );
 }
