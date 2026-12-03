@@ -33,6 +33,7 @@ import { QuickEntryView } from './QuickEntryView';
 import { TrialBalanceView } from './TrialBalanceView';
 import { AuditLogView } from './AuditLogView';
 import { DashboardView } from './DashboardView';
+import { ReportsExportsView } from './ReportsExportsView';
 
 /**
  * Main Admin shell featuring the sidebar, top header with
@@ -341,6 +342,71 @@ export function AdminLayout({
     });
   };
 
+  const handleImportParties = (records) => {
+    const byId = new Map(parties.map((item) => [item.id, item]));
+    records.forEach((record) => {
+      const existing = byId.get(record.id);
+      byId.set(record.id, existing ? { ...existing, ...record } : record);
+    });
+    const next = Array.from(byId.values()).map((item) =>
+      recalculatePartyClosing(item, transactionsByParty[item.id] || [])
+    );
+
+    setParties(next);
+    saveParties(next);
+    pushSyncPatch({ parties: next });
+  };
+
+  const handleImportVouchers = (records) => {
+    const nextVouchers = [...records, ...vouchers];
+    setVouchers(nextVouchers);
+    saveVouchers(nextVouchers);
+
+    const posted = records.filter((voucher) => voucher.status === 'Posted');
+    if (posted.length === 0) {
+      pushSyncPatch({ vouchers: nextVouchers });
+      return;
+    }
+
+    const nextTxMap = { ...transactionsByParty };
+    posted.forEach((voucher) => {
+      const meta =
+        VOUCHER_TYPES.find((v) => v.id === voucher.voucherType) ||
+        VOUCHER_TYPES[0];
+      const isCredit = meta.partyEffect === 'credit';
+      const descParts = [
+        `${voucher.voucherType} · ${voucher.voucherNumber}`,
+        voucher.narration || voucher.mode,
+        voucher.reference ? `Ref: ${voucher.reference}` : null,
+      ].filter(Boolean);
+
+      nextTxMap[voucher.partyId] = [
+        ...(nextTxMap[voucher.partyId] || []),
+        {
+          id: `tx-${voucher.id}`,
+          date: voucher.date,
+          description: descParts.join(' · '),
+          debit: isCredit ? 0 : voucher.amount,
+          credit: isCredit ? voucher.amount : 0,
+        },
+      ];
+    });
+
+    const nextParties = parties.map((item) =>
+      recalculatePartyClosing(item, nextTxMap[item.id] || [])
+    );
+
+    setTransactionsByParty(nextTxMap);
+    saveAllTransactions(nextTxMap);
+    setParties(nextParties);
+    saveParties(nextParties);
+    pushSyncPatch({
+      vouchers: nextVouchers,
+      transactionsByParty: nextTxMap,
+      parties: nextParties,
+    });
+  };
+
   const handleUpdateMembersAndRequests = (nextMembers, nextRequests) => {
     setTeamMembers(nextMembers);
     setAccessRequests(nextRequests);
@@ -358,11 +424,16 @@ export function AdminLayout({
   const isQuickEntry = activeNav === 'quick-entry';
   const isTrialBalance = activeNav === 'trial-balance';
   const isAuditLog = activeNav === 'audit-log';
+  const isReportsExports = activeNav === 'reports-exports';
 
   let headerTitle = activeItem.label;
   let headerSubtitle = '';
 
-  if (isAuditLog) {
+  if (isReportsExports) {
+    headerTitle = 'Reports & Exports';
+    headerSubtitle =
+      'Filter any dataset, export it to Excel, or import parties and vouchers from a spreadsheet.';
+  } else if (isAuditLog) {
     headerTitle = 'Audit Log';
     headerSubtitle =
       'Trace every posting, change and access event with user, record and device details.';
@@ -542,6 +613,18 @@ export function AdminLayout({
                 transactionsByParty={transactionsByParty}
                 vouchers={vouchers}
                 globalSearch={searchQuery}
+              />
+            ) : isReportsExports ? (
+              <ReportsExportsView
+                parties={parties}
+                transactionsByParty={transactionsByParty}
+                vouchers={vouchers}
+                teamMembers={teamMembers}
+                accessRequests={accessRequests}
+                adminName={adminUser.name}
+                globalSearch={searchQuery}
+                onImportParties={handleImportParties}
+                onImportVouchers={handleImportVouchers}
               />
             ) : isAuditLog ? (
               <AuditLogView
