@@ -296,6 +296,56 @@ export function downloadPartyStatementExcel(party, statement) {
   );
 }
 
+/**
+ * Exports exactly the rows a report screen is showing, with the active
+ * filters recorded in the header so the file explains its own scope.
+ */
+export function downloadReportExcel({
+  reportLabel,
+  columns,
+  rows,
+  filterSummary,
+  filename,
+}) {
+  const sheetRows = [
+    [`LedgerFlow — ${reportLabel}`],
+    ['Filters', filterSummary],
+    ['Rows', rows.length, 'Generated', formatDisplayDate(new Date().toISOString().slice(0, 10))],
+    [],
+    columns.map((column) => column.label),
+    ...rows.map((row) =>
+      columns.map((column) => {
+        const value = row[column.key];
+        if (column.numeric) {
+          const numeric = Number(value) || 0;
+          return numeric === 0 ? '' : numeric;
+        }
+        return value ?? '';
+      })
+    ),
+  ];
+
+  const bytes = buildWorkbookXlsx({
+    sheetName: reportLabel.slice(0, 28),
+    colWidths: columns.map((column) => column.width || 18),
+    rows: sheetRows,
+    boldRows: [0, 4],
+  });
+
+  triggerXlsxDownload(bytes, filename);
+}
+
+/** Blank workbook with just the headers an import expects. */
+export function downloadImportTemplate(templateLabel, headers, filename) {
+  const bytes = buildWorkbookXlsx({
+    sheetName: templateLabel.slice(0, 28),
+    colWidths: headers.map(() => 22),
+    rows: [headers],
+    boldRows: [0],
+  });
+  triggerXlsxDownload(bytes, filename);
+}
+
 export function downloadTrialBalanceExcel(trialBalance, asOnDate) {
   const rows = [
     ['LedgerFlow — Trial Balance', '', '', '', '', '', ''],
