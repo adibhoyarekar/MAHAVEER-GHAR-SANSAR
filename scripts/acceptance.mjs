@@ -6,7 +6,7 @@
  */
 import assert from 'node:assert/strict';
 import { computeBooks, calculateSettlement } from '../src/finance/engine.js';
-import { buildSampleState, SAMPLE_EXPECTED } from '../src/finance/sample.js';
+import { buildDemoState, buildSampleState, DEMO_EXPECTED, SAMPLE_EXPECTED } from '../src/finance/sample.js';
 import * as svc from '../src/finance/service.js';
 
 const actor = { name: 'Acceptance Test', email: 'test@example.invalid' };
@@ -214,5 +214,12 @@ console.log('Import safety');
   const oRows = [{ 'Party code': 'SMP-A', 'Opening contribution due': '99' }];
   const ov = imp.validateImport(state, 'openings', oRows, imp.autoMap(oTarget, Object.keys(oRows[0])));
   check('Opening balances are never overwritten by import', () => { assert.equal(ov.valid.length, 0); assert.equal(ov.duplicates.length, 1); });
+}
+{
+  // Two-party demo data
+  const { state: demo } = buildDemoState(actor, { date: '2026-12-03' });
+  const dt = computeBooks(demo).totals;
+  check('Demo data has 2 parties and 6 transactions', () => { assert.equal(demo.parties.length, 2); assert.equal(demo.transactions.length, 6); });
+  for (const [k, v] of Object.entries(DEMO_EXPECTED)) check(`Demo ${k} = ₹${v}`, () => assert.equal(dt[k], v));
 }
 console.log(`\n${passed} checks passed${process.exitCode ? ', some FAILED' : ''}.`);
