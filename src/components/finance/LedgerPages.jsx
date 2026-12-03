@@ -90,7 +90,7 @@ export function AllLedgers() {
         <Table
           head={
             <>
-              <Th>Party</Th>
+              <Th mobile="wide">Party</Th>
               <Th align="right">Contribution due</Th>
               <Th align="right">Paid</Th>
               <Th align="right">Outstanding</Th>
@@ -188,7 +188,7 @@ export function LedgerByType({ ledger }) {
         <Table
           head={
             <>
-              <Th>Party</Th>
+              <Th mobile="wide">Party</Th>
               {config.cols.map((c) => (
                 <Th key={c} align="right">
                   {c}
@@ -302,7 +302,7 @@ export function AdvancesPage({ view = 'all' }) {
           head={
             <>
               <Th>Voucher</Th>
-              <Th>Party</Th>
+              <Th mobile="wide">Party</Th>
               <Th>Purpose</Th>
               <Th>Expected return</Th>
               <Th align="right">Given</Th>
@@ -383,7 +383,7 @@ export function CreditList({ onlyAvailable = true }) {
         head={
           <>
             <Th>Date</Th>
-            <Th>Party</Th>
+            <Th mobile="wide">Party</Th>
             <Th>Type</Th>
             <Th>Source</Th>
             <Th align="right">Original</Th>

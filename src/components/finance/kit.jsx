@@ -297,10 +297,10 @@ export function ExportMenu({ title, getTables, filterLine, getImages }) {
   if (!items.length) return null;
   return (
     <div className="relative" ref={ref}>
-      <button type="button" className={buttonSecondary} onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+      <button type="button" className={`${buttonSecondary} max-sm:!px-2.5`} onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label="Export">
         <Download className="h-4 w-4" />
-        Export
-        <ChevronDown className="h-3.5 w-3.5" />
+        <span className="hidden sm:inline">Export</span>
+        <ChevronDown className="hidden h-3.5 w-3.5 sm:block" />
       </button>
       {open && (
         <div className="absolute right-0 z-30 mt-2 w-44 overflow-hidden rounded-xl border border-[#E5E7EB] bg-white py-1 shadow-lg">
@@ -388,7 +388,7 @@ export function ConfirmDialog({ title, message, confirmLabel = 'Confirm', danger
 
 export function Tabs({ tabs, value, onChange }) {
   return (
-    <div className="flex flex-wrap gap-1 rounded-xl bg-[#F3F4F6] p-1" role="tablist">
+    <div className="flex gap-1 overflow-x-auto rounded-xl bg-[#F3F4F6] p-1 [scrollbar-width:none] sm:flex-wrap" role="tablist">
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -396,7 +396,7 @@ export function Tabs({ tabs, value, onChange }) {
           role="tab"
           aria-selected={value === t.id}
           onClick={() => onChange(t.id)}
-          className={`rounded-lg px-3 py-1.5 text-[13px] font-medium transition ${value === t.id ? 'bg-white text-[#111827] shadow-sm' : 'text-[#4B5563] hover:text-[#111827]'}`}
+          className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-[13px] font-medium transition ${value === t.id ? 'bg-white text-[#111827] shadow-sm' : 'text-[#4B5563] hover:text-[#111827]'}`}
         >
           {t.label}
         </button>
@@ -410,13 +410,13 @@ export function FigureCard({ label, value, hint, tone, icon: Icon, onClick }) {
   const color = tone === 'in' ? 'text-[#047857]' : tone === 'out' ? 'text-[#B91C1C]' : tone === 'credit' ? 'text-[#6D28D9]' : tone === 'pending' ? 'text-[#C2410C]' : 'text-[#111827]';
   const Tag = onClick ? 'button' : 'div';
   return (
-    <Tag type={onClick ? 'button' : undefined} onClick={onClick} className={`rounded-2xl border border-[#E5E7EB] bg-white p-4 text-left sm:p-5 ${onClick ? 'transition hover:border-[#0F3D2E]/40 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-[#0F3D2E]/20' : ''}`}>
+    <Tag type={onClick ? 'button' : undefined} onClick={onClick} className={`rounded-2xl border border-[#E5E7EB] bg-white p-3.5 text-left sm:p-5 ${onClick ? 'transition hover:border-[#0F3D2E]/40 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-[#0F3D2E]/20' : ''}`}>
       <div className="flex items-start gap-2 text-[12px] font-medium leading-snug text-[#4B5563]">
         {Icon && <Icon className="h-4 w-4 shrink-0 text-[#6B7280]" />}
         <span>{label}</span>
       </div>
       <div title={typeof value === 'string' ? value : undefined} className={`font-display mt-2.5 truncate text-[22px] font-bold leading-none tabular-nums sm:text-[26px] ${color}`}>{value}</div>
-      {hint && <div className="mt-2 text-[12px] leading-snug text-[#6B7280]">{hint}</div>}
+      {hint && <div className="mt-1.5 text-[11.5px] leading-snug text-[#6B7280] sm:mt-2 sm:text-[12px]">{hint}</div>}
     </Tag>
   );
 }

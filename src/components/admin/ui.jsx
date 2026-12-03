@@ -1,3 +1,6 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { SlidersHorizontal, X } from 'lucide-react';
+
 /**
  * Shared layout primitives for the admin screens.
  *
@@ -35,25 +38,25 @@ export function PanelHeader({ title, description, actions, tone = 'default' }) {
 
   return (
     <div
-      className={`flex flex-wrap items-start justify-between gap-4 border-b ${border} ${bg} px-5 py-4 sm:px-6 sm:py-5`}
+      className={`flex items-start justify-between gap-3 border-b sm:flex-wrap sm:gap-4 ${border} ${bg} px-4 py-3.5 sm:px-6 sm:py-5`}
     >
-      <div className="min-w-0 flex-1 basis-56 max-w-2xl">
+      <div className="min-w-0 max-w-2xl flex-1 sm:basis-56">
         <h2 className={`font-display text-base font-semibold ${titleInk}`}>
           {title}
         </h2>
         {description && (
-          <p className={`mt-1.5 text-[13px] leading-relaxed ${descInk}`}>
+          <p className={`mt-1 text-[12.5px] leading-relaxed sm:mt-1.5 sm:text-[13px] ${descInk}`}>
             {description}
           </p>
         )}
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {actions && <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">{actions}</div>}
     </div>
   );
 }
 
 export function PanelBody({ children, className = '' }) {
-  return <div className={`px-5 py-5 sm:px-6 ${className}`}>{children}</div>;
+  return <div className={`px-4 py-4 sm:px-6 sm:py-5 ${className}`}>{children}</div>;
 }
 
 export function StatGrid({ children, columns = 4 }) {
@@ -145,18 +148,94 @@ export function Field({ label, htmlFor, hint, children }) {
   );
 }
 
-/** Filter controls, laid out on a grid with room between them. */
+/** Count filter controls that hold something other than their default. */
+function countActive(root) {
+  if (!root) return 0;
+  let n = 0;
+  root.querySelectorAll('input, select').forEach((el) => {
+    if (el.type === 'checkbox' || el.type === 'radio') return;
+    if (el.tagName === 'SELECT') {
+      if (el.selectedIndex > 0) n += 1;
+    } else if (el.value) n += 1;
+  });
+  return n;
+}
+
+/**
+ * Filter controls. On wide screens they sit open on a grid. On phones they
+ * fold behind one "Filters" button showing how many are set, and open as a
+ * sheet from the bottom, so the records are the first thing on screen.
+ */
 export function FilterPanel({ children, footer }) {
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const update = () => setActive(countActive(el));
+    update();
+    el.addEventListener('input', update);
+    el.addEventListener('change', update);
+    const mo = new MutationObserver(update);
+    mo.observe(el, { subtree: true, attributes: true, childList: true });
+    return () => {
+      el.removeEventListener('input', update);
+      el.removeEventListener('change', update);
+      mo.disconnect();
+    };
+  }, []);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
+    };
+  }, [open]);
+
   return (
-    <div className="rounded-2xl border border-[#E5E7EB] bg-[#F9FAFB] p-4 sm:p-5">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {children}
+    <div className="sm:rounded-2xl sm:border sm:border-[#E5E7EB] sm:bg-[#F9FAFB] sm:p-5">
+      <div className="flex items-center gap-2 sm:hidden">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-expanded={open}
+          className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 text-[13px] font-semibold ${active ? 'border-[#0F3D2E] bg-[#0F3D2E] text-white' : 'border-[#D1D5DB] bg-white text-[#374151]'}`}
+        >
+          <SlidersHorizontal className="h-4 w-4" />
+          Filters{active ? ` · ${active}` : ''}
+        </button>
+        {footer && <div className="min-w-0 flex-1 text-[12px] leading-snug text-[#4B5563] [&_button]:hidden">{footer}</div>}
       </div>
-      {footer && (
-        <div className="mt-4 flex items-center justify-between border-t border-[#E5E7EB] pt-4">
-          {footer}
+      {open && <div className="fixed inset-0 z-40 bg-black/40 sm:hidden" onClick={() => setOpen(false)} aria-hidden="true" />}
+      <div
+        ref={ref}
+        role={open ? 'dialog' : undefined}
+        aria-label={open ? 'Filters' : undefined}
+        className={`${open ? 'fixed inset-x-0 bottom-0 z-50 flex max-h-[85vh] flex-col rounded-t-3xl bg-white shadow-2xl' : 'hidden'} sm:static sm:z-auto sm:block sm:max-h-none sm:rounded-none sm:bg-transparent sm:shadow-none`}
+      >
+        <div className="flex items-center justify-between border-b border-[#E5E7EB] px-5 py-3.5 sm:hidden">
+          <h2 className="font-display text-[16px] font-bold text-[#111827]">Filters</h2>
+          <button type="button" onClick={() => setOpen(false)} aria-label="Close filters" className="rounded-full p-1.5 text-[#6B7280] hover:bg-[#F3F4F6]">
+            <X className="h-5 w-5" />
+          </button>
         </div>
-      )}
+        <div className="lf-filters grid flex-1 grid-cols-2 gap-3 overflow-y-auto px-5 py-4 sm:gap-4 sm:overflow-visible sm:p-0 lg:grid-cols-3 xl:grid-cols-4">
+          {children}
+        </div>
+        {footer && (
+          <div className="hidden sm:mt-4 sm:flex sm:items-center sm:justify-between sm:border-t sm:border-[#E5E7EB] sm:pt-4">{footer}</div>
+        )}
+        <div className="flex items-center gap-2 border-t border-[#E5E7EB] px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:hidden">
+          {footer && <div className="min-w-0 flex-1 text-[12px] text-[#4B5563]">{footer}</div>}
+          <button type="button" onClick={() => setOpen(false)} className="ml-auto rounded-xl bg-[#0F3D2E] px-5 py-2.5 text-[13px] font-semibold text-white">
+            Show results
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -170,10 +249,36 @@ export const buttonSecondary =
 export const buttonDanger =
   'inline-flex items-center justify-center gap-2 rounded-xl bg-[#BE123C] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#9F1239] focus:outline-none focus:ring-2 focus:ring-[#BE123C]/30 disabled:cursor-not-allowed disabled:bg-[#FDA4AF]';
 
+/**
+ * A data table. On phones each row becomes a card: every cell shows its
+ * column name above its value (taken from the header), so nothing scrolls
+ * sideways and amounts stay in view.
+ */
 export function Table({ head, children }) {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const table = ref.current;
+    if (!table) return;
+    const ths = [...table.querySelectorAll('thead th')];
+    const labels = ths.map((th) => th.textContent.trim());
+    const modes = ths.map((th) => th.getAttribute('data-mobile') || '');
+    // Narrow tables (three columns or fewer) fit a phone as they are.
+    table.classList.toggle('lf-stack', labels.length > 3);
+    table.querySelectorAll('tbody tr').forEach((tr) => {
+      [...tr.children].forEach((td, i) => {
+        const label = td.colSpan > 1 ? '' : labels[i] || '';
+        if (td.getAttribute('data-label') !== label) td.setAttribute('data-label', label);
+        const text = td.textContent.trim();
+        const empty = td.colSpan === 1 && (text === '' || text === '—' || text === '-') && !td.querySelector('button, input, select, a, svg');
+        const mode = empty ? 'empty' : modes[i];
+        if (mode) td.setAttribute('data-mobile', mode);
+        else td.removeAttribute('data-mobile');
+      });
+    });
+  });
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-left">
+    <div className="overflow-x-auto max-sm:overflow-visible">
+      <table ref={ref} className="lf-table w-full border-collapse text-left">
         <thead>
           <tr className="border-b border-[#E5E7EB] bg-[#F9FAFB]">{head}</tr>
         </thead>
@@ -183,10 +288,12 @@ export function Table({ head, children }) {
   );
 }
 
-export function Th({ children, align = 'left', className = '' }) {
+/** `mobile`: 'hide' drops the column from phone cards, 'wide' gives it a full line. */
+export function Th({ children, align = 'left', className = '', mobile }) {
   return (
     <th
       scope="col"
+      data-mobile={mobile}
       className={`whitespace-nowrap px-5 py-3.5 text-[12px] font-semibold text-[#4B5563] ${
         align === 'right' ? 'text-right' : ''
       } ${className}`}
@@ -237,5 +344,5 @@ export function Badge({ children, tone = 'neutral' }) {
 
 /** Page-level vertical rhythm for a screen's stacked sections. */
 export function PageStack({ children }) {
-  return <div className="space-y-5 sm:space-y-6">{children}</div>;
+  return <div className="space-y-4 sm:space-y-6">{children}</div>;
 }

@@ -492,7 +492,7 @@ function GroupResult({ sel, onParty }) {
       )}
       <Panel>
         <PanelHeader title="Individual members" description="Each party separately. Click a party to open its own diagrams." actions={<ExportMenu title={`Group visualization — ${title}`} getTables={() => [memberTable, flowTable(data.flow, fmt, 'Group money flow')]} filterLine={fl} />} />
-        <Table head={<><Th>Party</Th>{sel.contribution && <><Th align="right">Contribution due</Th><Th align="right">Paid</Th><Th align="right">Outstanding</Th></>}{sel.advance && <><Th align="right">Advance given</Th><Th align="right">Returned</Th><Th align="right">Advance outstanding</Th></>}{sel.credit && <Th align="right">Credit</Th>}{sel.settlement && <><Th align="right">To collect</Th><Th align="right">To refund</Th></>}</>}>
+        <Table head={<><Th mobile="wide">Party</Th>{sel.contribution && <><Th align="right">Contribution due</Th><Th align="right">Paid</Th><Th align="right">Outstanding</Th></>}{sel.advance && <><Th align="right">Advance given</Th><Th align="right">Returned</Th><Th align="right">Advance outstanding</Th></>}{sel.credit && <Th align="right">Credit</Th>}{sel.settlement && <><Th align="right">To collect</Th><Th align="right">To refund</Th></>}</>}>
           {data.members.map((m) => (
             <tr key={m.partyId} className="cursor-pointer hover:bg-[#F9FAFB]" onClick={() => onParty(m.partyId)}>
               <Td className="font-medium">{m.name}</Td>
@@ -634,7 +634,7 @@ export function ContributionVisualPage() {
         }
         chart={<HBarChart rows={rows.map((s) => ({ key: s.party.id, label: s.party.name, paid: s.contribution.applied, outstanding: maxMoney(s.contribution.outstanding, 0) }))} parts={[{ key: 'paid', label: 'Applied', color: SERIES.in }, { key: 'outstanding', label: 'Outstanding', color: SERIES.out }]} onSelect={(r) => navigate('ledgers/contribution', { id: r.key })} />}
         table={
-          <Table head={<><Th>Party</Th><Th align="right">Due</Th><Th align="right">Received</Th><Th align="right">Outstanding</Th><Th align="right">Credit</Th></>}>
+          <Table head={<><Th mobile="wide">Party</Th><Th align="right">Due</Th><Th align="right">Received</Th><Th align="right">Outstanding</Th><Th align="right">Credit</Th></>}>
             {rows.map((s) => (
               <tr key={s.party.id} className="cursor-pointer hover:bg-[#F9FAFB]" onClick={() => navigate('ledgers/contribution', { id: s.party.id })}>
                 <Td>{s.party.name}</Td>
@@ -661,7 +661,7 @@ export function AdvanceVisualPage() {
       diagram={<StepFlowDiagram title="Advance flow" steps={advanceSteps(c)} branch={books.totals.advanceReturnCredits ? [{ label: 'Excess return credit', amount: books.totals.advanceReturnCredits, tone: 'credit', from: 2 }] : []} caption="Returns above an advance are a separate credit, never a negative advance." />}
       chart={<BarChart data={rows.map((s) => ({ key: s.party.id, label: s.party.name, values: { given: add(s.advance.opening, s.advance.given), returned: s.advance.returned } }))} series={[{ key: 'given', label: 'Given', color: SERIES.out }, { key: 'returned', label: 'Returned', color: SERIES.in }]} onSelect={(d) => navigate('ledgers/advance', { id: d.key })} />}
       table={
-        <Table head={<><Th>Party</Th><Th align="right">Given</Th><Th align="right">Returned</Th><Th align="right">Outstanding</Th><Th align="right">Excess credit</Th></>}>
+        <Table head={<><Th mobile="wide">Party</Th><Th align="right">Given</Th><Th align="right">Returned</Th><Th align="right">Outstanding</Th><Th align="right">Excess credit</Th></>}>
           {rows.map((s) => (
             <tr key={s.party.id} className="cursor-pointer hover:bg-[#F9FAFB]" onClick={() => navigate('ledgers/advance', { id: s.party.id })}>
               <Td>{s.party.name}</Td>
@@ -690,7 +690,7 @@ export function TimelinePage() {
         title="Transaction timeline"
         diagram={<TimelineDiagram events={events} filterLine={fl} onEventClick={(e) => openIds([e.id])} />}
         table={
-          <Table head={<><Th>Date</Th><Th>Voucher</Th><Th>Party</Th><Th>Category</Th><Th align="right">Amount</Th></>}>
+          <Table head={<><Th>Date</Th><Th>Voucher</Th><Th mobile="wide">Party</Th><Th>Category</Th><Th align="right">Amount</Th></>}>
             {events.length === 0 ? (
               <EmptyRow colSpan={5}>No records.</EmptyRow>
             ) : (
@@ -740,7 +740,7 @@ export function SettlementVisualPage() {
       }
       chart={<HBarChart rows={list.map((x) => ({ key: x.s.party.id, label: x.s.party.name, collect: x.pos.amountToCollect, pay: x.pos.amountToPay }))} parts={[{ key: 'collect', label: 'To collect', color: SERIES.out }, { key: 'pay', label: 'To refund', color: SERIES.credit }]} onSelect={(r) => navigate('settlement/party', { id: r.key })} />}
       table={
-        <Table head={<><Th>Party</Th><Th align="right">To collect</Th><Th align="right">To refund</Th></>}>
+        <Table head={<><Th mobile="wide">Party</Th><Th align="right">To collect</Th><Th align="right">To refund</Th></>}>
           {list.map((x) => (
             <tr key={x.s.party.id} className="cursor-pointer hover:bg-[#F9FAFB]" onClick={() => navigate('settlement/party', { id: x.s.party.id })}>
               <Td>{x.s.party.name}</Td>

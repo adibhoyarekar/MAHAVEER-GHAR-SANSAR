@@ -206,15 +206,17 @@ export function DiagramFrame({ title, width, height, children, caption, filterLi
           </>
         ) : null}
         <span className="ml-auto hidden text-[11px] text-[#6B7280] md:block">Drag to pan · Ctrl + scroll to zoom</span>
+        <span className="w-full text-[11px] text-[#6B7280] sm:hidden">Swipe sideways to see the whole diagram, or open it full screen.</span>
       </div>
       {error && <p className="mb-2 text-[12px] text-[#B91C1C]">{error}</p>}
-      <div className={`overflow-hidden rounded-xl border border-[#E5E7EB] bg-white ${full ? 'flex-1' : ''}`}>
+      <div className={`rounded-xl border border-[#E5E7EB] bg-white ${full ? 'flex-1 overflow-auto' : 'overflow-x-auto overflow-y-hidden'}`}>
         <svg
           ref={svgRef}
           viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
           width="100%"
           height={full ? '100%' : undefined}
-          style={{ minHeight, maxHeight: full ? 'none' : 640, touchAction: 'pan-y', fontFamily: FONT, cursor: drag.current ? 'grabbing' : 'grab' }}
+          className="block max-sm:min-w-[680px]"
+          style={{ minHeight, maxHeight: full ? 'none' : 640, touchAction: 'pan-x pan-y', fontFamily: FONT, cursor: drag.current ? 'grabbing' : 'grab' }}
           preserveAspectRatio="xMidYMid meet"
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}

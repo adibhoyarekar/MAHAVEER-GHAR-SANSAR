@@ -9,3 +9,110 @@
     font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Phone layouts                                                       */
+/* ------------------------------------------------------------------ */
+
+.lf-filters > * {
+  min-width: 0;
+}
+
+@media (max-width: 639px) {
+  .lf-table:not(.lf-stack) th,
+  .lf-table:not(.lf-stack) td {
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+  }
+
+  /* In the filter sheet, wide fields take the full row; dates and
+     amounts pair up two to a row. */
+  .lf-filters > * {
+    grid-column: span 2;
+  }
+  .lf-filters > :has(input[type='date']),
+  .lf-filters > :has(input[type='number']),
+  .lf-filters > :has(input[inputmode='decimal']) {
+    grid-column: span 1;
+  }
+
+  /* Tables become cards: one card per row, each cell labelled with its
+     column name, laid out two to a line. */
+  .lf-table.lf-stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .lf-table.lf-stack,
+  .lf-table.lf-stack tbody {
+    display: block;
+  }
+  .lf-table.lf-stack tbody > tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 0.75rem;
+    row-gap: 0.6rem;
+    padding: 0.875rem 1rem;
+  }
+  .lf-table.lf-stack tbody > tr > td {
+    display: block;
+    min-width: 0;
+    padding: 0 !important;
+    white-space: normal !important;
+    text-align: left !important;
+    overflow-wrap: anywhere;
+  }
+  .lf-table.lf-stack tbody > tr > td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.125rem;
+    font-size: 11px;
+    font-weight: 500;
+    color: #6b7280;
+  }
+  .lf-table.lf-stack tbody > tr > td[data-label='']::before,
+  .lf-table.lf-stack tbody > tr > td:not([data-label])::before {
+    display: none;
+  }
+  .lf-table.lf-stack tbody > tr > td[data-mobile='hide'],
+  .lf-table.lf-stack tbody > tr > td[data-mobile='empty'] {
+    display: none;
+  }
+  .lf-table.lf-stack tbody > tr > td[data-mobile='wide'] {
+    grid-column: 1 / -1;
+  }
+  /* Unlabelled cells (actions, notes, empty states) take the full width. */
+  .lf-table.lf-stack tbody > tr > td[data-label=''],
+  .lf-table.lf-stack tbody > tr > td[colspan] {
+    grid-column: 1 / -1;
+  }
+  .lf-table.lf-stack tbody > tr > td[colspan] {
+    padding: 2rem 0 !important;
+    text-align: center !important;
+  }
+  .lf-table.lf-stack tfoot {
+    display: block;
+  }
+  .lf-table.lf-stack tfoot > tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    padding: 0.875rem 1rem;
+  }
+  .lf-table.lf-stack tfoot > tr > td,
+  .lf-table.lf-stack tfoot > tr > th {
+    padding: 0 !important;
+    text-align: left !important;
+  }
+  .lf-table.lf-stack tfoot > tr > :empty {
+    display: none;
+  }
+}
+
+/* Room for the phone tab bar and the iPhone home indicator. */
+.lf-safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
