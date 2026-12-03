@@ -19,17 +19,25 @@ export const DECIMAL_OPTIONS = ['0', '2'];
 
 export const DEFAULT_SETTINGS = {
   businessName: 'Mahaveer Ghar Sansar',
+  logo: '',
   gstin: '',
   pan: '',
   phone: '',
   email: '',
   address: '',
+  city: '',
+  state: '',
+  pin: '',
   financialYearStart: 'April',
   dateFormat: 'DD/MM/YYYY',
-  defaultVoucherType: 'Receipt',
-  defaultPaymentMode: 'Cash',
   decimals: '2',
+  expenseCategories: ['Office expense', 'Travel', 'Refreshments', 'Transport', 'Miscellaneous'],
+  advancePurposes: ['Working advance', 'Personal advance', 'Event advance', 'Other'],
+  contributionCategories: ['Regular contribution', 'Special contribution', 'Event contribution'],
 };
+
+/** Settings that belonged to the old bank-and-voucher model; dropped on load. */
+const RETIRED_SETTINGS = ['defaultVoucherType', 'defaultPaymentMode', 'defaultBank', 'bankAccounts', 'upi', 'cheque'];
 
 export function loadSettings() {
   try {
@@ -37,7 +45,9 @@ export function loadSettings() {
     if (!raw) return { ...DEFAULT_SETTINGS };
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_SETTINGS };
-    return { ...DEFAULT_SETTINGS, ...parsed };
+    const merged = { ...DEFAULT_SETTINGS, ...parsed };
+    for (const key of RETIRED_SETTINGS) delete merged[key];
+    return merged;
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
