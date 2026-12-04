@@ -189,49 +189,7 @@ export function CashBookPage() {
       </FigureGrid>
       <Panel>
         <PanelHeader title="Cash book" description={filtered ? 'Running balance is hidden while rows are filtered, because it only makes sense for the full book.' : 'Posted cash records in order. Reversals appear with their originals and net to zero.'} actions={<ExportMenu title="Cash book" getTables={tables} filterLine={filterLine} />} />
-        <Table head={<><Th>Date</Th><Th>Voucher</Th><Th mobile="wide">Party</Th><Th mobile="wide">Description</Th><Th align="right">Cash in</Th><Th align="right">Cash out</Th><Th align="right">Balance</Th><Th mobile="hide">Entered by</Th><Th>Status</Th></>}>
-          <tr className="bg-[#F9FAFB]">
-            <Td>{f.from ? fmt.date(f.from) : 'Opening'}</Td>
-            <Td />
-            <Td />
-            <Td>Opening cash</Td>
-            <Td align="right" />
-            <Td align="right" />
-            <Td align="right">{fmt.money(period.opening)}</Td>
-            <Td />
-            <Td />
-          </tr>
-          {rows.length === 0 ? (
-            <EmptyRow colSpan={9}>No cash records for these filters.</EmptyRow>
-          ) : (
-            rows.map((e) => (
-              <tr key={e.tx.id} className={`cursor-pointer hover:bg-[#F9FAFB] ${e.tx.reversedBy || e.tx.reversalOf ? 'opacity-60' : ''}`} onClick={() => setOpen(e.tx.id)}>
-                <Td className="whitespace-nowrap">{fmt.date(e.tx.date)}</Td>
-                <Td className="whitespace-nowrap font-mono text-[12px]">{e.tx.voucherNo}</Td>
-                <Td>{partyNames(e.tx, parties, groups)}</Td>
-                <Td className="max-w-xs truncate">{e.tx.description || CATEGORY_LABELS[e.tx.category]}</Td>
-                <Td align="right">{e.cashIn ? <Money value={e.cashIn} tone="in" /> : ''}</Td>
-                <Td align="right">{e.cashOut ? <Money value={e.cashOut} tone="out" /> : ''}</Td>
-                <Td align="right">{filtered ? '' : fmt.money(e.balance)}</Td>
-                <Td className="text-[12px]">{e.tx.createdBy}</Td>
-                <Td>
-                  <StatusPill status={txStatus(e.tx)} />
-                </Td>
-              </tr>
-            ))
-          )}
-          <tr className="border-t-2 border-[#E5E7EB] bg-[#F9FAFB] font-semibold">
-            <Td>Closing</Td>
-            <Td />
-            <Td />
-            <Td />
-            <Td align="right">{fmt.money(sumIn)}</Td>
-            <Td align="right">{fmt.money(sumOut)}</Td>
-            <Td align="right">{fmt.money(period.closing)}</Td>
-            <Td />
-            <Td />
-          </tr>
-        </Table>
+        <CashBookLedger rows={rows} opening={period.opening} closing={period.closing} openingLabel={f.from ? fmt.date(f.from) : 'Start of book'} sumIn={sumIn} sumOut={sumOut} filtered={filtered} parties={parties} groups={groups} onOpen={setOpen} />
       </Panel>
       {open && <TxDetailDialog txId={open} onClose={() => setOpen(null)} />}
     </PageStack>
@@ -513,5 +471,132 @@ export function DayClosingPage() {
         />
       )}
     </PageStack>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Cash book ledger: one block per day, one separated row per entry    */
+/* ------------------------------------------------------------------ */
+
+function dayHeading(iso) {
+  return new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function CashBookLedger({ rows, opening, closing, openingLabel, sumIn, sumOut, filtered, parties, groups, onOpen }) {
+  const { fmt } = useFinance();
+  const days = [];
+  for (const e of rows) {
+    const last = days[days.length - 1];
+    if (last && last.date === e.tx.date) last.items.push(e);
+    else days.push({ date: e.tx.date, items: [e] });
+  }
+  const paise = (list, key) => list.reduce((a, e) => a + toPaise(e[key]), 0) / 100;
+  return (
+    <PanelBody className="space-y-3 !px-3 !py-3 sm:!px-4">
+      <div className="flex items-center justify-between rounded-xl border border-[#D1D5DB] bg-[#F3F4F6] px-4 py-3">
+        <div>
+          <div className="text-[13px] font-semibold text-[#111827]">Opening cash</div>
+          <div className="text-[12px] text-[#6B7280]">{openingLabel}</div>
+        </div>
+        <div className="font-display text-[17px] font-bold tabular-nums text-[#111827]">{fmt.money(opening)}</div>
+      </div>
+
+      {days.length === 0 && <p className="rounded-xl border border-dashed border-[#D1D5DB] px-4 py-10 text-center text-[14px] text-[#4B5563]">No cash records for these filters.</p>}
+
+      {days.map((d) => {
+        const din = paise(d.items, 'cashIn');
+        const dout = paise(d.items, 'cashOut');
+        return (
+          <section key={d.date} aria-label={dayHeading(d.date)} className="overflow-hidden rounded-xl border border-[#D1D5DB] bg-white">
+            <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-[#D1D5DB] bg-[#0F3D2E] px-4 py-2.5 text-white">
+              <div className="min-w-0">
+                <h3 className="font-display text-[14px] font-bold">{dayHeading(d.date)}</h3>
+                <p className="text-[11.5px] text-white/65">{d.items.length} {d.items.length === 1 ? 'entry' : 'entries'}</p>
+              </div>
+              <div className="flex items-center gap-3 text-[12px] tabular-nums">
+                {din > 0 && <span className="text-[#86EFAC]">In {fmt.money(din)}</span>}
+                {dout > 0 && <span className="text-[#FCA5A5]">Out {fmt.money(dout)}</span>}
+                {!filtered && <span className="rounded-md bg-white/12 px-2 py-0.5 font-semibold text-white">Day end {fmt.money(d.items[d.items.length - 1].balance)}</span>}
+              </div>
+            </header>
+            <div className="hidden grid-cols-[92px_minmax(0,1fr)_108px_108px_116px_92px] gap-x-3 border-b border-[#E5E7EB] bg-[#F9FAFB] px-4 py-1.5 text-[11.5px] font-semibold text-[#6B7280] sm:grid">
+              <span>Voucher</span>
+              <span>Party and details</span>
+              <span className="text-right">Cash in</span>
+              <span className="text-right">Cash out</span>
+              <span className="text-right">{filtered ? '' : 'Balance'}</span>
+              <span>Status</span>
+            </div>
+            <ol>
+              {d.items.map((e) => {
+                const isIn = Boolean(e.cashIn);
+                const reversed = e.tx.reversedBy || e.tx.reversalOf;
+                const who = partyNames(e.tx, parties, groups);
+                const what = e.tx.description || CATEGORY_LABELS[e.tx.category];
+                return (
+                  <li key={e.tx.id} className={`border-b border-[#E5E7EB] last:border-b-0 ${reversed ? 'opacity-60' : ''}`}>
+                    <button type="button" onClick={() => onOpen(e.tx.id)} className={`block w-full border-l-[4px] px-4 py-3 text-left transition hover:bg-[#F9FAFB] focus:outline-none focus-visible:bg-[#F3F4F6] ${isIn ? 'border-l-[#10B981]' : 'border-l-[#F87171]'}`}>
+                      {/* Phone */}
+                      <div className="sm:hidden">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="truncate text-[14px] font-semibold text-[#111827]">{who}</div>
+                            <div className="mt-0.5 line-clamp-2 text-[12.5px] text-[#4B5563]">{what}</div>
+                          </div>
+                          <div className={`shrink-0 text-right font-display text-[16px] font-bold tabular-nums ${isIn ? 'text-[#047857]' : 'text-[#B91C1C]'}`}>
+                            {isIn ? '+' : '−'} {fmt.money(isIn ? e.cashIn : e.cashOut)}
+                            <div className="text-[10.5px] font-semibold text-[#6B7280]">{isIn ? 'Cash in' : 'Cash out'}</div>
+                          </div>
+                        </div>
+                        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-[#6B7280]">
+                            <span className="rounded bg-[#F3F4F6] px-1.5 py-0.5 font-mono text-[11px] text-[#374151]">{e.tx.voucherNo}</span>
+                            <span>{CATEGORY_LABELS[e.tx.category]}</span>
+                            {e.tx.createdBy && <span>by {e.tx.createdBy}</span>}
+                            <StatusPill status={txStatus(e.tx)} />
+                          </div>
+                          {!filtered && <div className="text-[12px] text-[#6B7280]">Balance <span className="font-semibold tabular-nums text-[#111827]">{fmt.money(e.balance)}</span></div>}
+                        </div>
+                      </div>
+                      {/* Wider screens */}
+                      <div className="hidden grid-cols-[92px_minmax(0,1fr)_108px_108px_116px_92px] items-center gap-x-3 sm:grid">
+                        <span className="font-mono text-[12px] text-[#374151]">{e.tx.voucherNo}</span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-[13.5px] font-semibold text-[#111827]">{who}</span>
+                          <span className="block truncate text-[12px] text-[#6B7280]">{what}{e.tx.createdBy ? ` · by ${e.tx.createdBy}` : ''}</span>
+                        </span>
+                        <span className="text-right text-[13.5px] font-semibold tabular-nums text-[#047857]">{isIn ? fmt.money(e.cashIn) : ''}</span>
+                        <span className="text-right text-[13.5px] font-semibold tabular-nums text-[#B91C1C]">{!isIn ? fmt.money(e.cashOut) : ''}</span>
+                        <span className="text-right text-[13px] tabular-nums text-[#111827]">{filtered ? '' : fmt.money(e.balance)}</span>
+                        <span>
+                          <StatusPill status={txStatus(e.tx)} />
+                        </span>
+                      </div>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        );
+      })}
+
+      <div className="overflow-hidden rounded-xl border border-[#D1D5DB] bg-[#F3F4F6]">
+        <div className="grid grid-cols-2 sm:grid-cols-3">
+          <div className="px-4 py-3">
+            <div className="text-[12px] text-[#6B7280]">{filtered ? 'Shown: cash in' : 'Total cash in'}</div>
+            <div className="font-semibold tabular-nums text-[#047857]">{fmt.money(sumIn)}</div>
+          </div>
+          <div className="border-l border-[#D1D5DB] px-4 py-3">
+            <div className="text-[12px] text-[#6B7280]">{filtered ? 'Shown: cash out' : 'Total cash out'}</div>
+            <div className="font-semibold tabular-nums text-[#B91C1C]">{fmt.money(sumOut)}</div>
+          </div>
+          <div className="col-span-2 border-t border-[#D1D5DB] bg-[#0F3D2E] px-4 py-3 text-white sm:col-span-1 sm:border-l sm:border-t-0">
+            <div className="text-[12px] text-white/65">Closing cash</div>
+            <div className="font-display text-[17px] font-bold tabular-nums">{fmt.money(closing)}</div>
+          </div>
+        </div>
+      </div>
+    </PanelBody>
   );
 }
