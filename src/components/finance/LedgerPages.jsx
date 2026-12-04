@@ -60,7 +60,7 @@ export function AllLedgers() {
   const tables = () => [
     {
       title: 'Party accounts',
-      columns: [{ label: 'Code' }, { label: 'Party' }, { label: 'Amount due', align: 'right' }, { label: 'Paid', align: 'right' }, { label: 'Balance left', align: 'right' }, { label: 'Extra contribution paid', align: 'right' }, { label: 'Other amount', align: 'right' }],
+      columns: [{ label: 'Code' }, { label: 'Party' }, { label: 'To collect', align: 'right' }, { label: 'Paid', align: 'right' }, { label: 'Balance left', align: 'right' }, { label: 'Extra contribution paid', align: 'right' }, { label: 'Other amount', align: 'right' }],
       rows: list.map((s) => [s.party.code, s.party.name, fmt.money(add(s.contribution.opening, s.contribution.charges)), fmt.money(s.contribution.received), fmt.money(maxMoney(s.contribution.outstanding, 0)), fmt.money(s.creditTotals.excess_contribution), fmt.money(s.creditTotals.other_approved)]),
     },
   ];
@@ -68,7 +68,7 @@ export function AllLedgers() {
     <PageStack>
       <FigureGrid>
         <FigureCard label="Total contribution to collect" value={fmt.money(t.grossContributionReceivable)} tone="out" onClick={() => setOnly('due')} />
-        <FigureCard label="Due to parties" value={fmt.money(t.totalCredits)} tone="credit" onClick={() => setOnly('credit')} />
+        <FigureCard label="To return" value={fmt.money(t.totalCredits)} tone="credit" onClick={() => setOnly('credit')} />
         <FigureCard label="Receipts not yet split" value={fmt.money(t.unallocatedReceipts)} hint="Held for groups, not parties" onClick={() => navigate('settlement/unallocated')} />
       </FigureGrid>
       <FilterPanel>
@@ -87,10 +87,10 @@ export function AllLedgers() {
           head={
             <>
               <Th mobile="wide">Party</Th>
-              <Th align="right">Amount due</Th>
+              <Th align="right">To collect</Th>
               <Th align="right">Paid</Th>
               <Th align="right">Balance left</Th>
-              <Th align="right">Due to party</Th>
+              <Th align="right">To return</Th>
             </>
           }
         >
@@ -136,7 +136,7 @@ export function AccountBookPage() {
         onChange={(t) => navigate('ledgers/book', { tab: t })}
         tabs={[
           { id: 'contribution', label: 'Contribution' },
-          { id: 'credit', label: 'Due to party' },
+          { id: 'credit', label: 'To return' },
         ]}
       />
       <LedgerByType key={`${tab}-${route.params.id || ''}`} ledger={tab} />
@@ -160,7 +160,7 @@ function LedgerByType({ ledger }) {
       filter: (s) => s.contribution.opening || s.contribution.charges || s.contribution.received,
     },
     credit: {
-      title: 'Due to party account',
+      title: 'To return account',
       cols: ['Extra contribution paid', 'Other amount', 'Refunded', 'Available'],
       row: (s) => [s.creditTotals.excess_contribution, s.creditTotals.other_approved, sum(s.credits, (c) => c.refunded), s.totalCredit],
       filter: (s) => s.credits.length,
@@ -257,9 +257,9 @@ export function CreditList({ onlyAvailable = true }) {
   return (
     <Panel>
       <PanelHeader
-        title="Money due to parties"
+        title="Money to return"
         description="Refund, retain or adjust a credit from the party’s account of money due to the party. Amounts due to a party never move between parties."
-        actions={<ExportMenu title="Due to parties" getTables={() => [{ title: 'Due to parties', columns: [{ label: 'Date' }, { label: 'Party' }, { label: 'Type' }, { label: 'Source' }, { label: 'Original', align: 'right' }, { label: 'Used', align: 'right' }, { label: 'Refunded', align: 'right' }, { label: 'Available', align: 'right' }, { label: 'Status' }], rows: rows.map((c) => [fmt.date(c.date), c.party.name, CREDIT_LABELS[c.type], c.sourceLabel, fmt.money(c.original), fmt.money(c.used), fmt.money(c.refunded), fmt.money(c.available), c.status]) }]} />}
+        actions={<ExportMenu title="To return" getTables={() => [{ title: 'To return', columns: [{ label: 'Date' }, { label: 'Party' }, { label: 'Type' }, { label: 'Source' }, { label: 'Original', align: 'right' }, { label: 'Used', align: 'right' }, { label: 'Refunded', align: 'right' }, { label: 'Available', align: 'right' }, { label: 'Status' }], rows: rows.map((c) => [fmt.date(c.date), c.party.name, CREDIT_LABELS[c.type], c.sourceLabel, fmt.money(c.original), fmt.money(c.used), fmt.money(c.refunded), fmt.money(c.available), c.status]) }]} />}
       />
       <Table
         head={
