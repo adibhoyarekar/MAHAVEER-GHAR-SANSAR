@@ -21,9 +21,10 @@ import {
   Pill,
   StatusPill,
   Table,
-  Td,
-  Th,
   Tabs,
+  Td,
+  TermsHelp,
+  Th,
   buttonSecondary,
   controlClass,
 } from './kit.jsx';
@@ -66,6 +67,7 @@ export function AllLedgers() {
   ];
   return (
     <PageStack>
+      <TermsHelp />
       <FigureGrid>
         <FigureCard label="Total contribution to collect" value={fmt.money(t.grossContributionReceivable)} tone="out" onClick={() => setOnly('due')} />
         <FigureCard label="To return" value={fmt.money(t.totalCredits)} tone="credit" onClick={() => setOnly('credit')} />

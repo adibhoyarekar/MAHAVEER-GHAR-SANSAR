@@ -32,6 +32,7 @@ import {
   Table,
   Tabs,
   Td,
+  TermsHelp,
   Th,
   buttonPrimary,
   buttonSecondary,
@@ -57,12 +58,13 @@ export function SettlementDashboard() {
   const pending = (state.settlements || []).filter((s) => OPEN_SETTLEMENT_STATUSES.includes(s.status));
   return (
     <PageStack>
+      <TermsHelp />
       <FigureGrid>
         <FigureCard label="Total contribution to collect" value={fmt.money(t.grossContributionReceivable)} tone="out" onClick={() => navigate('settlement/collections')} />
         <FigureCard label="Total to return" value={fmt.money(t.totalCredits)} tone="credit" onClick={() => navigate('settlement/credits')} />
-        <FigureCard label="Total money to pay back" value={fmt.money(sum(toRefund, (x) => x.pos.amountToPay))} tone="credit" onClick={() => navigate('settlement/credits')} />
+        <FigureCard label="To return at settle-up" value={fmt.money(sum(toRefund, (x) => x.pos.amountToPay))} tone="credit" onClick={() => navigate('settlement/credits')} />
         <FigureCard label="Parties to collect from" value={String(toCollect.length)} onClick={() => navigate('settlement/collections')} />
-        <FigureCard label="Parties to pay back" value={String(toRefund.length)} onClick={() => navigate('settlement/credits')} />
+        <FigureCard label="Parties to return money to" value={String(toRefund.length)} onClick={() => navigate('settlement/credits')} />
         <FigureCard label="Pending settle-ups" value={String(pending.length)} tone={pending.length ? 'pending' : undefined} onClick={() => navigate('settlement/history', { status: 'open' })} />
         <FigureCard label="Fully settled parties" value={String(settledParties.length)} tone="in" onClick={() => navigate('settlement/history', { status: 'Settled' })} />
       </FigureGrid>
@@ -87,14 +89,14 @@ function PositionsTable({ title, list, columns = 'all' }) {
     <Panel>
       <PanelHeader
         title={title}
-        description="Money to collect and money to pay back are kept separate. Click a party to prepare its settle-up."
+        description="Money to collect and money to return are kept separate. Click a party to prepare its settle-up."
         actions={
           <ExportMenu
             title={title}
             getTables={() => [
               {
                 title,
-                columns: [{ label: 'Party' }, { label: 'Contribution to collect', align: 'right' }, { label: 'Extra contribution paid', align: 'right' }, { label: 'Other amount', align: 'right' }, { label: 'To collect', align: 'right' }, { label: 'To pay back', align: 'right' }, { label: 'Open settle-up' }],
+                columns: [{ label: 'Party' }, { label: 'Contribution to collect', align: 'right' }, { label: 'Extra contribution paid', align: 'right' }, { label: 'Other amount', align: 'right' }, { label: 'To collect', align: 'right' }, { label: 'To return', align: 'right' }, { label: 'Open settle-up' }],
                 rows: list.map((x) => [x.party.name, fmt.money(x.pos.contributionReceivable), fmt.money(x.pos.contributionCredit), fmt.money(x.pos.otherCredit), fmt.money(x.pos.amountToCollect), fmt.money(x.pos.amountToPay), open.get(x.party.id)?.number || '']),
                 totalRow: ['Total', fmt.money(sum(list, (x) => x.pos.contributionReceivable)), fmt.money(sum(list, (x) => x.pos.contributionCredit)), fmt.money(sum(list, (x) => x.pos.otherCredit)), fmt.money(sum(list, (x) => x.pos.amountToCollect)), fmt.money(sum(list, (x) => x.pos.amountToPay)), ''],
               },
@@ -109,7 +111,7 @@ function PositionsTable({ title, list, columns = 'all' }) {
             {show('contribution') && <Th align="right">Contribution to collect</Th>}
             {show('credit') && <Th align="right">To return</Th>}
             <Th align="right">To collect</Th>
-            {show('credit') && <Th align="right">To pay back</Th>}
+            {show('credit') && <Th align="right">To return</Th>}
             <Th>Settle-up</Th>
           </>
         }
@@ -326,7 +328,7 @@ function SettlementRecord({ settlement: s }) {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <ReadOnlyField label="Cash collected under this settle-up" value={fmt.money(progress.collected)} />
           <ReadOnlyField label="Cash paid under this settle-up" value={fmt.money(progress.paid)} />
-          <ReadOnlyField label="Still to collect / pay back now" value={`${fmt.money(live.amountToCollect)} / ${fmt.money(live.amountToPay)}`} />
+          <ReadOnlyField label="Still to collect / return now" value={`${fmt.money(live.amountToCollect)} / ${fmt.money(live.amountToPay)}`} />
         </div>
         {s.notes && <ReadOnlyField label="Settle-up notes" value={s.notes} />}
         <div className="flex flex-wrap justify-end gap-2">

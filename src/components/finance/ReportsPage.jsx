@@ -75,7 +75,7 @@ function buildReport(id, ctx) {
       const c = ledgerForPeriod(s, 'contribution', f.from, f.to);
       const pos = calculateSettlement(books, f.partyId);
       return [
-        { title: `${s.party.name} (${s.party.code})`, columns: [L('Item'), R('Amount')], rows: [['Contribution unpaid at start of period', fmt.money(c.opening)], ['Contribution unpaid at end of period', fmt.money(maxMoney(c.closing, 0))], ['Extra contribution paid', fmt.money(pos.contributionCredit)], ['Other amount', fmt.money(pos.otherCredit)], ['To collect', fmt.money(pos.amountToCollect)], ['To pay back', fmt.money(pos.amountToPay)]] },
+        { title: `${s.party.name} (${s.party.code})`, columns: [L('Item'), R('Amount')], rows: [['Contribution unpaid at start of period', fmt.money(c.opening)], ['Contribution unpaid at end of period', fmt.money(maxMoney(c.closing, 0))], ['Extra contribution paid', fmt.money(pos.contributionCredit)], ['Other amount', fmt.money(pos.otherCredit)], ['To collect', fmt.money(pos.amountToCollect)], ['To return', fmt.money(pos.amountToPay)]] },
         { title: 'Contribution account', columns: [L('Date'), L('Entry'), R('Charge'), R('Received'), R('Adjustment'), R('Balance created'), R('Remaining')], rows: c.rows.map((e) => [fmt.date(e.date), e.voucherNo, fmt.money(e.charge), fmt.money(e.received), fmt.money(e.adjustment), fmt.money(e.creditCreated), fmt.money(maxMoney(e.remaining, 0))]) },
         { title: 'To return', columns: [L('Date'), L('Type'), L('Source'), R('Original'), R('Used'), R('Refunded'), R('Available')], rows: s.credits.map((x) => [fmt.date(x.date), CREDIT_LABELS[x.type], x.sourceLabel, fmt.money(x.original), fmt.money(x.used), fmt.money(x.refunded), fmt.money(x.available)]) },
       ];
@@ -127,7 +127,7 @@ function buildReport(id, ctx) {
       const list = (state.settlements || []).filter((s) => (!f.from || s.date >= f.from) && (!f.to || s.date <= f.to));
       const positions = [...books.parties.values()].map((s) => ({ s, pos: calculateSettlement(books, s.party.id) })).filter((x) => !x.pos.isSettled);
       return [
-        { title: 'Current positions', columns: [L('Party'), R('Contribution to collect'), R('To return'), R('To collect'), R('To pay back')], rows: positions.map((x) => [x.s.party.name, fmt.money(x.pos.contributionReceivable), fmt.money(x.pos.amountToPay), fmt.money(x.pos.amountToCollect), fmt.money(x.pos.amountToPay)]), totalRow: ['Total', '', '', fmt.money(sum(positions, (x) => x.pos.amountToCollect)), fmt.money(sum(positions, (x) => x.pos.amountToPay))] },
+        { title: 'Current positions', columns: [L('Party'), R('Contribution to collect'), R('To return'), R('To collect'), R('To return')], rows: positions.map((x) => [x.s.party.name, fmt.money(x.pos.contributionReceivable), fmt.money(x.pos.amountToPay), fmt.money(x.pos.amountToCollect), fmt.money(x.pos.amountToPay)]), totalRow: ['Total', '', '', fmt.money(sum(positions, (x) => x.pos.amountToCollect)), fmt.money(sum(positions, (x) => x.pos.amountToPay))] },
         { title: 'Settle-ups', columns: [L('Number'), L('Date'), L('Party'), R('To collect'), R('To pay'), L('Prepared by'), L('Approved by'), L('Status')], rows: list.map((s) => [s.number, fmt.date(s.date), parties.get(s.partyId)?.name || '', fmt.money(s.position.amountToCollect), fmt.money(s.position.amountToPay), s.preparedBy, s.approvedBy || '', s.status]) },
       ];
     }
