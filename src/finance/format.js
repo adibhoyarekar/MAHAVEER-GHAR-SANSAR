@@ -78,6 +78,9 @@ export const CATEGORY_LABELS = {
   advance_writeoff: 'Advance given up',
 };
 
+/** Category choices shown in filters. Advances are not used, so they are not offered. */
+export const VISIBLE_CATEGORY_LABELS = Object.fromEntries(Object.entries(CATEGORY_LABELS).filter(([id]) => !id.startsWith('advance')));
+
 export const KIND_LABELS = {
   cash_in: 'Cash received',
   cash_out: 'Cash paid',

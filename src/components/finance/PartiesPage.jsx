@@ -50,17 +50,17 @@ export function PartiesList() {
     .sort((a, b) => a.code.localeCompare(b.code));
   const figures = (p) => {
     const s = books.parties.get(p.id);
-    return { due: maxMoney(s.contribution.outstanding, 0), adv: maxMoney(s.advance.outstanding, 0), credit: s.totalCredit };
+    return { due: maxMoney(s.contribution.outstanding, 0), credit: s.totalCredit };
   };
   const tables = () => [
     {
       title: 'Parties',
-      columns: [{ label: 'Code' }, { label: 'Name' }, { label: 'Type' }, { label: 'Group' }, { label: 'Mobile' }, { label: 'City' }, { label: 'Contribution charged', align: 'right' }, { label: 'Advance not yet returned', align: 'right' }, { label: 'Money owed', align: 'right' }, { label: 'Status' }],
+      columns: [{ label: 'Code' }, { label: 'Name' }, { label: 'Type' }, { label: 'Group' }, { label: 'Mobile' }, { label: 'City' }, { label: 'Contribution charged', align: 'right' }, { label: 'Money owed', align: 'right' }, { label: 'Status' }],
       rows: list.map((p) => {
         const x = figures(p);
-        return [p.code, p.name, p.type, groups.get(p.groupId)?.name || '', p.mobile, p.city, fmt.money(x.due), fmt.money(x.adv), fmt.money(x.credit), p.status];
+        return [p.code, p.name, p.type, groups.get(p.groupId)?.name || '', p.mobile, p.city, fmt.money(x.due), fmt.money(x.credit), p.status];
       }),
-      totalRow: ['', `Total (${list.length})`, '', '', '', '', fmt.money(sum(list, (p) => figures(p).due)), fmt.money(sum(list, (p) => figures(p).adv)), fmt.money(sum(list, (p) => figures(p).credit)), ''],
+      totalRow: ['', `Total (${list.length})`, '', '', '', '', fmt.money(sum(list, (p) => figures(p).due)), fmt.money(sum(list, (p) => figures(p).credit)), ''],
     },
   ];
   return (
@@ -117,14 +117,13 @@ export function PartiesList() {
               <Th>Type</Th>
               <Th>Group</Th>
               <Th align="right">Contribution charged</Th>
-              <Th align="right">Advance out</Th>
               <Th align="right">Money owed</Th>
               <Th>Status</Th>
             </>
           }
         >
           {list.length === 0 ? (
-            <EmptyRow colSpan={7}>{state.parties.length ? 'No parties match these filters.' : 'No parties yet. Add your first party.'}</EmptyRow>
+            <EmptyRow colSpan={6}>{state.parties.length ? 'No parties match these filters.' : 'No parties yet. Add your first party.'}</EmptyRow>
           ) : (
             list.map((p) => {
               const x = figures(p);
@@ -140,7 +139,6 @@ export function PartiesList() {
                   <Td>{p.type}</Td>
                   <Td>{groups.get(p.groupId)?.name || '—'}</Td>
                   <Td align="right">{x.due ? <Money value={x.due} tone="out" /> : '—'}</Td>
-                  <Td align="right">{x.adv ? <Money value={x.adv} tone="pending" /> : '—'}</Td>
                   <Td align="right">{x.credit ? <Money value={x.credit} tone="credit" /> : '—'}</Td>
                   <Td>
                     <StatusPill status={p.status} />
@@ -271,7 +269,6 @@ export function PartyForm({ partyId }) {
                   <option>Inactive</option>
                 </select>
               </FormField>
-              {text('advanceLimit', 'Advance limit (₹, optional)', { inputMode: 'decimal' })}
               <FormField label="Description" htmlFor={`${uid}-desc`} className="sm:col-span-2 lg:col-span-1">
                 <input id={`${uid}-desc`} value={form.description} onChange={(e) => set({ description: e.target.value })} className={controlClass} maxLength={200} />
               </FormField>
@@ -284,14 +281,12 @@ export function PartyForm({ partyId }) {
             </div>
             {existing?.legacyReview && (
               <Notice tone="warning" title="Legacy balance pending review">
-                The old app held {fmt.money(existing.legacyReview.amount)} {existing.legacyReview.nature} for this party. It was not counted as a contribution or an advance. Enter the right opening figures below, then it will no longer show as pending.
+                The old app held {fmt.money(existing.legacyReview.amount)} {existing.legacyReview.nature} for this party. It was not counted as a contribution. Enter the right opening figures below, then it will no longer show as pending.
               </Notice>
             )}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {money('openingContributionDue', 'Old unpaid contribution (₹, at start)')}
-              {money('openingAdvanceReceivable', 'Old advance not yet returned (₹, at start)')}
               {money('openingContributionCredit', 'Extra contribution paid earlier (₹, at start)')}
-              {money('openingAdvanceReturnCredit', 'Extra advance returned earlier (₹, at start)')}
               {money('otherApprovedPayable', 'Other approved amount to pay (₹)')}
               {text('effectiveDate', 'Effective date', { type: 'date', disabled: !canOpening })}
               <FormField label="Notes about starting balances" htmlFor={`${uid}-on`} className="sm:col-span-2">
@@ -305,9 +300,7 @@ export function PartyForm({ partyId }) {
               <h3 className="font-display text-[14px] font-semibold text-[#111827]">Calculated balances (read only)</h3>
               <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 <ReadOnlyField label="Contribution still unpaid" value={fmt.money(maxMoney(s.contribution.outstanding, 0))} />
-                <ReadOnlyField label="Advance not yet returned" value={fmt.money(maxMoney(s.advance.outstanding, 0))} />
                 <ReadOnlyField label="Extra contribution paid" value={fmt.money(s.creditTotals.excess_contribution)} />
-                <ReadOnlyField label="Extra advance returned" value={fmt.money(s.creditTotals.excess_advance_return)} />
               </div>
             </section>
           )}

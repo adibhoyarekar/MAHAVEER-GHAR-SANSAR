@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { useFinance } from '../../finance/FinanceContext.jsx';
 import * as svc from '../../finance/service.js';
 import { cashForPeriod, dailyCashSummary } from '../../finance/engine.js';
-import { CASH_ACCOUNT_NAME, DENOMINATIONS, PAYMENT_CATEGORIES, RECEIPT_CATEGORIES } from '../../finance/constants.js';
+import { CASH_ACCOUNT_NAME, DENOMINATIONS, FORM_PAYMENT_CATEGORIES, FORM_RECEIPT_CATEGORIES } from '../../finance/constants.js';
 import { CATEGORY_LABELS, todayIso } from '../../finance/format.js';
 import { parseAmount, sub, toPaise } from '../../finance/money.js';
 import {
@@ -126,7 +126,7 @@ export function CashBookPage() {
       totalRow: ['', '', '', '', 'Total', fmt.money(sumIn), fmt.money(sumOut), filtered ? '' : fmt.money(period.closing), '', ''],
     },
   ];
-  const categories = [...RECEIPT_CATEGORIES, ...PAYMENT_CATEGORIES].filter((c, i, all) => all.findIndex((x) => x.id === c.id) === i);
+  const categories = [...FORM_RECEIPT_CATEGORIES, ...FORM_PAYMENT_CATEGORIES].filter((c, i, all) => all.findIndex((x) => x.id === c.id) === i);
   return (
     <PageStack>
       <FilterPanel>

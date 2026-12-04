@@ -3,7 +3,7 @@ import { Undo2, Send, Trash2, X } from 'lucide-react';
 import { useFinance } from '../../finance/FinanceContext.jsx';
 import * as svc from '../../finance/service.js';
 import { unallocatedOf } from '../../finance/engine.js';
-import { CATEGORY_LABELS, KIND_LABELS, CREDIT_LABELS } from '../../finance/format.js';
+import { CATEGORY_LABELS, VISIBLE_CATEGORY_LABELS, KIND_LABELS, CREDIT_LABELS } from '../../finance/format.js';
 import { sum, toPaise, parseAmount } from '../../finance/money.js';
 import {
   ConfirmDialog,
@@ -283,7 +283,7 @@ export function TransactionsPage({ preset = {} }) {
         <FormField label="Category" htmlFor="tx-cat">
           <select id="tx-cat" value={f.category} onChange={(e) => set({ category: e.target.value })} className={controlClass}>
             <option value="">All categories</option>
-            {Object.entries(CATEGORY_LABELS).map(([id, label]) => (
+            {Object.entries(VISIBLE_CATEGORY_LABELS).map(([id, label]) => (
               <option key={id} value={id}>
                 {label}
               </option>

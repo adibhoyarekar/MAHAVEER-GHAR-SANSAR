@@ -1,6 +1,5 @@
 /**
- * Party ledgers (contribution, advance, credit, statement) and the
- * advance management pages. Every figure comes from computeBooks; nothing
+ * Party ledgers (contribution, credit, statement). Every figure comes from computeBooks; nothing
  * here writes anything except through the service functions.
  */
 import { useMemo, useState } from 'react';
@@ -28,9 +27,8 @@ import {
   buttonSecondary,
   controlClass,
 } from './kit.jsx';
-import { AdvanceLedger, CreditLedger, LedgerTable, PartyStatement } from './PartyProfile.jsx';
+import { CreditLedger, LedgerTable, PartyStatement } from './PartyProfile.jsx';
 import { PartyPicker } from './PartiesPage.jsx';
-import { AdvanceReturnForm, GiveAdvanceForm } from './TxForms.jsx';
 
 function useSummaries() {
   const { books } = useFinance();
@@ -55,7 +53,6 @@ export function AllLedgers() {
   const [only, setOnly] = useState('');
   const list = all.filter((s) => matches(s, q)).filter((s) => {
     if (only === 'due') return s.contribution.outstanding > 0;
-    if (only === 'advance') return s.advance.outstanding > 0;
     if (only === 'credit') return s.totalCredit > 0;
     return true;
   });
@@ -63,15 +60,14 @@ export function AllLedgers() {
   const tables = () => [
     {
       title: 'Party accounts',
-      columns: [{ label: 'Code' }, { label: 'Party' }, { label: 'Contribution charged', align: 'right' }, { label: 'Paid', align: 'right' }, { label: 'Balance left', align: 'right' }, { label: 'Advance not yet returned', align: 'right' }, { label: 'Extra contribution paid', align: 'right' }, { label: 'Extra advance returned', align: 'right' }, { label: 'Other amount', align: 'right' }],
-      rows: list.map((s) => [s.party.code, s.party.name, fmt.money(add(s.contribution.opening, s.contribution.charges)), fmt.money(s.contribution.received), fmt.money(maxMoney(s.contribution.outstanding, 0)), fmt.money(maxMoney(s.advance.outstanding, 0)), fmt.money(s.creditTotals.excess_contribution), fmt.money(s.creditTotals.excess_advance_return), fmt.money(s.creditTotals.other_approved)]),
+      columns: [{ label: 'Code' }, { label: 'Party' }, { label: 'Contribution charged', align: 'right' }, { label: 'Paid', align: 'right' }, { label: 'Balance left', align: 'right' }, { label: 'Extra contribution paid', align: 'right' }, { label: 'Other amount', align: 'right' }],
+      rows: list.map((s) => [s.party.code, s.party.name, fmt.money(add(s.contribution.opening, s.contribution.charges)), fmt.money(s.contribution.received), fmt.money(maxMoney(s.contribution.outstanding, 0)), fmt.money(s.creditTotals.excess_contribution), fmt.money(s.creditTotals.other_approved)]),
     },
   ];
   return (
     <PageStack>
       <FigureGrid>
         <FigureCard label="Total contribution to collect" value={fmt.money(t.grossContributionReceivable)} tone="out" onClick={() => setOnly('due')} />
-        <FigureCard label="Advances not yet returned" value={fmt.money(t.outstandingAdvances)} tone="pending" onClick={() => setOnly('advance')} />
         <FigureCard label="Money owed to parties" value={fmt.money(t.totalCredits)} tone="credit" onClick={() => setOnly('credit')} />
         <FigureCard label="Receipts not yet split" value={fmt.money(t.unallocatedReceipts)} hint="Held for groups, not parties" onClick={() => navigate('settlement/unallocated')} />
       </FigureGrid>
@@ -81,13 +77,12 @@ export function AllLedgers() {
           <select id="al-only" value={only} onChange={(e) => setOnly(e.target.value)} className={controlClass}>
             <option value="">All parties</option>
             <option value="due">With contribution due</option>
-            <option value="advance">With outstanding advance</option>
             <option value="credit">With credit</option>
           </select>
         </FormField>
       </FilterPanel>
       <Panel>
-        <PanelHeader title="All party accounts" description="Contribution, advance and credit balances are separate accounts. Click a party to open its full statement." actions={<ExportMenu title="Party accounts" getTables={tables} />} />
+        <PanelHeader title="All party accounts" description="Contribution and money-owed balances are separate accounts. Click a party to open its full statement." actions={<ExportMenu title="Party accounts" getTables={tables} />} />
         <Table
           head={
             <>
@@ -95,13 +90,12 @@ export function AllLedgers() {
               <Th align="right">Contribution charged</Th>
               <Th align="right">Paid</Th>
               <Th align="right">Balance left</Th>
-              <Th align="right">Advance out</Th>
               <Th align="right">Money owed</Th>
             </>
           }
         >
           {list.length === 0 ? (
-            <EmptyRow colSpan={6}>No parties match.</EmptyRow>
+            <EmptyRow colSpan={5}>No parties match.</EmptyRow>
           ) : (
             list.map((s) => (
               <tr key={s.party.id} className="cursor-pointer hover:bg-[#F9FAFB]" onClick={() => navigate('ledgers/statement', { id: s.party.id })}>
@@ -117,9 +111,6 @@ export function AllLedgers() {
                   <Money value={maxMoney(s.contribution.outstanding, 0)} tone={s.contribution.outstanding > 0 ? 'out' : undefined} />
                 </Td>
                 <Td align="right">
-                  <Money value={maxMoney(s.advance.outstanding, 0)} tone={s.advance.outstanding > 0 ? 'pending' : undefined} />
-                </Td>
-                <Td align="right">
                   <Money value={s.totalCredit} tone={s.totalCredit > 0 ? 'credit' : undefined} />
                 </Td>
               </tr>
@@ -132,12 +123,12 @@ export function AllLedgers() {
 }
 
 /**
- * Account Book: one page for the three party accounts. The tabs choose
+ * Account Book: one page for the two party accounts. The tabs choose
  * which account to read; the list below is the same list as before.
  */
 export function AccountBookPage() {
   const { navigate, route } = useFinance();
-  const tab = ['contribution', 'advance', 'credit'].includes(route.params.tab) ? route.params.tab : 'contribution';
+  const tab = ['contribution', 'credit'].includes(route.params.tab) ? route.params.tab : 'contribution';
   return (
     <PageStack>
       <Tabs
@@ -145,7 +136,6 @@ export function AccountBookPage() {
         onChange={(t) => navigate('ledgers/book', { tab: t })}
         tabs={[
           { id: 'contribution', label: 'Contribution' },
-          { id: 'advance', label: 'Advance' },
           { id: 'credit', label: 'Money owed to party' },
         ]}
       />
@@ -169,16 +159,10 @@ function LedgerByType({ ledger }) {
       row: (s) => [s.contribution.opening, s.contribution.charges, s.contribution.received, maxMoney(s.contribution.outstanding, 0), s.contribution.creditCreated],
       filter: (s) => s.contribution.opening || s.contribution.charges || s.contribution.received,
     },
-    advance: {
-      title: 'Advance account',
-      cols: ['Old advance not yet returned', 'Given', 'Returned', 'Balance left', 'Extra returned'],
-      row: (s) => [s.advance.opening, s.advance.given, s.advance.returned, maxMoney(s.advance.outstanding, 0), s.advance.excessCredit],
-      filter: (s) => s.advance.opening || s.advance.given || s.advance.returned,
-    },
     credit: {
       title: 'Money owed to party account',
-      cols: ['Extra contribution paid', 'Extra advance returned', 'Other amount', 'Refunded', 'Available'],
-      row: (s) => [s.creditTotals.excess_contribution, s.creditTotals.excess_advance_return, s.creditTotals.other_approved, sum(s.credits, (c) => c.refunded), s.totalCredit],
+      cols: ['Extra contribution paid', 'Other amount', 'Refunded', 'Available'],
+      row: (s) => [s.creditTotals.excess_contribution, s.creditTotals.other_approved, sum(s.credits, (c) => c.refunded), s.totalCredit],
       filter: (s) => s.credits.length,
     },
   }[ledger];
@@ -192,7 +176,6 @@ function LedgerByType({ ledger }) {
           </button>
         </div>
         {ledger === 'contribution' && <LedgerTable partyId={id} />}
-        {ledger === 'advance' && <AdvanceLedger partyId={id} />}
         {ledger === 'credit' && <CreditLedger partyId={id} />}
       </PageStack>
     );
@@ -264,133 +247,6 @@ export function StatementPage() {
       {id ? <PartyStatement key={id} partyId={id} /> : <EmptyState title="Choose a party">The statement lists every record with each account’s balance after it.</EmptyState>}
     </PageStack>
   );
-}
-
-/* ------------------------------------------------------------------ */
-/* Advance management                                                  */
-/* ------------------------------------------------------------------ */
-
-function allAdvances(books) {
-  const out = [];
-  for (const s of books.parties.values()) for (const a of s.advances) out.push({ ...a, party: s.party });
-  return out.sort((a, b) => (a.date < b.date ? 1 : -1));
-}
-
-export function AdvancesPage() {
-  const { books, fmt, navigate, can, route } = useFinance();
-  const view = route.params.view || 'all';
-  const today = todayIso();
-  const [q, setQ] = useState('');
-  const [status, setStatus] = useState(view === 'pending' ? 'open' : '');
-  const list = allAdvances(books).filter((a) => {
-    if (q && !`${a.party.name} ${a.party.code} ${a.voucherNo} ${a.purpose}`.toLowerCase().includes(q.toLowerCase())) return false;
-    if (status === 'open' && a.outstanding <= 0) return false;
-    if (status === 'overdue' && !(a.outstanding > 0 && a.expectedReturnDate && a.expectedReturnDate < today)) return false;
-    if (status === 'recovered' && a.outstanding > 0) return false;
-    return true;
-  });
-  const t = books.totals;
-  const given = sum(list, (a) => a.given);
-  const returned = sum(list, (a) => a.returned);
-  const overdue = allAdvances(books).filter((a) => a.outstanding > 0 && a.expectedReturnDate && a.expectedReturnDate < today);
-  const tables = () => [
-    {
-      title: 'Advances',
-      columns: [{ label: 'Entry' }, { label: 'Date' }, { label: 'Party' }, { label: 'Purpose' }, { label: 'Expected return' }, { label: 'Given', align: 'right' }, { label: 'Returned', align: 'right' }, { label: 'Balance left', align: 'right' }, { label: 'Status' }],
-      rows: list.map((a) => [a.voucherNo, fmt.date(a.date), a.party.name, a.purpose || '', a.expectedReturnDate ? fmt.date(a.expectedReturnDate) : '', fmt.money(a.given), fmt.money(a.returned), fmt.money(maxMoney(a.outstanding, 0)), a.status]),
-      totalRow: ['', '', 'Total', '', '', fmt.money(given), fmt.money(returned), fmt.money(sum(list, (a) => maxMoney(a.outstanding, 0))), ''],
-    },
-  ];
-  return (
-    <PageStack>
-      <FigureGrid>
-        <FigureCard label="Advances not yet returned" value={fmt.money(t.outstandingAdvances)} tone="pending" onClick={() => setStatus('open')} />
-        <FigureCard label="Extra advance returned" value={fmt.money(t.advanceReturnCredits)} tone="credit" hint="Returned more than the advance" onClick={() => navigate('ledgers/book', { tab: 'credit' })} />
-        <FigureCard label="Late for return" value={String(overdue.length)} hint={fmt.money(sum(overdue, (a) => a.outstanding))} tone={overdue.length ? 'out' : undefined} onClick={() => setStatus('overdue')} />
-        <FigureCard label="Recovered" value={String(allAdvances(books).filter((a) => a.outstanding <= 0).length)} tone="in" onClick={() => setStatus('recovered')} />
-      </FigureGrid>
-      <FilterPanel>
-        <FormField label="Search" htmlFor="adv-q">
-          <input id="adv-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Party, entry or purpose" className={controlClass} />
-        </FormField>
-        <FormField label="Status" htmlFor="adv-s">
-          <select id="adv-s" value={status} onChange={(e) => setStatus(e.target.value)} className={controlClass}>
-            <option value="">All</option>
-            <option value="open">Balance left</option>
-            <option value="overdue">Overdue</option>
-            <option value="recovered">Recovered</option>
-          </select>
-        </FormField>
-      </FilterPanel>
-      <Panel>
-        <PanelHeader title={view === 'history' ? 'Advance history' : view === 'pending' ? 'Pending advances' : 'All advances'} description="Click a row to open the party’s advance account." actions={<ExportMenu title="Advances" getTables={tables} />} />
-        <Table
-          head={
-            <>
-              <Th>Entry</Th>
-              <Th mobile="wide">Party</Th>
-              <Th>Purpose</Th>
-              <Th>Expected return</Th>
-              <Th align="right">Given</Th>
-              <Th align="right">Returned</Th>
-              <Th align="right">Balance left</Th>
-              <Th>Status</Th>
-              <Th />
-            </>
-          }
-        >
-          {list.length === 0 ? (
-            <EmptyRow colSpan={9}>No advances match.</EmptyRow>
-          ) : (
-            list.map((a) => (
-              <tr key={a.id} className="cursor-pointer hover:bg-[#F9FAFB]" onClick={() => navigate('ledgers/book', { tab: 'advance', id: a.party.id })}>
-                <Td className="whitespace-nowrap">
-                  <div className="font-mono text-[12px]">{a.voucherNo}</div>
-                  <div className="text-[12px] text-[#6B7280]">{fmt.date(a.date)}</div>
-                </Td>
-                <Td>{a.party.name}</Td>
-                <Td>{a.purpose || '—'}</Td>
-                <Td>{a.expectedReturnDate ? <span className={a.outstanding > 0 && a.expectedReturnDate < today ? 'font-semibold text-[#B91C1C]' : ''}>{fmt.date(a.expectedReturnDate)}</span> : '—'}</Td>
-                <Td align="right">{fmt.money(a.given)}</Td>
-                <Td align="right">
-                  <Money value={a.returned} tone="in" />
-                </Td>
-                <Td align="right">
-                  <Money value={maxMoney(a.outstanding, 0)} tone={a.outstanding > 0 ? 'pending' : undefined} />
-                </Td>
-                <Td>
-                  <StatusPill status={a.status} />
-                </Td>
-                <Td align="right">
-                  {a.outstanding > 0 && can('recordAdvanceReturn') && (
-                    <button
-                      type="button"
-                      className="text-[12px] font-semibold text-[#0F3D2E] hover:underline"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        navigate('advances/return', { partyId: a.party.id });
-                      }}
-                    >
-                      Receive return
-                    </button>
-                  )}
-                </Td>
-              </tr>
-            ))
-          )}
-        </Table>
-      </Panel>
-    </PageStack>
-  );
-}
-
-export function GiveAdvancePage() {
-  return <GiveAdvanceForm />;
-}
-
-export function AdvanceReturnPage() {
-  const { route } = useFinance();
-  return <AdvanceReturnForm key={route.params.partyId || 'none'} initialPartyId={route.params.partyId || ''} />;
 }
 
 export function CreditList({ onlyAvailable = true }) {

@@ -1,8 +1,8 @@
 /**
  * Cash entry forms. New Cash Entry is one page that shows the right form for
  * what happened: money in or out, from one party or several. The forms are
- * Quick (one party), Combined Receipt, Combined Payment, Contribution Charge,
- * Give Advance and Advance Return. Every form saves through the financial
+ * Quick (one party), Combined Receipt, Combined Payment and Contribution
+ * Charge. Every form saves through the financial
  * service; none of them changes a balance itself.
  */
 import { useId, useState } from 'react';
@@ -11,7 +11,7 @@ import { useFinance } from '../../finance/FinanceContext.jsx';
 import * as svc from '../../finance/service.js';
 import { computeBooks } from '../../finance/engine.js';
 import { add, sub, sum, toPaise, parseAmount, maxMoney, minMoney } from '../../finance/money.js';
-import { PARTY_TYPES, RECEIPT_CATEGORIES, PAYMENT_CATEGORIES, CREDIT_TYPES } from '../../finance/constants.js';
+import { PARTY_TYPES, FORM_RECEIPT_CATEGORIES, FORM_PAYMENT_CATEGORIES, FORM_CREDIT_TYPES } from '../../finance/constants.js';
 import { todayIso, nowTime, CATEGORY_LABELS } from '../../finance/format.js';
 import {
   AttachmentField,
@@ -120,7 +120,6 @@ function PreviewDialog({ preview, onClose, onPost, busy }) {
   const rows = [
     ['Company cash', before.totals.currentCash, after.totals.currentCash],
     ['Total contribution to collect', before.totals.grossContributionReceivable, after.totals.grossContributionReceivable],
-    ['Advances not yet returned', before.totals.outstandingAdvances, after.totals.outstandingAdvances],
     ['Money owed to parties', before.totals.totalCredits, after.totals.totalCredits],
     ['Receipts not yet split', before.totals.unallocatedReceipts, after.totals.unallocatedReceipts],
   ];
@@ -174,7 +173,6 @@ function PreviewDialog({ preview, onClose, onPost, busy }) {
                 <tr>
                   <th className="px-4 py-2 text-left font-semibold">Party</th>
                   <th className="px-4 py-2 text-right font-semibold">Contribution charged</th>
-                  <th className="px-4 py-2 text-right font-semibold">Advance not yet returned</th>
                   <th className="px-4 py-2 text-right font-semibold">Money owed</th>
                 </tr>
               </thead>
@@ -187,7 +185,6 @@ function PreviewDialog({ preview, onClose, onPost, busy }) {
                     <tr key={id}>
                       <td className="px-4 py-2">{state.parties.find((p) => p.id === id)?.name}</td>
                       <td className="px-4 py-2 text-right tabular-nums">{cell(maxMoney(b.contribution.outstanding, 0), maxMoney(a.contribution.outstanding, 0))}</td>
-                      <td className="px-4 py-2 text-right tabular-nums">{cell(maxMoney(b.advance.outstanding, 0), maxMoney(a.advance.outstanding, 0))}</td>
                       <td className="px-4 py-2 text-right tabular-nums text-[#6D28D9]">{cell(b.totalCredit, a.totalCredit)}</td>
                     </tr>
                   );
@@ -294,7 +291,7 @@ const blankQuick = (direction, date) => ({
   groupId: '',
   allocationMode: 'single',
   receiptCategory: 'contribution',
-  paymentCategory: 'advance',
+  paymentCategory: 'expense',
   amount: '',
   description: '',
   remarks: '',
@@ -330,7 +327,6 @@ function QuickCashEntry({ fixedDirection, onSeveral }) {
       if (form.allocationMode === 'group') {
         return { operation: svc.createCombinedReceipt, input: { ...base, category: 'contribution', groupId: form.groupId, allocations: [] } };
       }
-      if (form.receiptCategory === 'advance_return') return { operation: svc.createAdvanceReturn, input: base };
       return { operation: svc.createCashReceipt, input: { ...base, category: form.receiptCategory } };
     }
     if (form.paymentCategory === 'settlement' && form.settlementId) {
@@ -354,9 +350,6 @@ function QuickCashEntry({ fixedDirection, onSeveral }) {
     if (form.receiptCategory === 'contribution') {
       outstanding = maxMoney(summary.contribution.outstanding, 0);
       excess = maxMoney(sub(amount, outstanding), 0);
-    } else if (form.receiptCategory === 'advance_return') {
-      outstanding = maxMoney(summary.advance.outstanding, 0);
-      excess = maxMoney(sub(amount, outstanding), 0);
     }
   }
   const availableCredit = summary ? summary.creditTotals[form.creditType] || 0 : 0;
@@ -365,14 +358,10 @@ function QuickCashEntry({ fixedDirection, onSeveral }) {
       ? 'Group pool (not yet split)'
       : form.receiptCategory === 'contribution'
         ? 'Contribution account'
-        : form.receiptCategory === 'advance_return'
-          ? 'Advance account'
-          : 'Company cash only'
-    : form.paymentCategory === 'advance' && form.recoverable === 'yes'
-      ? 'Advance account'
-      : form.paymentCategory === 'refund' || form.paymentCategory === 'settlement'
-        ? 'Money owed to party'
-        : 'Company cash only (expense)';
+        : 'Company cash only'
+    : form.paymentCategory === 'refund' || form.paymentCategory === 'settlement'
+      ? 'Money owed to party'
+      : 'Company cash only (expense)';
 
   if (!permitted) {
     return <Notice tone="warning" title="You cannot record this">Ask the Admin for the “{direction === 'in' ? 'Create cash receipt' : 'Create cash payment'}” permission.</Notice>;
@@ -398,7 +387,7 @@ function QuickCashEntry({ fixedDirection, onSeveral }) {
               {direction === 'in' ? (
                 <FormField label="What is it for?" htmlFor={`${uid}-rc`} required error={fieldError(errors, 'category')}>
                   <select id={`${uid}-rc`} value={form.receiptCategory} onChange={(e) => set({ receiptCategory: e.target.value, allocationMode: e.target.value === 'contribution' ? form.allocationMode : 'single' })} className={controlClass}>
-                    {RECEIPT_CATEGORIES.map((c) => (
+                    {FORM_RECEIPT_CATEGORIES.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.label}
                       </option>
@@ -408,7 +397,7 @@ function QuickCashEntry({ fixedDirection, onSeveral }) {
               ) : (
                 <FormField label="What is it for?" htmlFor={`${uid}-pc`} required error={fieldError(errors, 'category')}>
                   <select id={`${uid}-pc`} value={form.paymentCategory} onChange={(e) => set({ paymentCategory: e.target.value })} className={controlClass}>
-                    {PAYMENT_CATEGORIES.map((c) => (
+                    {FORM_PAYMENT_CATEGORIES.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.label}
                       </option>
@@ -460,7 +449,7 @@ function QuickCashEntry({ fixedDirection, onSeveral }) {
                       error={fieldError(errors, 'partyId')}
                       hint={direction === 'out' && ['expense', 'other'].includes(form.paymentCategory) ? 'Optional for expenses.' : party?.groupId ? `Group: ${state.groups.find((g) => g.id === party.groupId)?.name}` : undefined}
                     >
-                      <PartySelect id={`${uid}-p`} value={form.partyId} onChange={(partyId) => set({ partyId, advanceRef: '' })} parties={parties} error={fieldError(errors, 'partyId')} />
+                      <PartySelect id={`${uid}-p`} value={form.partyId} onChange={(partyId) => set({ partyId })} parties={parties} error={fieldError(errors, 'partyId')} />
                     </FormField>
                   </>
                 )
@@ -487,37 +476,11 @@ function QuickCashEntry({ fixedDirection, onSeveral }) {
               )}
             </div>
 
-            {direction === 'out' && form.paymentCategory === 'advance' && (
-              <div className="grid grid-cols-1 gap-4 border-t border-[#EEF0F2] pt-4 sm:grid-cols-2 lg:grid-cols-4">
-                <FormField label="Will it be returned?" htmlFor={`${uid}-rec`} hint={form.recoverable === 'no' ? 'Recorded as an expense, not an advance.' : 'The party must return it.'}>
-                  <select id={`${uid}-rec`} value={form.recoverable} onChange={(e) => set({ recoverable: e.target.value })} className={controlClass}>
-                    <option value="yes">Yes — to be returned</option>
-                    <option value="no">No — it is an expense</option>
-                  </select>
-                </FormField>
-                {form.recoverable === 'yes' && (
-                  <>
-                    <FormField label="Return by" htmlFor={`${uid}-erd`}>
-                      <input id={`${uid}-erd`} type="date" value={form.expectedReturnDate} onChange={(e) => set({ expectedReturnDate: e.target.value })} className={controlClass} />
-                    </FormField>
-                    <FormField label="Purpose" htmlFor={`${uid}-pur`}>
-                      <select id={`${uid}-pur`} value={form.purpose} onChange={(e) => set({ purpose: e.target.value })} className={controlClass}>
-                        <option value="">Choose</option>
-                        {(settings.advancePurposes || []).map((c) => (
-                          <option key={c}>{c}</option>
-                        ))}
-                      </select>
-                    </FormField>
-                  </>
-                )}
-              </div>
-            )}
-
             {direction === 'out' && (form.paymentCategory === 'refund' || form.paymentCategory === 'settlement') && (
               <div className="grid grid-cols-1 gap-4 border-t border-[#EEF0F2] pt-4 sm:grid-cols-2 lg:grid-cols-4">
                 <FormField label="Which money is paid back?" htmlFor={`${uid}-ct`}>
                   <select id={`${uid}-ct`} value={form.creditType} onChange={(e) => set({ creditType: e.target.value })} className={controlClass}>
-                    {CREDIT_TYPES.map((c) => (
+                    {FORM_CREDIT_TYPES.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.label}
                       </option>
@@ -540,27 +503,12 @@ function QuickCashEntry({ fixedDirection, onSeveral }) {
               </div>
             )}
 
-            {direction === 'in' && form.receiptCategory === 'advance_return' && summary && summary.advances.some((a) => a.outstanding > 0) && (
-              <FormField label="Return against which advance? (optional)" htmlFor={`${uid}-ar`} hint="Applied to this advance first, then to the oldest.">
-                <select id={`${uid}-ar`} value={form.advanceRef} onChange={(e) => set({ advanceRef: e.target.value })} className={controlClass}>
-                  <option value="">Oldest first</option>
-                  {summary.advances
-                    .filter((a) => a.outstanding > 0)
-                    .map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.voucherNo} · {a.date} · balance left ₹{a.outstanding}
-                      </option>
-                    ))}
-                </select>
-              </FormField>
-            )}
-
             {direction === 'in' && outstanding !== null && (
               <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-4 sm:grid-cols-4">
-                <Figure label={form.receiptCategory === 'contribution' ? 'Contribution unpaid now' : 'Advance not yet returned now'} value={<Money value={outstanding} tone="out" />} />
+                <Figure label="Contribution unpaid now" value={<Money value={outstanding} tone="out" />} />
                 <Figure label="Applied by this receipt" value={<Money value={minMoney(amount, outstanding)} />} />
                 <Figure label="Unpaid after" value={<Money value={maxMoney(sub(outstanding, amount), 0)} />} />
-                <Figure label="Extra kept with us" value={<Money value={excess} tone="credit" />} hint={excess > 0 ? (form.receiptCategory === 'contribution' ? 'Extra contribution paid' : 'Extra advance returned') : 'None'} />
+                <Figure label="Extra kept with us" value={<Money value={excess} tone="credit" />} hint={excess > 0 ? 'Extra contribution paid' : 'None'} />
               </div>
             )}
           </FormSection>
@@ -745,7 +693,7 @@ function CombinedReceiptForm() {
             </FormField>
             <FormField label="What is it for?" htmlFor={`${uid}-c`}>
               <select id={`${uid}-c`} value={form.category} onChange={(e) => set({ category: e.target.value })} className={controlClass}>
-                {RECEIPT_CATEGORIES.map((c) => (
+                {FORM_RECEIPT_CATEGORIES.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.label}
                   </option>
@@ -803,8 +751,8 @@ function CombinedReceiptForm() {
 }
 
 /** Rows of party + amount, with before / after balances for each party. */
-function AllocationTable({ rows, setRows, errors, ledger, parties, showAdvanceFields = false }) {
-  const { books, settings } = useFinance();
+function AllocationTable({ rows, setRows, errors, ledger, parties }) {
+  const { books } = useFinance();
   const update = (key, patch) => setRows(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const rowError = (i) => (errors || []).find((e) => e.field && e.field.startsWith(`allocations.${i}.`))?.message;
   return (
@@ -815,10 +763,8 @@ function AllocationTable({ rows, setRows, errors, ledger, parties, showAdvanceFi
             <tr>
               <th className="px-3 py-2 text-left font-semibold">Party</th>
               <th className="px-3 py-2 text-left font-semibold">Amount (₹)</th>
-              {showAdvanceFields && <th className="px-3 py-2 text-left font-semibold">Purpose</th>}
-              {showAdvanceFields && <th className="px-3 py-2 text-left font-semibold">Expected return</th>}
-              <th className="px-3 py-2 text-right font-semibold">{ledger === 'advance' ? 'Advance before' : 'Balance before'}</th>
-              <th className="px-3 py-2 text-right font-semibold">{ledger === 'advance' ? 'Advance after' : 'Balance after'}</th>
+              {ledger !== 'none' && <th className="px-3 py-2 text-right font-semibold">Balance before</th>}
+              {ledger !== 'none' && <th className="px-3 py-2 text-right font-semibold">Balance after</th>}
               {ledger === 'contribution' && <th className="px-3 py-2 text-right font-semibold">Extra paid</th>}
               <th className="px-3 py-2" />
             </tr>
@@ -834,8 +780,8 @@ function AllocationTable({ rows, setRows, errors, ledger, parties, showAdvanceFi
             {rows.map((r, i) => {
               const s = r.partyId ? books.parties.get(r.partyId) : null;
               const amt = amountOf(r.amount);
-              const before = s ? maxMoney(ledger === 'advance' ? s.advance.outstanding : s.contribution.outstanding, 0) : 0;
-              const after = ledger === 'advance' ? add(before, amt) : maxMoney(sub(before, amt), 0);
+              const before = s ? maxMoney(s.contribution.outstanding, 0) : 0;
+              const after = maxMoney(sub(before, amt), 0);
               const credit = ledger === 'contribution' ? maxMoney(sub(amt, before), 0) : 0;
               const err = rowError(i);
               return (
@@ -847,23 +793,8 @@ function AllocationTable({ rows, setRows, errors, ledger, parties, showAdvanceFi
                   <td className="px-3 py-2">
                     <input aria-label={`Row ${i + 1} amount`} inputMode="decimal" value={r.amount} onChange={(e) => update(r.key, { amount: e.target.value })} className={controlClass} placeholder="0.00" />
                   </td>
-                  {showAdvanceFields && (
-                    <td className="px-3 py-2">
-                      <select aria-label={`Row ${i + 1} purpose`} value={r.purpose} onChange={(e) => update(r.key, { purpose: e.target.value })} className={controlClass}>
-                        <option value="">—</option>
-                        {(settings.advancePurposes || []).map((p) => (
-                          <option key={p}>{p}</option>
-                        ))}
-                      </select>
-                    </td>
-                  )}
-                  {showAdvanceFields && (
-                    <td className="px-3 py-2">
-                      <input aria-label={`Row ${i + 1} expected return`} type="date" value={r.expectedReturnDate} onChange={(e) => update(r.key, { expectedReturnDate: e.target.value })} className={controlClass} />
-                    </td>
-                  )}
-                  <td className="px-3 py-2 text-right tabular-nums">{s ? <Money value={before} /> : '—'}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{s ? <Money value={after} /> : '—'}</td>
+                  {ledger !== 'none' && <td className="px-3 py-2 text-right tabular-nums">{s ? <Money value={before} /> : '—'}</td>}
+                  {ledger !== 'none' && <td className="px-3 py-2 text-right tabular-nums">{s ? <Money value={after} /> : '—'}</td>}
                   {ledger === 'contribution' && <td className="px-3 py-2 text-right tabular-nums">{credit > 0 ? <Money value={credit} tone="credit" /> : '—'}</td>}
                   <td className="px-3 py-2 text-right">
                     <button type="button" aria-label={`Remove row ${i + 1}`} onClick={() => setRows(rows.filter((x) => x.key !== r.key))} className="rounded-lg p-1.5 text-[#6B7280] hover:bg-[#F3F4F6] hover:text-[#B91C1C]">
@@ -890,7 +821,7 @@ function AllocationTable({ rows, setRows, errors, ledger, parties, showAdvanceFi
 function CombinedPaymentForm() {
   const { state, settings, navigate } = useFinance();
   const uid = useId();
-  const blank = (date) => ({ voucherNo: '', date: date || todayIso(), time: nowTime(), amount: '', category: 'advance', recoverable: 'yes', expectedReturnDate: '', expenseCategory: '', creditType: 'excess_contribution', rows: [blankRow()], description: '', remarks: '', attachment: '' });
+  const blank = (date) => ({ voucherNo: '', date: date || todayIso(), time: nowTime(), amount: '', category: 'expense', recoverable: 'yes', expectedReturnDate: '', expenseCategory: '', creditType: 'excess_contribution', rows: [blankRow()], description: '', remarks: '', attachment: '' });
   const [form, setForm] = useState(() => blank());
   const [preview, setPreview] = useState(null);
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
@@ -898,15 +829,13 @@ function CombinedPaymentForm() {
   const total = amountOf(form.amount);
   const allocated = sum(form.rows, (r) => amountOf(r.amount));
   const unallocated = sub(total, allocated);
-  const isAdvance = form.category === 'advance' && form.recoverable === 'yes';
   const build = () => {
-    const category = form.category === 'advance' && form.recoverable === 'no' ? 'expense' : form.category;
     return {
       operation: svc.createCombinedPayment,
       input: {
         ...form,
-        category,
-        expenseCategory: form.category === 'advance' && form.recoverable === 'no' ? 'Non-recoverable advance' : form.expenseCategory,
+        category: form.category,
+        expenseCategory: form.expenseCategory,
         allocations: form.rows
           .filter((r) => r.partyId || r.amount)
           .map((r) => ({ partyId: r.partyId, amount: r.amount, purpose: r.purpose, expectedReturnDate: r.expectedReturnDate || form.expectedReturnDate, creditType: form.creditType })),
@@ -914,13 +843,13 @@ function CombinedPaymentForm() {
     };
   };
   const reset = ({ keepDate } = {}) => setForm((f) => blank(keepDate ? f.date : undefined));
-  const { busy, errors, setErrors, saved, setSaved, go } = useFormRunner({ build, onReset: reset, describe: (r, fmt) => `${fmt.money(r.amount)} paid to ${r.allocations.length} parties. Each has its own ${r.category === 'advance' ? 'advance' : r.category} record.` });
+  const { busy, errors, setErrors, saved, setSaved, go } = useFormRunner({ build, onReset: reset, describe: (r, fmt) => `${fmt.money(r.amount)} paid to ${r.allocations.length} parties. Each has its own ${CATEGORY_LABELS[r.category] || r.category} record.` });
   return (
     <PageStack>
       <SavedNotice saved={saved} onClose={() => setSaved(null)} />
       <FormErrors errors={errors} />
       <Panel>
-        <PanelHeader title="Money went out — several parties" description="One amount of cash paid out to several parties. Every party gets its own advance or expense line; rows must add up to the total." />
+        <PanelHeader title="Money went out — several parties" description="One amount of cash paid out to several parties. Every party gets its own line; rows must add up to the total." />
         <PanelBody className="space-y-4">
           <VoucherHeader kindKey="cashPaid" form={form} set={set} errors={errors} idLabel="Entry ID" />
           <FormSection title="Paid to whom and how much?">
@@ -930,26 +859,13 @@ function CombinedPaymentForm() {
             </FormField>
             <FormField label="What is it for?" htmlFor={`${uid}-c`}>
               <select id={`${uid}-c`} value={form.category} onChange={(e) => set({ category: e.target.value })} className={controlClass}>
-                {PAYMENT_CATEGORIES.filter((c) => c.id !== 'settlement').map((c) => (
+                {FORM_PAYMENT_CATEGORIES.filter((c) => c.id !== 'settlement').map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.label}
                   </option>
                 ))}
               </select>
             </FormField>
-            {form.category === 'advance' && (
-              <FormField label="Will it be returned?" htmlFor={`${uid}-r`}>
-                <select id={`${uid}-r`} value={form.recoverable} onChange={(e) => set({ recoverable: e.target.value })} className={controlClass}>
-                  <option value="yes">Yes — to be returned</option>
-                  <option value="no">No — it is an expense</option>
-                </select>
-              </FormField>
-            )}
-            {isAdvance && (
-              <FormField label="Return by" htmlFor={`${uid}-e`} hint="Used for rows without their own date.">
-                <input id={`${uid}-e`} type="date" value={form.expectedReturnDate} onChange={(e) => set({ expectedReturnDate: e.target.value })} className={controlClass} />
-              </FormField>
-            )}
             {form.category === 'expense' && (
               <FormField label="Expense category" htmlFor={`${uid}-ec`}>
                 <select id={`${uid}-ec`} value={form.expenseCategory} onChange={(e) => set({ expenseCategory: e.target.value })} className={controlClass}>
@@ -963,7 +879,7 @@ function CombinedPaymentForm() {
             {form.category === 'refund' && (
               <FormField label="Which money is paid back?" htmlFor={`${uid}-ct`}>
                 <select id={`${uid}-ct`} value={form.creditType} onChange={(e) => set({ creditType: e.target.value })} className={controlClass}>
-                  {CREDIT_TYPES.map((c) => (
+                  {FORM_CREDIT_TYPES.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.label}
                     </option>
@@ -972,7 +888,7 @@ function CombinedPaymentForm() {
               </FormField>
             )}
           </div>
-          <AllocationTable rows={form.rows} setRows={(rows) => set({ rows })} errors={errors} ledger={isAdvance ? 'advance' : 'none'} parties={state.parties} showAdvanceFields={isAdvance} />
+          <AllocationTable rows={form.rows} setRows={(rows) => set({ rows })} errors={errors} ledger="none" parties={state.parties} />
           <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-4 sm:grid-cols-3">
             <Figure label="Split total" value={<Money value={allocated} />} />
             <Figure label="Amount not yet split" value={<Money value={unallocated} tone={toPaise(unallocated) !== 0 ? 'out' : undefined} />} hint={toPaise(unallocated) !== 0 ? 'Must be zero to save' : 'Fully split'} />
@@ -1073,137 +989,6 @@ export function ContributionDueForm() {
           </FormSection>
           <NotesBlock form={form} set={set} errors={errors} descriptionRequired />
           <FormButtons busy={busy} onPost={() => go('Posted')} onPostAnother={() => go('Posted', true)} onDraft={() => go('Draft')} onPreview={() => setPreview(dryRun(build().operation, build().input))} onReset={() => { setErrors([]); reset(); }} onCancel={() => navigate('ledgers/contribution')} />
-        </PanelBody>
-      </Panel>
-      <PreviewDialog preview={preview} busy={busy} onClose={() => setPreview(null)} onPost={() => { setPreview(null); go('Posted'); }} />
-    </PageStack>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Give advance / advance return                                       */
-/* ------------------------------------------------------------------ */
-
-export function GiveAdvanceForm() {
-  const { state, settings, navigate } = useFinance();
-  const uid = useId();
-  const blank = (date) => ({ voucherNo: '', date: date || todayIso(), time: nowTime(), partyId: '', amount: '', purpose: '', recoverable: 'yes', expectedReturnDate: '', description: '', remarks: '', attachment: '' });
-  const [form, setForm] = useState(() => blank());
-  const [preview, setPreview] = useState(null);
-  const set = (patch) => setForm((f) => ({ ...f, ...patch }));
-  const dryRun = useDryRun();
-  const party = state.parties.find((p) => p.id === form.partyId);
-  const build = () =>
-    form.recoverable === 'yes'
-      ? { operation: svc.createAdvance, input: form }
-      : { operation: svc.createCashPayment, input: { ...form, category: 'expense', expenseCategory: 'Non-recoverable advance' } };
-  const reset = ({ keepDate } = {}) => setForm((f) => blank(keepDate ? f.date : undefined));
-  const { busy, errors, setErrors, saved, setSaved, go } = useFormRunner({ build, onReset: reset, describe: (r, fmt) => `${fmt.money(r.amount)} paid out as ${r.category === 'advance' ? 'a recoverable advance' : 'a non-recoverable expense'}.` });
-  const limit = party?.advanceLimit;
-  return (
-    <PageStack>
-      <SavedNotice saved={saved} onClose={() => setSaved(null)} />
-      <FormErrors errors={errors} />
-      <Panel>
-        <PanelHeader title="Give advance" description="Cash paid to a party that they are expected to return. It is tracked on the advance account, never mixed with contributions." />
-        <PanelBody className="space-y-4">
-          <VoucherHeader kindKey="cashPaid" form={form} set={set} errors={errors} idLabel="Entry ID" />
-          <FormSection title="Who gets the advance and how much?">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <FormField label="Party" htmlFor={`${uid}-p`} required error={fieldError(errors, 'partyId')}>
-              <PartySelect id={`${uid}-p`} value={form.partyId} onChange={(partyId) => set({ partyId })} parties={state.parties} error={fieldError(errors, 'partyId')} />
-            </FormField>
-            <FormField label="Amount (₹)" htmlFor={`${uid}-a`} required error={fieldError(errors, 'amount')} hint={limit ? `Advance limit for this party: ₹${limit}` : undefined}>
-              <input id={`${uid}-a`} inputMode="decimal" value={form.amount} onChange={(e) => set({ amount: e.target.value })} className={controlClass + errorRing(fieldError(errors, 'amount'))} />
-            </FormField>
-            <FormField label="Purpose" htmlFor={`${uid}-pu`}>
-              <select id={`${uid}-pu`} value={form.purpose} onChange={(e) => set({ purpose: e.target.value })} className={controlClass}>
-                <option value="">Choose</option>
-                {(settings.advancePurposes || []).map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
-            </FormField>
-            <FormField label="Will it be returned?" htmlFor={`${uid}-r`}>
-              <select id={`${uid}-r`} value={form.recoverable} onChange={(e) => set({ recoverable: e.target.value })} className={controlClass}>
-                <option value="yes">Yes — to be returned</option>
-                <option value="no">No — it is an expense</option>
-              </select>
-            </FormField>
-            {form.recoverable === 'yes' && (
-              <FormField label="Return by" htmlFor={`${uid}-e`}>
-                <input id={`${uid}-e`} type="date" value={form.expectedReturnDate} onChange={(e) => set({ expectedReturnDate: e.target.value })} className={controlClass} />
-              </FormField>
-            )}
-          </div>
-          {limit && amountOf(form.amount) > limit && <Notice tone="warning">This advance is above the party's advance limit of ₹{limit}.</Notice>}
-          </FormSection>
-          <NotesBlock form={form} set={set} errors={errors} />
-          <FormButtons busy={busy} onPost={() => go('Posted')} onPostAnother={() => go('Posted', true)} onDraft={() => go('Draft')} onPreview={() => setPreview(dryRun(build().operation, build().input))} onReset={() => { setErrors([]); reset(); }} onCancel={() => navigate('advances/all')} />
-        </PanelBody>
-      </Panel>
-      <PreviewDialog preview={preview} busy={busy} onClose={() => setPreview(null)} onPost={() => { setPreview(null); go('Posted'); }} />
-    </PageStack>
-  );
-}
-
-export function AdvanceReturnForm({ initialPartyId = '' }) {
-  const { state, books, navigate } = useFinance();
-  const uid = useId();
-  const blank = (date) => ({ voucherNo: '', date: date || todayIso(), time: nowTime(), partyId: initialPartyId, advanceRef: '', amount: '', description: '', remarks: '', attachment: '' });
-  const [form, setForm] = useState(() => blank());
-  const [preview, setPreview] = useState(null);
-  const set = (patch) => setForm((f) => ({ ...f, ...patch }));
-  const dryRun = useDryRun();
-  const s = form.partyId ? books.parties.get(form.partyId) : null;
-  const open = s ? s.advances.filter((a) => a.outstanding > 0) : [];
-  const ref = s ? s.advances.find((a) => a.id === form.advanceRef) : null;
-  const outstanding = s ? maxMoney(s.advance.outstanding, 0) : 0;
-  const amount = amountOf(form.amount);
-  const build = () => ({ operation: svc.createAdvanceReturn, input: form });
-  const reset = ({ keepDate } = {}) => setForm((f) => blank(keepDate ? f.date : undefined));
-  const { busy, errors, setErrors, saved, setSaved, go } = useFormRunner({ build, onReset: reset, describe: (r, fmt) => `${fmt.money(r.amount)} returned. Anything above the outstanding advance is kept as an excess advance return credit.` });
-  const withParties = state.parties.filter((p) => (books.parties.get(p.id)?.advance.outstanding || 0) > 0 || p.id === form.partyId);
-  return (
-    <PageStack>
-      <SavedNotice saved={saved} onClose={() => setSaved(null)} />
-      <FormErrors errors={errors} />
-      <Panel>
-        <PanelHeader title="Take advance back" description="Cash returned against an advance. It reduces the advance, not contributions. A return above the outstanding advance becomes a separate credit." />
-        <PanelBody className="space-y-4">
-          <VoucherHeader kindKey="cashReceived" form={form} set={set} errors={errors} idLabel="Entry ID" />
-          <FormSection title="Who returned it and how much?">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <FormField label="Party" htmlFor={`${uid}-p`} required error={fieldError(errors, 'partyId')} hint="Parties whose advance is not yet returned are listed.">
-              <PartySelect id={`${uid}-p`} value={form.partyId} onChange={(partyId) => set({ partyId, advanceRef: '' })} parties={withParties.length ? withParties : state.parties} error={fieldError(errors, 'partyId')} />
-            </FormField>
-            <FormField label="Return against which advance?" htmlFor={`${uid}-r`}>
-              <select id={`${uid}-r`} value={form.advanceRef} onChange={(e) => set({ advanceRef: e.target.value })} className={controlClass} disabled={!open.length}>
-                <option value="">Oldest first</option>
-                {open.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.voucherNo} · {a.date}
-                  </option>
-                ))}
-              </select>
-            </FormField>
-            <FormField label="Return amount (₹)" htmlFor={`${uid}-a`} required error={fieldError(errors, 'amount')}>
-              <input id={`${uid}-a`} inputMode="decimal" value={form.amount} onChange={(e) => set({ amount: e.target.value })} className={controlClass + errorRing(fieldError(errors, 'amount'))} />
-            </FormField>
-          </div>
-          {s && (
-            <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-4 lg:grid-cols-6">
-              <Figure label="Original amount" value={<Money value={ref ? ref.given : add(s.advance.opening, s.advance.given)} />} />
-              <Figure label="Previous returns" value={<Money value={ref ? ref.returned : s.advance.applied} />} />
-              <Figure label="Balance left now" value={<Money value={ref ? ref.outstanding : outstanding} tone="out" />} />
-              <Figure label="This return" value={<Money value={amount} tone="in" />} />
-              <Figure label="Balance left after" value={<Money value={maxMoney(sub(outstanding, amount), 0)} />} />
-              <Figure label="Extra amount" value={<Money value={maxMoney(sub(amount, outstanding), 0)} tone="credit" />} hint="Kept as extra advance returned" />
-            </div>
-          )}
-          </FormSection>
-          <NotesBlock form={form} set={set} errors={errors} />
-          <FormButtons busy={busy} onPost={() => go('Posted')} onPostAnother={() => go('Posted', true)} onDraft={() => go('Draft')} onPreview={() => setPreview(dryRun(build().operation, build().input))} onReset={() => { setErrors([]); reset(); }} onCancel={() => navigate('advances/all')} />
         </PanelBody>
       </Panel>
       <PreviewDialog preview={preview} busy={busy} onClose={() => setPreview(null)} onPost={() => { setPreview(null); go('Posted'); }} />

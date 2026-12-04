@@ -1,7 +1,7 @@
 /**
- * Dashboard: 14 clickable figures and 8 charts, all computed from the
- * posted records for the selected period. Balances (receivables, credits,
- * advances) are as on today; cash flows follow the date filter.
+ * Dashboard: clickable figures and charts, all computed from the
+ * posted records for the selected period. Balances (receivables and credits)
+ * are as on today; cash flows follow the date filter.
  */
 import { useMemo, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
@@ -43,17 +43,15 @@ export function Dashboard({ view = 'overview' }) {
     const byParty = new Map();
     for (const p of pieces) {
       if (!p.partyId) continue;
-      const r = byParty.get(p.partyId) || { key: p.partyId, label: p.nodeLabel, contribution: 0, given: 0, returned: 0 };
+      const r = byParty.get(p.partyId) || { key: p.partyId, label: p.nodeLabel, contribution: 0 };
       if (p.flow === 'contribution') r.contribution = add(r.contribution, p.amount);
-      if (p.flow === 'advance') r.given = add(r.given, p.amount);
-      if (p.flow === 'advance_return') r.returned = add(r.returned, p.amount);
       byParty.set(p.partyId, r);
     }
     const parties = [...books.parties.values()];
     const outstanding = parties
-      .map((s) => ({ key: s.party.id, label: s.party.name, contribution: maxMoney(s.contribution.outstanding, 0), advance: maxMoney(s.advance.outstanding, 0) }))
-      .filter((r) => r.contribution > 0 || r.advance > 0)
-      .sort((a, b) => b.contribution + b.advance - (a.contribution + a.advance))
+      .map((s) => ({ key: s.party.id, label: s.party.name, contribution: maxMoney(s.contribution.outstanding, 0) }))
+      .filter((r) => r.contribution > 0)
+      .sort((a, b) => b.contribution - a.contribution)
       .slice(0, 12);
     const credits = parties
       .filter((s) => s.totalCredit > 0)
@@ -69,7 +67,6 @@ export function Dashboard({ view = 'overview' }) {
       monthly,
       balance,
       contributions: [...byParty.values()].filter((r) => r.contribution > 0).sort((a, b) => b.contribution - a.contribution).slice(0, 12).map((r) => ({ key: r.key, label: r.label, value: r.contribution, color: SERIES.in })),
-      advances: [...byParty.values()].filter((r) => r.given > 0 || r.returned > 0).map((r) => ({ key: r.key, label: r.label, values: { given: r.given, returned: r.returned } })),
       outstanding,
       credits,
       groups,
@@ -162,9 +159,7 @@ export function Dashboard({ view = 'overview' }) {
       </section>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
         <FigureCard label="Contribution to collect" value={fmt.money(t.grossContributionReceivable)} tone="out" hint={`Net ${fmt.money(t.netContributionReceivable)} after extra paid`} onClick={() => navigate('ledgers/contribution')} />
-        <FigureCard label="Advances not yet returned" value={fmt.money(t.outstandingAdvances)} tone="pending" onClick={() => navigate('advances/pending')} />
         <FigureCard label="Extra contribution paid" value={fmt.money(t.contributionCredits)} tone="credit" onClick={() => navigate('ledgers/credit')} />
-        <FigureCard label="Extra advance returned" value={fmt.money(t.advanceReturnCredits)} tone="credit" onClick={() => navigate('ledgers/credit')} />
         <FigureCard label="Receipts not yet split" value={fmt.money(t.unallocatedReceipts)} tone={t.unallocatedReceipts ? 'pending' : undefined} onClick={() => navigate('settlement/unallocated')} />
         <FigureCard label="Pending settle-ups" value={String(t.pendingSettlements)} tone={t.pendingSettlements ? 'pending' : undefined} onClick={() => navigate('settlement/history', { status: 'open' })} />
         <FigureCard label="Active parties" value={String(t.activeParties)} onClick={() => navigate('parties/all')} />
@@ -173,7 +168,7 @@ export function Dashboard({ view = 'overview' }) {
       </div>
       {(range.from || range.to) && (
         <p className="text-[12px] text-[#6B7280]">
-          Selected period: received {fmt.money(period.received)}, paid {fmt.money(period.paid)}, closing {fmt.money(period.closing)}. Charts below follow this period; to collect, advance and credit balances are as on today.
+          Selected period: received {fmt.money(period.received)}, paid {fmt.money(period.paid)}, closing {fmt.money(period.closing)}. Charts below follow this period; to collect and credit balances are as on today.
         </p>
       )}
       <div className="grid grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-2">
@@ -190,11 +185,8 @@ export function Dashboard({ view = 'overview' }) {
         <ChartPanel title="Party contributions" description="Contribution cash received in the period, by party">
           <HBarChart rows={charts.contributions} onSelect={openParty} />
         </ChartPanel>
-        <ChartPanel title="Party outstanding balances" description="Contribution unpaid and advance not yet returned today">
-          <HBarChart rows={charts.outstanding} parts={[{ key: 'contribution', label: 'Contribution charged', color: SERIES.out }, { key: 'advance', label: 'Advance not yet returned', color: SERIES.pending }]} onSelect={openParty} />
-        </ChartPanel>
-        <ChartPanel title="Advances given vs returned" description="Cash in the period">
-          <BarChart data={charts.advances} series={[{ key: 'given', label: 'Given', color: SERIES.out }, { key: 'returned', label: 'Returned', color: SERIES.in }]} onSelect={(d) => navigate('ledgers/advance', { id: d.key })} />
+        <ChartPanel title="Party outstanding balances" description="Contribution unpaid today">
+          <HBarChart rows={charts.outstanding} parts={[{ key: 'contribution', label: 'Contribution charged', color: SERIES.out }]} onSelect={openParty} />
         </ChartPanel>
         <ChartPanel title="Money owed to parties, by party" description="Money to pay back to parties today">
           <DonutChart slices={charts.credits} centerLabel="Money owed" onSelect={(s) => navigate('ledgers/credit', { id: s.key })} />

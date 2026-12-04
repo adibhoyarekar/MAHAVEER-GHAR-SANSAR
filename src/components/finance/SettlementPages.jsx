@@ -8,7 +8,7 @@ import { useMemo, useState } from 'react';
 import { useFinance } from '../../finance/FinanceContext.jsx';
 import * as svc from '../../finance/service.js';
 import { calculateSettlement, settlementProgress, unallocatedOf } from '../../finance/engine.js';
-import { OPEN_SETTLEMENT_STATUSES, CREDIT_TYPES } from '../../finance/constants.js';
+import { OPEN_SETTLEMENT_STATUSES, FORM_CREDIT_TYPES } from '../../finance/constants.js';
 import { CREDIT_LABELS, todayIso } from '../../finance/format.js';
 import { add, maxMoney, sub, sum, toPaise } from '../../finance/money.js';
 import {
@@ -59,7 +59,6 @@ export function SettlementDashboard() {
     <PageStack>
       <FigureGrid>
         <FigureCard label="Total contribution to collect" value={fmt.money(t.grossContributionReceivable)} tone="out" onClick={() => navigate('settlement/collections')} />
-        <FigureCard label="Total advances to get back" value={fmt.money(t.outstandingAdvances)} tone="pending" onClick={() => navigate('settlement/recoveries')} />
         <FigureCard label="Total money owed to parties" value={fmt.money(t.totalCredits)} tone="credit" onClick={() => navigate('settlement/credits')} />
         <FigureCard label="Total money to pay back" value={fmt.money(sum(toRefund, (x) => x.pos.amountToPay))} tone="credit" onClick={() => navigate('settlement/credits')} />
         <FigureCard label="Parties to collect from" value={String(toCollect.length)} onClick={() => navigate('settlement/collections')} />
@@ -95,9 +94,9 @@ function PositionsTable({ title, list, columns = 'all' }) {
             getTables={() => [
               {
                 title,
-                columns: [{ label: 'Party' }, { label: 'Contribution to collect', align: 'right' }, { label: 'Advance to get back', align: 'right' }, { label: 'Extra contribution paid', align: 'right' }, { label: 'Extra advance returned', align: 'right' }, { label: 'Other amount', align: 'right' }, { label: 'To collect', align: 'right' }, { label: 'To pay back', align: 'right' }, { label: 'Open settle-up' }],
-                rows: list.map((x) => [x.party.name, fmt.money(x.pos.contributionReceivable), fmt.money(x.pos.advanceReceivable), fmt.money(x.pos.contributionCredit), fmt.money(x.pos.advanceReturnCredit), fmt.money(x.pos.otherCredit), fmt.money(x.pos.amountToCollect), fmt.money(x.pos.amountToPay), open.get(x.party.id)?.number || '']),
-                totalRow: ['Total', fmt.money(sum(list, (x) => x.pos.contributionReceivable)), fmt.money(sum(list, (x) => x.pos.advanceReceivable)), fmt.money(sum(list, (x) => x.pos.contributionCredit)), fmt.money(sum(list, (x) => x.pos.advanceReturnCredit)), fmt.money(sum(list, (x) => x.pos.otherCredit)), fmt.money(sum(list, (x) => x.pos.amountToCollect)), fmt.money(sum(list, (x) => x.pos.amountToPay)), ''],
+                columns: [{ label: 'Party' }, { label: 'Contribution to collect', align: 'right' }, { label: 'Extra contribution paid', align: 'right' }, { label: 'Other amount', align: 'right' }, { label: 'To collect', align: 'right' }, { label: 'To pay back', align: 'right' }, { label: 'Open settle-up' }],
+                rows: list.map((x) => [x.party.name, fmt.money(x.pos.contributionReceivable), fmt.money(x.pos.contributionCredit), fmt.money(x.pos.otherCredit), fmt.money(x.pos.amountToCollect), fmt.money(x.pos.amountToPay), open.get(x.party.id)?.number || '']),
+                totalRow: ['Total', fmt.money(sum(list, (x) => x.pos.contributionReceivable)), fmt.money(sum(list, (x) => x.pos.contributionCredit)), fmt.money(sum(list, (x) => x.pos.otherCredit)), fmt.money(sum(list, (x) => x.pos.amountToCollect)), fmt.money(sum(list, (x) => x.pos.amountToPay)), ''],
               },
             ]}
           />
@@ -108,7 +107,6 @@ function PositionsTable({ title, list, columns = 'all' }) {
           <>
             <Th mobile="wide">Party</Th>
             {show('contribution') && <Th align="right">Contribution to collect</Th>}
-            {show('advance') && <Th align="right">Advance to get back</Th>}
             {show('credit') && <Th align="right">Money owed</Th>}
             <Th align="right">To collect</Th>
             {show('credit') && <Th align="right">To pay back</Th>}
@@ -128,11 +126,6 @@ function PositionsTable({ title, list, columns = 'all' }) {
               {show('contribution') && (
                 <Td align="right">
                   <Money value={x.pos.contributionReceivable} tone={x.pos.contributionReceivable ? 'out' : undefined} />
-                </Td>
-              )}
-              {show('advance') && (
-                <Td align="right">
-                  <Money value={x.pos.advanceReceivable} tone={x.pos.advanceReceivable ? 'pending' : undefined} />
                 </Td>
               )}
               {show('credit') && (
@@ -163,12 +156,6 @@ function CollectionsPage() {
   return <PositionsTable title="Contribution to collect" list={list} columns={['contribution']} />;
 }
 
-function RecoveriesPage() {
-  const { books } = useFinance();
-  const list = positions(books).filter((x) => x.pos.advanceReceivable > 0);
-  return <PositionsTable title="Advances to recover" list={list} columns={['advance']} />;
-}
-
 function SettlementCreditsPage() {
   return <CreditList />;
 }
@@ -183,7 +170,7 @@ function SettlementCreditsPage() {
  */
 export function PendingMoneyPage() {
   const { navigate, route } = useFinance();
-  const tab = ['collect', 'advances', 'owed', 'split'].includes(route.params.tab) ? route.params.tab : 'collect';
+  const tab = ['collect', 'owed', 'split'].includes(route.params.tab) ? route.params.tab : 'collect';
   return (
     <PageStack>
       <Tabs
@@ -191,13 +178,11 @@ export function PendingMoneyPage() {
         onChange={(t) => navigate('settlement/open', { tab: t })}
         tabs={[
           { id: 'collect', label: 'To collect' },
-          { id: 'advances', label: 'Advances to get back' },
           { id: 'owed', label: 'Money owed to parties' },
           { id: 'split', label: 'Not yet split' },
         ]}
       />
       {tab === 'collect' && <CollectionsPage />}
-      {tab === 'advances' && <RecoveriesPage />}
       {tab === 'owed' && <SettlementCreditsPage />}
       {tab === 'split' && <UnallocatedPage />}
     </PageStack>
@@ -230,9 +215,7 @@ function PositionFields({ pos, adjustment = 0 }) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <ReadOnlyField label="Contribution to collect" value={fmt.money(pos.contributionReceivable)} />
-      <ReadOnlyField label="Advance to get back" value={fmt.money(pos.advanceReceivable)} />
       <ReadOnlyField label="Extra contribution paid" value={fmt.money(pos.contributionCredit)} />
-      <ReadOnlyField label="Extra advance returned" value={fmt.money(pos.advanceReturnCredit)} />
       <ReadOnlyField label="Other amount" value={fmt.money(pos.otherCredit)} />
       <ReadOnlyField label="Approved adjustment" value={fmt.money(adjustment)} hint="Credit used against this party’s own balance, approved by Admin from the money owed account." />
       <ReadOnlyField label="Amount to collect" value={fmt.money(pos.amountToCollect)} />
@@ -423,16 +406,16 @@ function SettlementRecord({ settlement: s }) {
 function SettlementCashDialog({ settlement, mode, live, onClose, onDone }) {
   const { books, fmt, run } = useFinance();
   const s = books.parties.get(settlement.partyId);
-  const firstCredit = CREDIT_TYPES.find((c) => s.creditTotals[c.id] > 0)?.id || 'excess_contribution';
+  const firstCredit = FORM_CREDIT_TYPES.find((c) => s.creditTotals[c.id] > 0)?.id || 'excess_contribution';
   const [form, setForm] = useState({
     date: todayIso(),
-    ledger: live.contributionReceivable > 0 ? 'contribution' : 'advance',
+    ledger: 'contribution',
     creditType: firstCredit,
     amount: '',
     remarks: '',
   });
   const [errors, setErrors] = useState([]);
-  const max = mode === 'collect' ? (form.ledger === 'advance' ? live.advanceReceivable : live.contributionReceivable) : s.creditTotals[form.creditType];
+  const max = mode === 'collect' ? live.contributionReceivable : s.creditTotals[form.creditType];
   const submit = () => {
     const op = mode === 'collect' ? svc.postSettlementCollection : svc.postSettlementPayment;
     const r = run(op, { settlementId: settlement.id, date: form.date, amount: form.amount || max, ledger: form.ledger, creditType: form.creditType, remarks: form.remarks });
@@ -465,13 +448,12 @@ function SettlementCashDialog({ settlement, mode, live, onClose, onDone }) {
             <FormField label="Against" htmlFor="sc-led">
               <select id="sc-led" value={form.ledger} onChange={(e) => setForm({ ...form, ledger: e.target.value })} className={controlClass}>
                 <option value="contribution">Contribution ({fmt.money(live.contributionReceivable)})</option>
-                <option value="advance">Advance ({fmt.money(live.advanceReceivable)})</option>
               </select>
             </FormField>
           ) : (
             <FormField label="Money paid back" htmlFor="sc-ct">
               <select id="sc-ct" value={form.creditType} onChange={(e) => setForm({ ...form, creditType: e.target.value })} className={controlClass}>
-                {CREDIT_TYPES.map((c) => (
+                {FORM_CREDIT_TYPES.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.label} ({fmt.money(s.creditTotals[c.id])})
                   </option>

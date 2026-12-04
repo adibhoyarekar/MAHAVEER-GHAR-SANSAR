@@ -38,7 +38,7 @@ import {
 import { BarChart, HBarChart, SERIES } from './charts.jsx';
 import { MoneyFlowDiagram, RelationshipDiagram, SankeyDiagram, StepFlowDiagram, TimelineDiagram, WaterfallDiagram } from './diagrams.jsx';
 import { PartyPicker } from './PartiesPage.jsx';
-import { PartyDiagrams, advanceSteps, contributionSteps } from './PartyProfile.jsx';
+import { PartyDiagrams, contributionSteps } from './PartyProfile.jsx';
 
 /* ---- shared filter bar ---- */
 
@@ -60,7 +60,7 @@ function VizFilters({ f, set, withParties = true }) {
       <FormField label="Flow type" htmlFor="vz-cat">
         <select id="vz-cat" value={f.categories[0] || ''} onChange={(e) => set({ categories: e.target.value ? [e.target.value] : [] })} className={controlClass}>
           <option value="">All flows</option>
-          {Object.entries(FLOW_STYLES).map(([k, v]) => (
+          {Object.entries(FLOW_STYLES).filter(([k]) => !k.startsWith('advance')).map(([k, v]) => (
             <option key={k} value={k}>
               {v.label}
             </option>
@@ -260,7 +260,7 @@ export function PartyVisualPage() {
   return (
     <PageStack>
       <PartyPicker label="Party" value={id} onPick={(pid) => navigate('visual/party', { id: pid })} compact />
-      {viz ? <PartyDiagrams partyId={id} viz={viz} /> : <EmptyState title="Choose a party">See its money flow, contribution and advance flows, timeline and settle-up breakdown.</EmptyState>}
+      {viz ? <PartyDiagrams partyId={id} viz={viz} /> : <EmptyState title="Choose a party">See its money flow, contribution flow, timeline and settle-up breakdown.</EmptyState>}
     </PageStack>
   );
 }
@@ -278,7 +278,7 @@ function loadSelections() {
   }
 }
 
-const DEFAULT_FORM = { name: '', partyIds: [], from: '', to: '', contribution: true, advance: true, credit: true, cash: true, settlement: true, type: 'auto', save: 'no' };
+const DEFAULT_FORM = { name: '', partyIds: [], from: '', to: '', contribution: true, credit: true, cash: true, settlement: true, type: 'auto', save: 'no' };
 
 export function CustomGroupPage() {
   const { state, books, fmt, route, logEvent, navigate } = useFinance();
@@ -375,7 +375,6 @@ export function CustomGroupPage() {
             <legend className="mb-1.5 text-[12px] font-medium text-[#4B5563]">Include</legend>
             {[
               ['contribution', 'Contribution account'],
-              ['advance', 'Advance account'],
               ['credit', 'Money owed account'],
               ['cash', 'Cash transactions'],
               ['settlement', 'Settle-ups'],
@@ -459,9 +458,9 @@ function GroupResult({ sel, onParty }) {
   const show = (t) => type === 'all' || type === t;
   const memberTable = {
     title: `Members — ${title}`,
-    columns: [{ label: 'Party' }, { label: 'Contribution charged', align: 'right' }, { label: 'Paid', align: 'right' }, { label: 'Balance left', align: 'right' }, { label: 'Advance given', align: 'right' }, { label: 'Returned', align: 'right' }, { label: 'Advance not yet returned', align: 'right' }, { label: 'Money owed', align: 'right' }],
-    rows: data.members.map((m) => [m.name, fmt.money(m.contributionDue), fmt.money(m.paid), fmt.money(m.outstanding), fmt.money(m.advanceGiven), fmt.money(m.returned), fmt.money(m.advanceOutstanding), fmt.money(m.credit)]),
-    totalRow: ['Total', fmt.money(sum(data.members, (m) => m.contributionDue)), fmt.money(sum(data.members, (m) => m.paid)), fmt.money(s.memberOutstanding), fmt.money(s.advancesGiven), fmt.money(s.advancesReturned), fmt.money(s.outstandingAdvances), fmt.money(s.totalCredits)],
+    columns: [{ label: 'Party' }, { label: 'Contribution charged', align: 'right' }, { label: 'Paid', align: 'right' }, { label: 'Balance left', align: 'right' }, { label: 'Money owed', align: 'right' }],
+    rows: data.members.map((m) => [m.name, fmt.money(m.contributionDue), fmt.money(m.paid), fmt.money(m.outstanding), fmt.money(m.credit)]),
+    totalRow: ['Total', fmt.money(sum(data.members, (m) => m.contributionDue)), fmt.money(sum(data.members, (m) => m.paid)), fmt.money(s.memberOutstanding), fmt.money(s.totalCredits)],
   };
   const groupSteps = [
     { label: 'Old unpaid contribution', amount: s.openingContribution, op: 'start', tone: 'neutral' },
@@ -478,9 +477,6 @@ function GroupResult({ sel, onParty }) {
         <FigureCard label="Contribution charges" value={fmt.money(s.contributionCharges)} />
         <FigureCard label="Contributions received" value={fmt.money(s.contributionsReceived)} tone="in" />
         <FigureCard label="Total contribution still unpaid" value={fmt.money(s.grossOutstanding)} tone="out" hint={s.groupPool ? `After ${fmt.money(s.groupPool)} not yet split group receipt` : undefined} />
-        <FigureCard label="Advances given" value={fmt.money(s.advancesGiven)} />
-        <FigureCard label="Advances returned" value={fmt.money(s.advancesReturned)} tone="in" />
-        <FigureCard label="Advances not yet returned" value={fmt.money(s.outstandingAdvances)} tone="pending" />
         <FigureCard label="Money owed to parties" value={fmt.money(s.totalCredits)} tone="credit" />
         <FigureCard label="Cash received" value={fmt.money(s.cashReceived)} tone="in" />
         <FigureCard label="Cash paid" value={fmt.money(s.cashPaid)} tone="out" />
@@ -492,7 +488,7 @@ function GroupResult({ sel, onParty }) {
       )}
       <Panel>
         <PanelHeader title="Individual members" description="Each party separately. Click a party to open its own diagrams." actions={<ExportMenu title={`Group visualization — ${title}`} getTables={() => [memberTable, flowTable(data.flow, fmt, 'Group money flow')]} filterLine={fl} />} />
-        <Table head={<><Th mobile="wide">Party</Th>{sel.contribution && <><Th align="right">Contribution charged</Th><Th align="right">Paid</Th><Th align="right">Balance left</Th></>}{sel.advance && <><Th align="right">Advance given</Th><Th align="right">Returned</Th><Th align="right">Advance not yet returned</Th></>}{sel.credit && <Th align="right">Money owed</Th>}{sel.settlement && <><Th align="right">To collect</Th><Th align="right">To pay back</Th></>}</>}>
+        <Table head={<><Th mobile="wide">Party</Th>{sel.contribution && <><Th align="right">Contribution charged</Th><Th align="right">Paid</Th><Th align="right">Balance left</Th></>}{sel.credit && <Th align="right">Money owed</Th>}{sel.settlement && <><Th align="right">To collect</Th><Th align="right">To pay back</Th></>}</>}>
           {data.members.map((m) => (
             <tr key={m.partyId} className="cursor-pointer hover:bg-[#F9FAFB]" onClick={() => onParty(m.partyId)}>
               <Td className="font-medium">{m.name}</Td>
@@ -501,13 +497,6 @@ function GroupResult({ sel, onParty }) {
                   <Td align="right">{fmt.money(m.contributionDue)}</Td>
                   <Td align="right"><Money value={m.paid} tone="in" /></Td>
                   <Td align="right"><Money value={m.outstanding} tone={m.outstanding ? 'out' : undefined} /></Td>
-                </>
-              )}
-              {sel.advance && (
-                <>
-                  <Td align="right">{fmt.money(m.advanceGiven)}</Td>
-                  <Td align="right"><Money value={m.returned} tone="in" /></Td>
-                  <Td align="right"><Money value={m.advanceOutstanding} tone={m.advanceOutstanding ? 'pending' : undefined} /></Td>
                 </>
               )}
               {sel.credit && <Td align="right"><Money value={m.credit} tone={m.credit ? 'credit' : undefined} /></Td>}
@@ -539,14 +528,6 @@ function GroupResult({ sel, onParty }) {
               <PanelHeader title="Party contribution comparison" />
               <PanelBody>
                 <HBarChart rows={data.members.map((m) => ({ key: m.partyId, label: m.name, paid: m.paid, outstanding: m.outstanding }))} parts={[{ key: 'paid', label: 'Paid', color: SERIES.in }, { key: 'outstanding', label: 'Balance left', color: SERIES.out }]} onSelect={(r) => onParty(r.key)} />
-              </PanelBody>
-            </Panel>
-          )}
-          {sel.advance && (
-            <Panel>
-              <PanelHeader title="Party advance comparison" />
-              <PanelBody>
-                <BarChart data={data.members.filter((m) => m.advanceGiven || m.returned).map((m) => ({ key: m.partyId, label: m.name, values: { given: m.advanceGiven, returned: m.returned } }))} series={[{ key: 'given', label: 'Given', color: SERIES.out }, { key: 'returned', label: 'Returned', color: SERIES.in }]} onSelect={(d) => onParty(d.key)} />
               </PanelBody>
             </Panel>
           )}
@@ -597,7 +578,7 @@ function GroupResult({ sel, onParty }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Company-wide contribution / advance / timeline / settlement         */
+/* Company-wide contribution / timeline / settlement                   */
 /* ------------------------------------------------------------------ */
 
 function companySummary(books) {
@@ -608,11 +589,6 @@ function companySummary(books) {
     contributionApplied: add(sum(all, (s) => s.contribution.applied), books.totals.groupPoolTotal),
     contributionAdjusted: sum(all, (s) => s.contribution.adjustments),
     contributionOutstanding: books.totals.grossContributionReceivable,
-    openingAdvance: sum(all, (s) => s.advance.opening),
-    advanceReceived: sum(all, (s) => s.advance.given),
-    advanceApplied: sum(all, (s) => s.advance.applied),
-    advanceWrittenOff: sum(all, (s) => s.advance.writtenOff),
-    advanceOutstanding: books.totals.outstandingAdvances,
   };
 }
 
@@ -648,32 +624,6 @@ export function ContributionVisualPage() {
         }
       />
     </PageStack>
-  );
-}
-
-export function AdvanceVisualPage() {
-  const { books, fmt, navigate } = useFinance();
-  const c = companySummary(books);
-  const rows = [...books.parties.values()].filter((s) => s.advance.opening || s.advance.given || s.advance.returned);
-  return (
-    <ViewSwitch
-      title="Advance flow — all parties"
-      diagram={<StepFlowDiagram title="Advance flow" steps={advanceSteps(c)} branch={books.totals.advanceReturnCredits ? [{ label: 'Extra advance returned', amount: books.totals.advanceReturnCredits, tone: 'credit', from: 2 }] : []} caption="Returns above an advance are a separate credit, never a negative advance." />}
-      chart={<BarChart data={rows.map((s) => ({ key: s.party.id, label: s.party.name, values: { given: add(s.advance.opening, s.advance.given), returned: s.advance.returned } }))} series={[{ key: 'given', label: 'Given', color: SERIES.out }, { key: 'returned', label: 'Returned', color: SERIES.in }]} onSelect={(d) => navigate('ledgers/advance', { id: d.key })} />}
-      table={
-        <Table head={<><Th mobile="wide">Party</Th><Th align="right">Given</Th><Th align="right">Returned</Th><Th align="right">Balance left</Th><Th align="right">Extra returned</Th></>}>
-          {rows.map((s) => (
-            <tr key={s.party.id} className="cursor-pointer hover:bg-[#F9FAFB]" onClick={() => navigate('ledgers/advance', { id: s.party.id })}>
-              <Td>{s.party.name}</Td>
-              <Td align="right">{fmt.money(add(s.advance.opening, s.advance.given))}</Td>
-              <Td align="right">{fmt.money(s.advance.returned)}</Td>
-              <Td align="right">{fmt.money(maxMoney(s.advance.outstanding, 0))}</Td>
-              <Td align="right">{fmt.money(s.creditTotals.excess_advance_return)}</Td>
-            </tr>
-          ))}
-        </Table>
-      }
-    />
   );
 }
 
@@ -726,12 +676,10 @@ export function SettlementVisualPage() {
           title="Finish settle-up"
           steps={[
             { label: 'Contribution to collect', amount: sum(list, (x) => x.pos.contributionReceivable), op: 'start', tone: 'out' },
-            { label: 'Advance to get back', amount: sum(list, (x) => x.pos.advanceReceivable), op: 'add', tone: 'pending' },
             { label: 'Total to collect', amount: collect, op: 'total', tone: 'out' },
           ]}
           branch={[
             { label: 'Extra contribution paid', amount: sum(list, (x) => x.pos.contributionCredit), tone: 'credit', from: 0 },
-            { label: 'Extra advance returned', amount: sum(list, (x) => x.pos.advanceReturnCredit), tone: 'credit', from: 0 },
             { label: 'Other amount', amount: sum(list, (x) => x.pos.otherCredit), tone: 'credit', from: 0 },
             { label: 'Total to refund', amount: pay, tone: 'credit', from: 0 },
           ]}
