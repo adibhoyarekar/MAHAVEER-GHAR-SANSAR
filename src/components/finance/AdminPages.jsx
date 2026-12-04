@@ -18,7 +18,7 @@ import { buildMultiSheetXlsx, downloadBytes } from '../../utils/exportExcel.js';
 import { IMPORT_TARGETS, applyImport, autoMap, templateHeaders, validateImport } from '../../finance/importer.js';
 import { backupFileName, buildBackup, downloadJson, loadSafetySnapshot, readBackup, saveSafetySnapshot } from '../../finance/backup.js';
 import { applyMigration, markMigrationDone, migrationRecord, previewMigration, VOUCHER_MAPPING } from '../../finance/migration.js';
-import { buildDemoState, buildSampleState } from '../../finance/sample.js';
+import { buildCustomerDemoState, buildDemoState, buildSampleState } from '../../finance/sample.js';
 import { saveOwnerEmail } from '../../finance/permissions.js';
 import { CATEGORY_LABELS, CREDIT_LABELS, todayIso } from '../../finance/format.js';
 import { maxMoney } from '../../finance/money.js';
@@ -973,6 +973,22 @@ export function DataManagementPage() {
           </button>
           <button
             type="button"
+            className={buttonPrimary}
+            disabled={!empty || !isAdmin}
+            onClick={() => {
+              try {
+                const { state: demo } = buildCustomerDemoState(actor, { date: todayIso() });
+                replaceState({ ...demo, audit: [...(state.audit || []), ...(demo.audit || [])] });
+                setMsg('Demo data loaded: 10 parties and 11 transactions.');
+              } catch (e) {
+                setError(e.errors ? e.errors[0].message : e.message);
+              }
+            }}
+          >
+            Load demo data (10 parties)
+          </button>
+          <button
+            type="button"
             className={buttonSecondary}
             disabled={!empty || !isAdmin}
             onClick={() => {
@@ -985,11 +1001,12 @@ export function DataManagementPage() {
               }
             }}
           >
-            Load test sample (10 parties)
+            Load accounting test sample
           </button>
           </div>
-          <p className="text-[12px] text-[#6B7280]">Demo data: Demo Party One and Demo Party Two, ₹5,000 opening cash, contributions, an advance and its part return, one expense and a monthly due, dated over the past week. The test sample is the 10-party scenario the accounting checks use.</p>
-          {!empty && <p className="mt-2 text-[12px] text-[#6B7280]">The books already have records, so the sample cannot be loaded.</p>}
+          <p className="text-[12px] text-[#6B7280]">Demo data (2 parties): Demo Party One and Demo Party Two, ₹5,000 opening cash, contributions, an advance and its part return, one expense and a monthly due, dated over the past week. The 10-party demo has ten named parties, ₹1,00,000 opening cash, receipts, advances and returns, expenses and a monthly charge over the past 9 days. The test sample is the small scenario the accounting checks use.</p>
+          {!empty && <p className="mt-2 text-[12px] text-[#6B7280]">The books already have records, so sample data cannot be loaded. To load it, first use Delete all financial data below (download a backup first if you need the old records).</p>}
+          {empty && !isAdmin && <p className="mt-2 text-[12px] text-[#6B7280]">Only the Admin can load sample data.</p>}
         </PanelBody>
       </Panel>
       {isAdmin && (
