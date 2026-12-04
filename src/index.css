@@ -125,7 +125,3 @@
   }
 }
 
-/* Room for the phone tab bar and the iPhone home indicator. */
-.lf-safe-bottom {
-  padding-bottom: env(safe-area-inset-bottom);
-}

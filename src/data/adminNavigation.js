@@ -31,7 +31,6 @@ export const NAV_SECTIONS = [
       { id: 'all', label: 'All Parties', perm: 'viewParties' },
       { id: 'groups', label: 'Party Groups', perm: 'viewParties' },
       { id: 'details', label: 'Party Details', perm: 'viewParties' },
-      { id: 'import', label: 'Party Import', perm: 'importRecords' },
     ],
   },
   {
@@ -103,7 +102,6 @@ export const NAV_SECTIONS = [
       { id: 'outstanding', label: 'Balance Left Report', perm: 'viewReports' },
       { id: 'credit', label: 'To return report', perm: 'viewReports' },
       { id: 'settlement', label: 'Settle-up Report', perm: 'viewReports' },
-      { id: 'audit', label: 'Activity Log Report', perm: 'viewAuditLogs' },
     ],
   },
   {
@@ -130,6 +128,8 @@ export const NAV_SECTIONS = [
  * id) are kept.
  */
 export const ROUTE_ALIASES = {
+  'parties/import': { path: 'admin/import-export' },
+  'reports/audit': { path: 'admin/audit' },
   'dashboard/summary': { path: 'dashboard/overview' },
   'dashboard/today': { path: 'dashboard/overview', params: { period: 'today' } },
   'cashmgmt/verify': { path: 'cashmgmt/company' },
