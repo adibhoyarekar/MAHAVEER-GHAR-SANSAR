@@ -56,8 +56,19 @@ const STATUS_TONE = {
   'Posted from legacy': 'green',
 };
 
+// plain-word names shown on screen; the stored status values stay the same
+const STATUS_LABEL = {
+  Posted: 'Recorded',
+  Reversed: 'Cancelled by another entry',
+  Reversal: 'Cancelling entry',
+  Settled: 'Fully settled',
+  'Pending Approval': 'Waiting for approval',
+  Outstanding: 'Balance left',
+  'Posted from legacy': 'Recorded from old data',
+};
+
 export function StatusPill({ status }) {
-  return <Pill tone={STATUS_TONE[status] || 'gray'}>{status}</Pill>;
+  return <Pill tone={STATUS_TONE[status] || 'gray'}>{STATUS_LABEL[status] || status}</Pill>;
 }
 
 export function txStatus(t) {

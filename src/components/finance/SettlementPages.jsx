@@ -57,24 +57,24 @@ export function SettlementDashboard() {
   return (
     <PageStack>
       <FigureGrid>
-        <FigureCard label="Total contribution receivable" value={fmt.money(t.grossContributionReceivable)} tone="out" onClick={() => navigate('settlement/collections')} />
-        <FigureCard label="Total recoverable advances" value={fmt.money(t.outstandingAdvances)} tone="pending" onClick={() => navigate('settlement/recoveries')} />
-        <FigureCard label="Total party credits" value={fmt.money(t.totalCredits)} tone="credit" onClick={() => navigate('settlement/credits')} />
-        <FigureCard label="Total refundable amount" value={fmt.money(sum(toRefund, (x) => x.pos.amountToPay))} tone="credit" onClick={() => navigate('settlement/credits')} />
+        <FigureCard label="Total contribution to collect" value={fmt.money(t.grossContributionReceivable)} tone="out" onClick={() => navigate('settlement/collections')} />
+        <FigureCard label="Total advances to get back" value={fmt.money(t.outstandingAdvances)} tone="pending" onClick={() => navigate('settlement/recoveries')} />
+        <FigureCard label="Total money owed to parties" value={fmt.money(t.totalCredits)} tone="credit" onClick={() => navigate('settlement/credits')} />
+        <FigureCard label="Total money to pay back" value={fmt.money(sum(toRefund, (x) => x.pos.amountToPay))} tone="credit" onClick={() => navigate('settlement/credits')} />
         <FigureCard label="Parties to collect from" value={String(toCollect.length)} onClick={() => navigate('settlement/collections')} />
-        <FigureCard label="Parties to refund" value={String(toRefund.length)} onClick={() => navigate('settlement/credits')} />
-        <FigureCard label="Pending settlements" value={String(pending.length)} tone={pending.length ? 'pending' : undefined} onClick={() => navigate('settlement/history', { status: 'open' })} />
+        <FigureCard label="Parties to pay back" value={String(toRefund.length)} onClick={() => navigate('settlement/credits')} />
+        <FigureCard label="Pending settle-ups" value={String(pending.length)} tone={pending.length ? 'pending' : undefined} onClick={() => navigate('settlement/history', { status: 'open' })} />
         <FigureCard label="Fully settled parties" value={String(settledParties.length)} tone="in" onClick={() => navigate('settlement/history', { status: 'Settled' })} />
       </FigureGrid>
       {t.unallocatedReceipts > 0 && (
-        <Notice tone="warning" title={`${fmt.money(t.unallocatedReceipts)} of group receipts is not yet allocated to members`}>
+        <Notice tone="warning" title={`${fmt.money(t.unallocatedReceipts)} of group receipts is not yet split to members`}>
           It reduces the group’s outstanding, not any one member’s.{' '}
           <button type="button" className="font-semibold underline" onClick={() => navigate('settlement/unallocated')}>
-            Allocate now
+            Split now
           </button>
         </Notice>
       )}
-      <PositionsTable title="Settlement position by party" list={list.filter((x) => x.pos.amountToCollect > 0 || x.pos.amountToPay > 0)} />
+      <PositionsTable title="Settle-up position by party" list={list.filter((x) => x.pos.amountToCollect > 0 || x.pos.amountToPay > 0)} />
     </PageStack>
   );
 }
@@ -87,14 +87,14 @@ function PositionsTable({ title, list, columns = 'all' }) {
     <Panel>
       <PanelHeader
         title={title}
-        description="To collect and to refund are kept separate. Click a party to prepare its settlement."
+        description="Money to collect and money to pay back are kept separate. Click a party to prepare its settle-up."
         actions={
           <ExportMenu
             title={title}
             getTables={() => [
               {
                 title,
-                columns: [{ label: 'Party' }, { label: 'Contribution receivable', align: 'right' }, { label: 'Advance receivable', align: 'right' }, { label: 'Contribution credit', align: 'right' }, { label: 'Advance return credit', align: 'right' }, { label: 'Other credit', align: 'right' }, { label: 'To collect', align: 'right' }, { label: 'To refund', align: 'right' }, { label: 'Open settlement' }],
+                columns: [{ label: 'Party' }, { label: 'Contribution to collect', align: 'right' }, { label: 'Advance to get back', align: 'right' }, { label: 'Extra contribution paid', align: 'right' }, { label: 'Extra advance returned', align: 'right' }, { label: 'Other amount', align: 'right' }, { label: 'To collect', align: 'right' }, { label: 'To pay back', align: 'right' }, { label: 'Open settle-up' }],
                 rows: list.map((x) => [x.party.name, fmt.money(x.pos.contributionReceivable), fmt.money(x.pos.advanceReceivable), fmt.money(x.pos.contributionCredit), fmt.money(x.pos.advanceReturnCredit), fmt.money(x.pos.otherCredit), fmt.money(x.pos.amountToCollect), fmt.money(x.pos.amountToPay), open.get(x.party.id)?.number || '']),
                 totalRow: ['Total', fmt.money(sum(list, (x) => x.pos.contributionReceivable)), fmt.money(sum(list, (x) => x.pos.advanceReceivable)), fmt.money(sum(list, (x) => x.pos.contributionCredit)), fmt.money(sum(list, (x) => x.pos.advanceReturnCredit)), fmt.money(sum(list, (x) => x.pos.otherCredit)), fmt.money(sum(list, (x) => x.pos.amountToCollect)), fmt.money(sum(list, (x) => x.pos.amountToPay)), ''],
               },
@@ -106,12 +106,12 @@ function PositionsTable({ title, list, columns = 'all' }) {
         head={
           <>
             <Th mobile="wide">Party</Th>
-            {show('contribution') && <Th align="right">Contribution receivable</Th>}
-            {show('advance') && <Th align="right">Advance receivable</Th>}
-            {show('credit') && <Th align="right">Credits</Th>}
+            {show('contribution') && <Th align="right">Contribution to collect</Th>}
+            {show('advance') && <Th align="right">Advance to get back</Th>}
+            {show('credit') && <Th align="right">Money owed</Th>}
             <Th align="right">To collect</Th>
-            {show('credit') && <Th align="right">To refund</Th>}
-            <Th>Settlement</Th>
+            {show('credit') && <Th align="right">To pay back</Th>}
+            <Th>Settle-up</Th>
           </>
         }
       >
@@ -186,7 +186,7 @@ export function PartySettlementPage() {
     <PageStack>
       <PartyPicker label="Party" value={partyId} onPick={(pid) => navigate('settlement/party', { id: pid })} compact />
       {!partyId ? (
-        <EmptyState title="Choose a party">See what to collect and what to refund, then prepare a settlement for approval.</EmptyState>
+        <EmptyState title="Choose a party">See what to collect and what to refund, then prepare a settle-up for approval.</EmptyState>
       ) : (
         <>
           <SettlementBreakdown partyId={partyId} />
@@ -201,12 +201,12 @@ function PositionFields({ pos, adjustment = 0 }) {
   const { fmt } = useFinance();
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <ReadOnlyField label="Contribution receivable" value={fmt.money(pos.contributionReceivable)} />
-      <ReadOnlyField label="Advance receivable" value={fmt.money(pos.advanceReceivable)} />
-      <ReadOnlyField label="Contribution credit" value={fmt.money(pos.contributionCredit)} />
-      <ReadOnlyField label="Advance return credit" value={fmt.money(pos.advanceReturnCredit)} />
-      <ReadOnlyField label="Other credit" value={fmt.money(pos.otherCredit)} />
-      <ReadOnlyField label="Approved adjustment" value={fmt.money(adjustment)} hint="Credit used against this party’s own balance, approved by Admin from the credit ledger." />
+      <ReadOnlyField label="Contribution to collect" value={fmt.money(pos.contributionReceivable)} />
+      <ReadOnlyField label="Advance to get back" value={fmt.money(pos.advanceReceivable)} />
+      <ReadOnlyField label="Extra contribution paid" value={fmt.money(pos.contributionCredit)} />
+      <ReadOnlyField label="Extra advance returned" value={fmt.money(pos.advanceReturnCredit)} />
+      <ReadOnlyField label="Other amount" value={fmt.money(pos.otherCredit)} />
+      <ReadOnlyField label="Approved adjustment" value={fmt.money(adjustment)} hint="Credit used against this party’s own balance, approved by Admin from the money owed account." />
       <ReadOnlyField label="Amount to collect" value={fmt.money(pos.amountToCollect)} />
       <ReadOnlyField label="Amount to pay" value={fmt.money(pos.amountToPay)} />
     </div>
@@ -226,30 +226,30 @@ function NewSettlementForm({ partyId }) {
       if (!r.ok) return setErrors(r.errors);
       navigate('settlement/party', { settlement: r.record.id });
     });
-  if (!can('createSettlement')) return <Notice tone="info" title="You can view settlement positions but not prepare settlements." />;
+  if (!can('createSettlement')) return <Notice tone="info" title="You can view settle-up positions but not prepare settle-ups." />;
   return (
     <Panel>
-      <PanelHeader title="Prepare settlement" description="Preparing a settlement records the position for approval. It does not move any cash or change any balance." />
+      <PanelHeader title="Prepare settle-up" description="Preparing a settle-up records the position for approval. It does not move any cash or change any balance." />
       <PanelBody className="space-y-5">
         <FormErrors errors={errors} />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <ReadOnlyField label="Settlement ID" value="Assigned when saved" />
-          <ReadOnlyField label="Voucher number" value={number} />
+          <ReadOnlyField label="Settle-up ID" value="Assigned when saved" />
+          <ReadOnlyField label="Entry number" value={number} />
           <FormField label="Date" htmlFor="st-date" required>
             <input id="st-date" type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className={controlClass} />
           </FormField>
           <ReadOnlyField label="Party" value={books.parties.get(partyId).party.name} />
-          <FormField label="Settlement period from" htmlFor="st-pf">
+          <FormField label="Settle-up period from" htmlFor="st-pf">
             <input id="st-pf" type="date" value={form.periodFrom} onChange={(e) => setForm({ ...form, periodFrom: e.target.value })} className={controlClass} />
           </FormField>
-          <FormField label="Settlement period to" htmlFor="st-pt">
+          <FormField label="Settle-up period to" htmlFor="st-pt">
             <input id="st-pt" type="date" value={form.periodTo} onChange={(e) => setForm({ ...form, periodTo: e.target.value })} className={controlClass} />
           </FormField>
           <ReadOnlyField label="Prepared by" value={actor.name} />
           <ReadOnlyField label="Status" value="Draft until submitted" />
         </div>
         <PositionFields pos={pos} />
-        <FormField label="Settlement notes" htmlFor="st-notes">
+        <FormField label="Settle-up notes" htmlFor="st-notes">
           <textarea id="st-notes" rows={3} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className={controlClass} />
         </FormField>
         {pos.isSettled && <Notice tone="info" title="Nothing to collect or refund for this party right now." />}
@@ -299,11 +299,11 @@ function SettlementRecord({ settlement: s }) {
         <FormErrors errors={errors} />
         {msg && <Notice tone="success" title={msg} onClose={() => setMsg('')} />}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <ReadOnlyField label="Settlement ID" value={<span className="font-mono text-[12px]">{s.id}</span>} />
-          <ReadOnlyField label="Voucher number" value={s.number} />
+          <ReadOnlyField label="Settle-up ID" value={<span className="font-mono text-[12px]">{s.id}</span>} />
+          <ReadOnlyField label="Entry number" value={s.number} />
           <ReadOnlyField label="Date" value={fmt.date(s.date)} />
           <ReadOnlyField label="Party" value={party?.name} />
-          <ReadOnlyField label="Settlement period" value={s.periodFrom || s.periodTo ? `${s.periodFrom ? fmt.date(s.periodFrom) : '…'} – ${s.periodTo ? fmt.date(s.periodTo) : '…'}` : 'Not set'} />
+          <ReadOnlyField label="Settle-up period" value={s.periodFrom || s.periodTo ? `${s.periodFrom ? fmt.date(s.periodFrom) : '…'} – ${s.periodTo ? fmt.date(s.periodTo) : '…'}` : 'Not set'} />
           <ReadOnlyField label="Prepared by" value={s.preparedBy} />
           <ReadOnlyField label="Approved by" value={s.approvedBy || '—'} />
           <ReadOnlyField label="Status" value={s.status} />
@@ -313,11 +313,11 @@ function SettlementRecord({ settlement: s }) {
           <PositionFields pos={s.position} adjustment={adjustment} />
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <ReadOnlyField label="Cash collected under this settlement" value={fmt.money(progress.collected)} />
-          <ReadOnlyField label="Cash paid under this settlement" value={fmt.money(progress.paid)} />
-          <ReadOnlyField label="Still to collect / refund now" value={`${fmt.money(live.amountToCollect)} / ${fmt.money(live.amountToPay)}`} />
+          <ReadOnlyField label="Cash collected under this settle-up" value={fmt.money(progress.collected)} />
+          <ReadOnlyField label="Cash paid under this settle-up" value={fmt.money(progress.paid)} />
+          <ReadOnlyField label="Still to collect / pay back now" value={`${fmt.money(live.amountToCollect)} / ${fmt.money(live.amountToPay)}`} />
         </div>
-        {s.notes && <ReadOnlyField label="Settlement notes" value={s.notes} />}
+        {s.notes && <ReadOnlyField label="Settle-up notes" value={s.notes} />}
         <div className="flex flex-wrap justify-end gap-2">
           {s.status === 'Draft' && can('createSettlement') && (
             <button type="button" className={buttonPrimary} onClick={() => move('Pending Approval')}>
@@ -356,12 +356,12 @@ function SettlementRecord({ settlement: s }) {
           )}
           {['Draft', 'Approved', 'Partially Settled'].includes(s.status) && canApprove && (
             <button type="button" className={buttonSecondary} onClick={() => setConfirm('Cancelled')}>
-              Cancel settlement
+              Cancel settle-up
             </button>
           )}
         </div>
         {progress.linked.length > 0 && (
-          <Table head={<><Th>Voucher</Th><Th>Date</Th><Th>Kind</Th><Th align="right">Amount</Th></>}>
+          <Table head={<><Th>Entry</Th><Th>Date</Th><Th>Kind</Th><Th align="right">Amount</Th></>}>
             {progress.linked.map((t) => (
               <tr key={t.id}>
                 <Td className="font-mono text-[12px]">{t.voucherNo}</Td>
@@ -386,7 +386,7 @@ function SettlementRecord({ settlement: s }) {
           </ol>
         </div>
       </PanelBody>
-      {confirm && <ConfirmDialog title={`${confirm === 'Rejected' ? 'Reject' : 'Cancel'} settlement ${s.number}?`} message="No cash moves. The reason is kept in the history and the audit log." needReason danger confirmLabel={confirm === 'Rejected' ? 'Reject' : 'Cancel settlement'} onClose={() => setConfirm(null)} onConfirm={(reason) => move(confirm, reason)} />}
+      {confirm && <ConfirmDialog title={`${confirm === 'Rejected' ? 'Reject' : 'Cancel'} settlement ${s.number}?`} message="No cash moves. The reason is kept in the history and the audit log." needReason danger confirmLabel={confirm === 'Rejected' ? 'Reject' : 'Cancel settle-up'} onClose={() => setConfirm(null)} onConfirm={(reason) => move(confirm, reason)} />}
       {cash && <SettlementCashDialog settlement={s} mode={cash} live={live} onClose={() => setCash(null)} onDone={(m) => { setCash(null); navigate('settlement/party', { settlement: s.id, done: m }); }} />}
     </Panel>
   );
@@ -413,7 +413,7 @@ function SettlementCashDialog({ settlement, mode, live, onClose, onDone }) {
   };
   return (
     <Dialog
-      title={mode === 'collect' ? 'Collect cash under settlement' : 'Pay cash under settlement'}
+      title={mode === 'collect' ? 'Collect cash under settle-up' : 'Pay cash under settle-up'}
       onClose={onClose}
       footer={
         <>
@@ -421,7 +421,7 @@ function SettlementCashDialog({ settlement, mode, live, onClose, onDone }) {
             Cancel
           </button>
           <button type="button" className={buttonPrimary} onClick={submit}>
-            Post {mode === 'collect' ? 'receipt' : 'payment'}
+            Save {mode === 'collect' ? 'receipt' : 'payment'}
           </button>
         </>
       }
@@ -441,7 +441,7 @@ function SettlementCashDialog({ settlement, mode, live, onClose, onDone }) {
               </select>
             </FormField>
           ) : (
-            <FormField label="Credit paid" htmlFor="sc-ct">
+            <FormField label="Money paid back" htmlFor="sc-ct">
               <select id="sc-ct" value={form.creditType} onChange={(e) => setForm({ ...form, creditType: e.target.value })} className={controlClass}>
                 {CREDIT_TYPES.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -473,7 +473,7 @@ export function SettlementHistory() {
   return (
     <Panel>
       <PanelHeader
-        title="Settlement history"
+        title="Settle-up history"
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className={`${controlClass} w-44`}>
@@ -483,13 +483,13 @@ export function SettlementHistory() {
                 <option key={x}>{x}</option>
               ))}
             </select>
-            <ExportMenu title="Settlements" getTables={() => [{ title: 'Settlements', columns: [{ label: 'Number' }, { label: 'Date' }, { label: 'Party' }, { label: 'To collect', align: 'right' }, { label: 'To pay', align: 'right' }, { label: 'Prepared by' }, { label: 'Approved by' }, { label: 'Status' }], rows: list.map((s) => [s.number, fmt.date(s.date), parties.get(s.partyId)?.name || '', fmt.money(s.position.amountToCollect), fmt.money(s.position.amountToPay), s.preparedBy, s.approvedBy, s.status]) }]} />
+            <ExportMenu title="Settle-ups" getTables={() => [{ title: 'Settle-ups', columns: [{ label: 'Number' }, { label: 'Date' }, { label: 'Party' }, { label: 'To collect', align: 'right' }, { label: 'To pay', align: 'right' }, { label: 'Prepared by' }, { label: 'Approved by' }, { label: 'Status' }], rows: list.map((s) => [s.number, fmt.date(s.date), parties.get(s.partyId)?.name || '', fmt.money(s.position.amountToCollect), fmt.money(s.position.amountToPay), s.preparedBy, s.approvedBy, s.status]) }]} />
           </div>
         }
       />
       <Table head={<><Th>Number</Th><Th>Date</Th><Th mobile="wide">Party</Th><Th align="right">To collect</Th><Th align="right">To pay</Th><Th>Prepared by</Th><Th>Status</Th></>}>
         {list.length === 0 ? (
-          <EmptyRow colSpan={7}>No settlements.</EmptyRow>
+          <EmptyRow colSpan={7}>No settle-ups.</EmptyRow>
         ) : (
           list.map((s) => (
             <tr key={s.id} className="cursor-pointer hover:bg-[#F9FAFB]" onClick={() => navigate('settlement/party', { settlement: s.id })}>
@@ -523,22 +523,22 @@ export function UnallocatedPage() {
   return (
     <PageStack>
       <FigureGrid>
-        <FigureCard label="Unallocated group receipts" value={fmt.money(books.totals.groupPoolTotal)} tone="pending" />
-        <FigureCard label="In suspense (no group)" value={fmt.money(books.totals.suspenseTotal)} tone={books.totals.suspenseTotal ? 'out' : undefined} />
+        <FigureCard label="Group receipts not yet split" value={fmt.money(books.totals.groupPoolTotal)} tone="pending" />
+        <FigureCard label="Waiting (no group chosen)" value={fmt.money(books.totals.suspenseTotal)} tone={books.totals.suspenseTotal ? 'out' : undefined} />
         <FigureCard label="Receipts waiting" value={String(pending.length)} />
       </FigureGrid>
       {tx && can('allocateReceipts') && <AllocateForm key={tx.id} tx={tx} onDone={() => navigate('settlement/unallocated')} />}
       <Panel>
-        <PanelHeader title="Receipts with an unallocated amount" description="This cash is already in Company Cash and counted once. Allocating it only says which members it belongs to." />
-        <Table head={<><Th>Voucher</Th><Th>Date</Th><Th>Group</Th><Th align="right">Receipt</Th><Th align="right">Unallocated</Th><Th /></>}>
+        <PanelHeader title="Receipts with an not yet split amount" description="This cash is already in Company Cash and counted once. Allocating it only says which members it belongs to." />
+        <Table head={<><Th>Entry</Th><Th>Date</Th><Th>Group</Th><Th align="right">Receipt</Th><Th align="right">Not yet split</Th><Th /></>}>
           {pending.length === 0 ? (
-            <EmptyRow colSpan={6}>Every group receipt is allocated.</EmptyRow>
+            <EmptyRow colSpan={6}>Every group receipt is split.</EmptyRow>
           ) : (
             pending.map((t) => (
               <tr key={t.id}>
                 <Td className="font-mono text-[12px]">{t.voucherNo}</Td>
                 <Td>{fmt.date(t.date)}</Td>
-                <Td>{t.groupId ? groups.get(t.groupId)?.name : 'Suspense'}</Td>
+                <Td>{t.groupId ? groups.get(t.groupId)?.name : 'Waiting'}</Td>
                 <Td align="right">{fmt.money(t.amount)}</Td>
                 <Td align="right">
                   <Money value={unallocatedOf(t)} tone="pending" strong />
@@ -546,7 +546,7 @@ export function UnallocatedPage() {
                 <Td align="right">
                   {can('allocateReceipts') && (
                     <button type="button" className="text-[12px] font-semibold text-[#0F3D2E] hover:underline" onClick={() => navigate('settlement/unallocated', { tx: t.id })}>
-                      Allocate
+                      Split
                     </button>
                   )}
                 </Td>
@@ -576,10 +576,10 @@ function AllocateForm({ tx, onDone }) {
   };
   return (
     <Panel>
-      <PanelHeader title={`Allocate ${tx.voucherNo}`} description={`${fmt.money(remaining)} unallocated of ${fmt.money(tx.amount)}. No new cash is recorded.`} />
+      <PanelHeader title={`Split ${tx.voucherNo}`} description={`${fmt.money(remaining)} not yet split of ${fmt.money(tx.amount)}. No new cash is recorded.`} />
       <PanelBody className="space-y-4">
         <FormErrors errors={errors} />
-        <Table head={<><Th>Member</Th><Th align="right">Contribution outstanding</Th><Th align="right">Allocate (₹)</Th></>}>
+        <Table head={<><Th>Member</Th><Th align="right">Contribution still unpaid</Th><Th align="right">Split (₹)</Th></>}>
           {members.map((p) => {
             const out = maxMoney(books.parties.get(p.id)?.contribution.outstanding || 0, 0);
             return (
@@ -589,7 +589,7 @@ function AllocateForm({ tx, onDone }) {
                 </Td>
                 <Td align="right">{fmt.money(out)}</Td>
                 <Td align="right">
-                  <input aria-label={`Allocate to ${p.name}`} inputMode="decimal" value={rows[p.id] || ''} onChange={(e) => setRows({ ...rows, [p.id]: e.target.value })} className={`${controlClass} w-28 text-right`} />
+                  <input aria-label={`Split to ${p.name}`} inputMode="decimal" value={rows[p.id] || ''} onChange={(e) => setRows({ ...rows, [p.id]: e.target.value })} className={`${controlClass} w-28 text-right`} />
                 </Td>
               </tr>
             );
@@ -597,16 +597,16 @@ function AllocateForm({ tx, onDone }) {
         </Table>
         <div className="flex flex-wrap items-center justify-between gap-3 text-[13px]">
           <span>
-            Allocating {fmt.money(total)} · still unallocated after this: <strong className={left < 0 ? 'text-[#B91C1C]' : ''}>{fmt.money(left)}</strong>
+            Allocating {fmt.money(total)} · still not yet split after this: <strong className={left < 0 ? 'text-[#B91C1C]' : ''}>{fmt.money(left)}</strong>
           </span>
-          <input aria-label="Allocation note" placeholder="Note (optional)" value={reason} onChange={(e) => setReason(e.target.value)} className={`${controlClass} max-w-xs`} />
+          <input aria-label="Split note" placeholder="Note (optional)" value={reason} onChange={(e) => setReason(e.target.value)} className={`${controlClass} max-w-xs`} />
         </div>
         <div className="flex justify-end gap-2">
           <button type="button" className={buttonSecondary} onClick={onDone}>
             Cancel
           </button>
           <button type="button" className={buttonPrimary} onClick={submit} disabled={total <= 0}>
-            Save allocation
+            Save split
           </button>
         </div>
       </PanelBody>

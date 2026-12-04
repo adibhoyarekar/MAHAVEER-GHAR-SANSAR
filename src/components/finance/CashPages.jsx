@@ -53,18 +53,18 @@ export function CompanyCashPage() {
         Every receipt and payment goes through this one cash account. There are no bank, UPI or cheque accounts.
       </Notice>
       <FigureGrid>
-        <FigureCard label="Opening cash" value={fmt.money(t.openingCash)} hint={state.config.openingCashDate ? `As on ${fmt.date(state.config.openingCashDate)}` : 'Set in Administration'} />
+        <FigureCard label="Cash at start" value={fmt.money(t.openingCash)} hint={state.config.openingCashDate ? `As on ${fmt.date(state.config.openingCashDate)}` : 'Set in Administration'} />
         <FigureCard label="Cash received" value={fmt.money(t.cashReceived)} tone="in" onClick={() => navigate('cash/received')} />
         <FigureCard label="Cash paid" value={fmt.money(t.cashPaid)} tone="out" onClick={() => navigate('cash/paid')} />
-        <FigureCard label="Closing cash" value={fmt.money(t.currentCash)} onClick={() => navigate('cashmgmt/book')} />
+        <FigureCard label="Cash at end" value={fmt.money(t.currentCash)} onClick={() => navigate('cashmgmt/book')} />
         <FigureCard label="Today’s receipts" value={fmt.money(day.received)} tone="in" onClick={() => navigate('cashmgmt/book', { from: today, to: today })} />
         <FigureCard label="Today’s payments" value={fmt.money(day.paid)} tone="out" onClick={() => navigate('cashmgmt/book', { from: today, to: today })} />
-        <FigureCard label="Cash verification" value={lastVer ? lastVer.status : 'Not verified'} hint={lastVer ? `${fmt.date(lastVer.date)} · difference ${fmt.money(lastVer.difference)}` : 'Count the cash to verify'} tone={lastVer && toPaise(lastVer.difference) !== 0 ? 'out' : lastVer ? 'in' : undefined} onClick={() => navigate('cashmgmt/verify')} />
+        <FigureCard label="Cash count check" value={lastVer ? lastVer.status : 'Not checked'} hint={lastVer ? `${fmt.date(lastVer.date)} · difference ${fmt.money(lastVer.difference)}` : 'Count the cash to check it'} tone={lastVer && toPaise(lastVer.difference) !== 0 ? 'out' : lastVer ? 'in' : undefined} onClick={() => navigate('cashmgmt/verify')} />
         <FigureCard label="Days closed" value={String((state.dayClosings || []).filter((d) => d.status === 'Closed').length)} onClick={() => navigate('cashmgmt/closing')} />
       </FigureGrid>
       <Panel>
         <PanelHeader title="Latest transactions" actions={<button type="button" className={buttonSecondary} onClick={() => navigate('cashmgmt/book')}>Open cash book</button>} />
-        <Table head={<><Th>Date</Th><Th>Voucher</Th><Th mobile="wide">Party</Th><Th align="right">Cash in</Th><Th align="right">Cash out</Th><Th align="right">Balance</Th></>}>
+        <Table head={<><Th>Date</Th><Th>Entry</Th><Th mobile="wide">Party</Th><Th align="right">Cash in</Th><Th align="right">Cash out</Th><Th align="right">Balance</Th></>}>
           {latest.length === 0 ? (
             <EmptyRow colSpan={6}>No cash records yet.</EmptyRow>
           ) : (
@@ -109,19 +109,19 @@ export function CashBookPage() {
     return true;
   });
   const filtered = rows.length !== period.entries.length;
-  const filterLine = [f.from && `From ${fmt.date(f.from)}`, f.to && `To ${fmt.date(f.to)}`, f.partyId && parties.get(f.partyId)?.name, f.category && CATEGORY_LABELS[f.category], f.direction && (f.direction === 'in' ? 'Cash in' : 'Cash out'), f.voucher && `Voucher ${f.voucher}`, f.user && `Entered by ${f.user}`].filter(Boolean).join(' · ');
+  const filterLine = [f.from && `From ${fmt.date(f.from)}`, f.to && `To ${fmt.date(f.to)}`, f.partyId && parties.get(f.partyId)?.name, f.category && CATEGORY_LABELS[f.category], f.direction && (f.direction === 'in' ? 'Cash in' : 'Cash out'), f.voucher && `Entry ${f.voucher}`, f.user && `Entered by ${f.user}`].filter(Boolean).join(' · ');
   const sumIn = rows.reduce((a, e) => a + toPaise(e.cashIn), 0) / 100;
   const sumOut = rows.reduce((a, e) => a + toPaise(e.cashOut), 0) / 100;
   const tables = () => [
     {
       title: 'Cash book',
       summary: [
-        ['Opening cash', fmt.money(period.opening)],
+        ['Cash at start', fmt.money(period.opening)],
         ['Cash received', fmt.money(period.received)],
         ['Cash paid', fmt.money(period.paid)],
-        ['Closing cash', fmt.money(period.closing)],
+        ['Cash at end', fmt.money(period.closing)],
       ],
-      columns: [{ label: 'Date' }, { label: 'Voucher' }, { label: 'Transaction ID' }, { label: 'Party' }, { label: 'Description' }, { label: 'Cash in', align: 'right' }, { label: 'Cash out', align: 'right' }, { label: 'Running balance', align: 'right' }, { label: 'Entered by' }, { label: 'Status' }],
+      columns: [{ label: 'Date' }, { label: 'Entry' }, { label: 'Transaction ID' }, { label: 'Party' }, { label: 'Description' }, { label: 'Cash in', align: 'right' }, { label: 'Cash out', align: 'right' }, { label: 'Running balance', align: 'right' }, { label: 'Entered by' }, { label: 'Status' }],
       rows: rows.map((e) => [fmt.date(e.tx.date), e.tx.voucherNo, e.tx.id, partyNames(e.tx, parties, groups), e.tx.description || CATEGORY_LABELS[e.tx.category], e.cashIn ? fmt.money(e.cashIn) : '', e.cashOut ? fmt.money(e.cashOut) : '', filtered ? '' : fmt.money(e.balance), e.tx.createdBy || '', txStatus(e.tx)]),
       totalRow: ['', '', '', '', 'Total', fmt.money(sumIn), fmt.money(sumOut), filtered ? '' : fmt.money(period.closing), '', ''],
     },
@@ -169,7 +169,7 @@ export function CashBookPage() {
         <FormField label="Amount to" htmlFor="cb-max">
           <input id="cb-max" inputMode="decimal" value={f.max} onChange={(e) => set({ max: e.target.value })} className={controlClass} />
         </FormField>
-        <FormField label="Voucher" htmlFor="cb-v">
+        <FormField label="Entry" htmlFor="cb-v">
           <input id="cb-v" value={f.voucher} onChange={(e) => set({ voucher: e.target.value })} className={controlClass} />
         </FormField>
         <FormField label="Entered by" htmlFor="cb-u">
@@ -182,13 +182,13 @@ export function CashBookPage() {
         </FormField>
       </FilterPanel>
       <FigureGrid>
-        <FigureCard label="Opening cash" value={fmt.money(period.opening)} />
+        <FigureCard label="Cash at start" value={fmt.money(period.opening)} />
         <FigureCard label="Cash received" value={fmt.money(period.received)} tone="in" />
         <FigureCard label="Cash paid" value={fmt.money(period.paid)} tone="out" />
-        <FigureCard label="Closing cash" value={fmt.money(period.closing)} />
+        <FigureCard label="Cash at end" value={fmt.money(period.closing)} />
       </FigureGrid>
       <Panel>
-        <PanelHeader title="Cash book" description={filtered ? 'Running balance is hidden while rows are filtered, because it only makes sense for the full book.' : 'Posted cash records in order. Reversals appear with their originals and net to zero.'} actions={<ExportMenu title="Cash book" getTables={tables} filterLine={filterLine} />} />
+        <PanelHeader title="Cash book" description={filtered ? 'Running balance is hidden while rows are filtered, because it only makes sense for the full book.' : 'Recorded cash entries in order. Cancelled entries show next to the original and cancel it out.'} actions={<ExportMenu title="Cash book" getTables={tables} filterLine={filterLine} />} />
         <CashBookLedger rows={rows} opening={period.opening} closing={period.closing} openingLabel={f.from ? fmt.date(f.from) : 'Start of book'} sumIn={sumIn} sumOut={sumOut} filtered={filtered} parties={parties} groups={groups} onOpen={setOpen} />
       </Panel>
       {open && <TxDetailDialog txId={open} onClose={() => setOpen(null)} />}
@@ -223,10 +223,10 @@ export function DenominationCounter({ record = true }) {
   };
   return (
     <Panel>
-      <PanelHeader title="Cash denomination count" description="Count the notes and coins. The physical total is compared with the cash book. A difference is recorded but does not change the books." />
+      <PanelHeader title="Note & coin count" description="Count the notes and coins. The physical total is compared with the cash book. A difference is recorded but does not change the books." />
       <PanelBody className="space-y-5">
         <FormErrors errors={errors} />
-        {saved && <Notice tone={saved.status === 'Matched' ? 'success' : 'warning'} title={`Verification saved: ${saved.status}`} onClose={() => setSaved(null)}>{saved.status !== 'Matched' && 'The difference waits for Admin approval in Cash adjustments. The cash book is unchanged.'}</Notice>}
+        {saved && <Notice tone={saved.status === 'Matched' ? 'success' : 'warning'} title={`Cash count saved: ${saved.status}`} onClose={() => setSaved(null)}>{saved.status !== 'Matched' && 'The difference waits for Admin approval in Cash corrections. The cash book is unchanged.'}</Notice>}
         <div className="grid max-w-xs grid-cols-1">
           <FormField label="Date" htmlFor="dn-date" required>
             <input id="dn-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className={controlClass} />
@@ -248,7 +248,7 @@ export function DenominationCounter({ record = true }) {
           <ReadOnlyField label="Physical cash" value={fmt.money(physical)} />
           <ReadOnlyField label="Difference" value={fmt.money(diff)} />
           <ReadOnlyField label={diff < 0 ? 'Shortage' : 'Excess'} value={toPaise(diff) === 0 ? 'None' : fmt.money(Math.abs(diff))} />
-          <ReadOnlyField label="Verified by" value={actor.name} />
+          <ReadOnlyField label="Checked by" value={actor.name} />
           <ReadOnlyField label="Approval status" value={toPaise(diff) === 0 ? 'Not needed' : 'Admin approval needed to adjust'} />
         </div>
         {record && (
@@ -259,7 +259,7 @@ export function DenominationCounter({ record = true }) {
             {can('cashVerification') && (
               <div className="flex justify-end">
                 <button type="button" className={buttonPrimary} onClick={save}>
-                  Save verification
+                  Save cash count
                 </button>
               </div>
             )}
@@ -277,7 +277,7 @@ export function VerificationPage() {
     <PageStack>
       <DenominationCounter />
       <Panel>
-        <PanelHeader title="Verification history" actions={<ExportMenu title="Cash verifications" getTables={() => [{ title: 'Cash verifications', columns: [{ label: 'Date' }, { label: 'System cash', align: 'right' }, { label: 'Physical cash', align: 'right' }, { label: 'Difference', align: 'right' }, { label: 'Status' }, { label: 'Verified by' }, { label: 'Remarks' }, { label: 'Adjustment' }], rows: list.map((v) => [fmt.date(v.date), fmt.money(v.expected), fmt.money(v.counted), fmt.money(v.difference), v.status, v.verifiedBy, v.reason, v.adjustmentStatus || '']) }]} />} />
+        <PanelHeader title="Cash count history" actions={<ExportMenu title="Cash count checks" getTables={() => [{ title: 'Cash count checks', columns: [{ label: 'Date' }, { label: 'System cash', align: 'right' }, { label: 'Physical cash', align: 'right' }, { label: 'Difference', align: 'right' }, { label: 'Status' }, { label: 'Checked by' }, { label: 'Remarks' }, { label: 'Correction' }], rows: list.map((v) => [fmt.date(v.date), fmt.money(v.expected), fmt.money(v.counted), fmt.money(v.difference), v.status, v.verifiedBy, v.reason, v.adjustmentStatus || '']) }]} />} />
         <VerificationTable list={list} />
       </Panel>
     </PageStack>
@@ -287,7 +287,7 @@ export function VerificationPage() {
 function VerificationTable({ list, actions }) {
   const { fmt } = useFinance();
   return (
-    <Table head={<><Th>Date</Th><Th align="right">System</Th><Th align="right">Physical</Th><Th align="right">Difference</Th><Th>Status</Th><Th mobile="hide">Verified by</Th><Th mobile="wide">Remarks</Th><Th>Adjustment</Th>{actions && <Th />}</>}>
+    <Table head={<><Th>Date</Th><Th align="right">System</Th><Th align="right">Physical</Th><Th align="right">Difference</Th><Th>Status</Th><Th mobile="hide">Checked by</Th><Th mobile="wide">Remarks</Th><Th>Correction</Th>{actions && <Th />}</>}>
       {list.length === 0 ? (
         <EmptyRow colSpan={actions ? 9 : 8}>No verifications.</EmptyRow>
       ) : (
@@ -323,7 +323,7 @@ export function CashAdjustmentsPage() {
   return (
     <PageStack>
       <Notice tone="info" title="Counted differences never change the books on their own">
-        An Admin can approve an adjustment for a recorded difference. The adjustment is posted as a normal cash record with its own voucher, so it shows in the cash book and can be reversed.
+        An Admin can approve an adjustment for a recorded difference. The correction is saved as a normal cash record with its own entry, so it shows in the cash book and can be reversed.
       </Notice>
       <FormErrors errors={errors} />
       {msg && <Notice tone="success" title={msg} onClose={() => setMsg('')} />}
@@ -340,13 +340,13 @@ export function CashAdjustmentsPage() {
           }
         />
       </Panel>
-      <p className="text-[12px] text-[#6B7280]">{adjTx.length} adjustment record(s) posted so far.</p>
+      <p className="text-[12px] text-[#6B7280]">{adjTx.length} correction record(s) saved so far.</p>
       {confirm && (
         <ConfirmDialog
-          title={`Post a cash adjustment for ${confirm.date}?`}
+          title={`Save a cash correction for ${confirm.date}?`}
           message={`This posts a ${confirm.difference > 0 ? 'cash-in' : 'cash-out'} adjustment of ₹${Math.abs(confirm.difference)} so the books match the count.`}
           needReason
-          confirmLabel="Approve and post"
+          confirmLabel="Approve and save"
           onClose={() => setConfirm(null)}
           onConfirm={(reason) => {
             const r = run(svc.approveCashAdjustment, { verificationId: confirm.id, reason });
@@ -386,7 +386,7 @@ export function DayClosingPage() {
   return (
     <PageStack>
       <Panel>
-        <PanelHeader title="Day closing" description="Closing a day locks it: no cash record can be posted or reversed on a closed date until an Admin reopens it." />
+        <PanelHeader title="End-of-day closing" description="Closing a day locks it: no cash record can be added or cancelled on a closed date until an Admin reopens it." />
         <PanelBody className="space-y-5">
           <FormErrors errors={errors} />
           {msg && <Notice tone="success" title={msg} onClose={() => setMsg('')} />}
@@ -394,13 +394,13 @@ export function DayClosingPage() {
             <FormField label="Date" htmlFor="dc-date" required>
               <input id="dc-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className={controlClass} />
             </FormField>
-            <ReadOnlyField label="Opening cash" value={fmt.money(day.opening)} />
+            <ReadOnlyField label="Cash at start" value={fmt.money(day.opening)} />
             <ReadOnlyField label="Total received" value={fmt.money(day.received)} />
             <ReadOnlyField label="Total paid" value={fmt.money(day.paid)} />
-            <ReadOnlyField label="Expected closing cash" value={fmt.money(day.closing)} />
-            <ReadOnlyField label="Physical cash" value={verification ? fmt.money(verification.counted) : 'Not counted'} hint={verification ? undefined : 'Count it in Cash verification first (optional).'} />
+            <ReadOnlyField label="Cash expected at end" value={fmt.money(day.closing)} />
+            <ReadOnlyField label="Physical cash" value={verification ? fmt.money(verification.counted) : 'Not counted'} hint={verification ? undefined : 'Count it in Cash count check first (optional).'} />
             <ReadOnlyField label="Difference" value={verification ? fmt.money(verification.difference) : '—'} />
-            <ReadOnlyField label="Verified by" value={verification ? verification.verifiedBy : actor.name} />
+            <ReadOnlyField label="Checked by" value={verification ? verification.verifiedBy : actor.name} />
             <ReadOnlyField label="Status" value={closed ? `Closed by ${closed.closedBy}` : 'Open'} />
           </div>
           <FormField label="Notes" htmlFor="dc-notes">
@@ -427,9 +427,9 @@ export function DayClosingPage() {
       <Panel>
         <PanelHeader
           title="Daily cash summary"
-          actions={<ExportMenu title="Day closing" getTables={() => [{ title: 'Daily cash', columns: [{ label: 'Date' }, { label: 'Opening', align: 'right' }, { label: 'Received', align: 'right' }, { label: 'Paid', align: 'right' }, { label: 'Closing', align: 'right' }, { label: 'Status' }], rows: days.map((d) => [fmt.date(d.date), fmt.money(d.opening), fmt.money(d.received), fmt.money(d.paid), fmt.money(d.closing), history.find((h) => h.date === d.date)?.status || 'Open']) }]} />}
+          actions={<ExportMenu title="End-of-day closing" getTables={() => [{ title: 'Daily cash', columns: [{ label: 'Date' }, { label: 'At start', align: 'right' }, { label: 'Received', align: 'right' }, { label: 'Paid', align: 'right' }, { label: 'At end', align: 'right' }, { label: 'Status' }], rows: days.map((d) => [fmt.date(d.date), fmt.money(d.opening), fmt.money(d.received), fmt.money(d.paid), fmt.money(d.closing), history.find((h) => h.date === d.date)?.status || 'Open']) }]} />}
         />
-        <Table head={<><Th>Date</Th><Th align="right">Opening</Th><Th align="right">Received</Th><Th align="right">Paid</Th><Th align="right">Closing</Th><Th>Status</Th></>}>
+        <Table head={<><Th>Date</Th><Th align="right">At start</Th><Th align="right">Received</Th><Th align="right">Paid</Th><Th align="right">At end</Th><Th>Status</Th></>}>
           {days.length === 0 ? (
             <EmptyRow colSpan={6}>No cash days yet.</EmptyRow>
           ) : (
@@ -458,7 +458,7 @@ export function DayClosingPage() {
       {reopen && (
         <ConfirmDialog
           title={`Reopen ${fmt.date(reopen)}?`}
-          message="Records can be posted on this date again. The reopening is kept in the audit log."
+          message="Records can be added on this date again. The reopening is kept in the audit log."
           needReason
           confirmLabel="Reopen"
           onClose={() => setReopen(null)}
@@ -495,7 +495,7 @@ function CashBookLedger({ rows, opening, closing, openingLabel, sumIn, sumOut, f
     <PanelBody className="space-y-3 !px-3 !py-3 sm:!px-4">
       <div className="flex items-center justify-between rounded-xl border border-[#D1D5DB] bg-[#F3F4F6] px-4 py-3">
         <div>
-          <div className="text-[13px] font-semibold text-[#111827]">Opening cash</div>
+          <div className="text-[13px] font-semibold text-[#111827]">Cash at start</div>
           <div className="text-[12px] text-[#6B7280]">{openingLabel}</div>
         </div>
         <div className="font-display text-[17px] font-bold tabular-nums text-[#111827]">{fmt.money(opening)}</div>
@@ -520,7 +520,7 @@ function CashBookLedger({ rows, opening, closing, openingLabel, sumIn, sumOut, f
               </div>
             </header>
             <div className="hidden grid-cols-[92px_minmax(0,1fr)_108px_108px_116px_92px] gap-x-3 border-b border-[#E5E7EB] bg-[#F9FAFB] px-4 py-1.5 text-[11.5px] font-semibold text-[#6B7280] sm:grid">
-              <span>Voucher</span>
+              <span>Entry</span>
               <span>Party and details</span>
               <span className="text-right">Cash in</span>
               <span className="text-right">Cash out</span>
@@ -592,7 +592,7 @@ function CashBookLedger({ rows, opening, closing, openingLabel, sumIn, sumOut, f
             <div className="font-semibold tabular-nums text-[#B91C1C]">{fmt.money(sumOut)}</div>
           </div>
           <div className="col-span-2 border-t border-[#D1D5DB] bg-[#0F3D2E] px-4 py-3 text-white sm:col-span-1 sm:border-l sm:border-t-0">
-            <div className="text-[12px] text-white/65">Closing cash</div>
+            <div className="text-[12px] text-white/65">Cash at end</div>
             <div className="font-display text-[17px] font-bold tabular-nums">{fmt.money(closing)}</div>
           </div>
         </div>

@@ -71,24 +71,24 @@ export const CATEGORY_LABELS = {
   other: 'Other',
   advance: 'Advance',
   expense: 'Expense',
-  refund: 'Credit refund',
-  settlement: 'Settlement payment',
-  other_credit: 'Credit approved',
-  credit_use: 'Credit adjustment',
-  advance_writeoff: 'Advance write-off',
+  refund: 'Money paid back to party',
+  settlement: 'Settle-up payment',
+  other_credit: 'Other amount approved',
+  credit_use: 'Adjusted against dues',
+  advance_writeoff: 'Advance given up',
 };
 
 export const KIND_LABELS = {
   cash_in: 'Cash received',
   cash_out: 'Cash paid',
-  contribution_due: 'Contribution due',
-  adjustment: 'Adjustment',
+  contribution_due: 'Contribution charged',
+  adjustment: 'Correction',
 };
 
 export const CREDIT_LABELS = {
-  excess_contribution: 'Excess contribution',
-  excess_advance_return: 'Excess advance return',
-  other_approved: 'Other approved credit',
+  excess_contribution: 'Extra contribution paid',
+  excess_advance_return: 'Extra advance returned',
+  other_approved: 'Other approved amount',
 };
 
 export function categoryLabel(t) {

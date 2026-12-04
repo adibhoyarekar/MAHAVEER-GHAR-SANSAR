@@ -50,7 +50,7 @@ function VoucherHeader({ kindKey, form, set, errors, showTime = true, idLabel = 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <ReadOnlyField label={idLabel} value="Assigned when saved" />
-      <FormField label="Voucher number" htmlFor={`${uid}-v`} error={fieldError(errors, 'voucherNo')} hint={`Leave blank for ${next}`}>
+      <FormField label="Entry number" htmlFor={`${uid}-v`} error={fieldError(errors, 'voucherNo')} hint={`Leave blank for ${next}`}>
         <input id={`${uid}-v`} value={form.voucherNo} onChange={(e) => set({ voucherNo: e.target.value.toUpperCase() })} placeholder={next} className={controlClass + errorRing(fieldError(errors, 'voucherNo'))} />
       </FormField>
       <FormField label="Date" htmlFor={`${uid}-d`} required error={fieldError(errors, 'date')}>
@@ -113,10 +113,10 @@ function PreviewDialog({ preview, onClose, onPost, busy }) {
   const { before, after, record } = preview;
   const rows = [
     ['Company cash', before.totals.currentCash, after.totals.currentCash],
-    ['Gross contribution receivable', before.totals.grossContributionReceivable, after.totals.grossContributionReceivable],
-    ['Outstanding advances', before.totals.outstandingAdvances, after.totals.outstandingAdvances],
-    ['Party credits', before.totals.totalCredits, after.totals.totalCredits],
-    ['Unallocated receipts', before.totals.unallocatedReceipts, after.totals.unallocatedReceipts],
+    ['Total contribution to collect', before.totals.grossContributionReceivable, after.totals.grossContributionReceivable],
+    ['Advances not yet returned', before.totals.outstandingAdvances, after.totals.outstandingAdvances],
+    ['Money owed to parties', before.totals.totalCredits, after.totals.totalCredits],
+    ['Receipts not yet split', before.totals.unallocatedReceipts, after.totals.unallocatedReceipts],
   ];
   const partyIds = [...new Set((record.allocations || []).map((a) => a.partyId))];
   return (
@@ -131,14 +131,14 @@ function PreviewDialog({ preview, onClose, onPost, busy }) {
           </button>
           {onPost && (
             <button type="button" className={buttonPrimary} disabled={busy} onClick={onPost}>
-              <Send className="h-4 w-4" /> Post
+              <Send className="h-4 w-4" /> Save entry
             </button>
           )}
         </>
       }
     >
       <div className="space-y-5">
-        <p className="text-[13px] text-[#4B5563]">Nothing is saved until you post. This shows how the books would change.</p>
+        <p className="text-[13px] text-[#4B5563]">Nothing is saved until you press Save entry. This shows how the books would change.</p>
         <div className="overflow-x-auto rounded-xl border border-[#E5E7EB]">
           <table className="w-full text-[13px]">
             <thead className="bg-[#F9FAFB] text-[12px] text-[#4B5563]">
@@ -167,9 +167,9 @@ function PreviewDialog({ preview, onClose, onPost, busy }) {
               <thead className="bg-[#F9FAFB] text-[12px] text-[#4B5563]">
                 <tr>
                   <th className="px-4 py-2 text-left font-semibold">Party</th>
-                  <th className="px-4 py-2 text-right font-semibold">Contribution due</th>
-                  <th className="px-4 py-2 text-right font-semibold">Advance outstanding</th>
-                  <th className="px-4 py-2 text-right font-semibold">Credit</th>
+                  <th className="px-4 py-2 text-right font-semibold">Contribution charged</th>
+                  <th className="px-4 py-2 text-right font-semibold">Advance not yet returned</th>
+                  <th className="px-4 py-2 text-right font-semibold">Money owed</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F3F4F6]">
@@ -195,7 +195,7 @@ function PreviewDialog({ preview, onClose, onPost, busy }) {
   );
 }
 
-function FormButtons({ busy, onDraft, onPost, onPostAnother, onPreview, onReset, onCancel, canDraft = true, postLabel = 'Post' }) {
+function FormButtons({ busy, onDraft, onPost, onPostAnother, onPreview, onReset, onCancel, canDraft = true, postLabel = 'Save entry' }) {
   return (
     <div className="flex flex-wrap items-center gap-2.5 border-t border-[#E5E7EB] pt-5">
       <button type="button" className={buttonPrimary} disabled={busy} onClick={onPost}>
@@ -356,16 +356,16 @@ export function QuickCashEntry({ fixedDirection = null }) {
   const availableCredit = summary ? summary.creditTotals[form.creditType] || 0 : 0;
   const ledgerCategory = direction === 'in'
     ? form.allocationMode === 'group'
-      ? 'Group contribution pool (unallocated)'
+      ? 'Group contribution pool (not yet split)'
       : form.receiptCategory === 'contribution'
-        ? 'Contribution ledger'
+        ? 'Contribution account'
         : form.receiptCategory === 'advance_return'
-          ? 'Advance ledger'
+          ? 'Advance account'
           : 'Company cash only'
     : form.paymentCategory === 'advance' && form.recoverable === 'yes'
-      ? 'Advance ledger'
+      ? 'Advance account'
       : form.paymentCategory === 'refund' || form.paymentCategory === 'settlement'
-        ? 'Party credit ledger'
+        ? 'Money owed to party account'
         : 'Company cash only (expense)';
 
   if (!permitted) {
@@ -381,7 +381,7 @@ export function QuickCashEntry({ fixedDirection = null }) {
       <Panel>
         <PanelHeader
           title={fixedDirection === 'in' ? 'Cash received' : fixedDirection === 'out' ? 'Cash paid' : 'Quick cash entry'}
-          description="Physical cash only. Every posted entry changes Company Cash in Hand exactly once."
+          description="Physical cash only. Every recorded entry changes Company Cash in Hand exactly once."
           actions={
             !fixedDirection && (
               <Tabs
@@ -424,12 +424,12 @@ export function QuickCashEntry({ fixedDirection = null }) {
                 </select>
               </FormField>
             )}
-            <ReadOnlyField label="Ledger category" value={ledgerCategory} />
+            <ReadOnlyField label="Account category" value={ledgerCategory} />
             {direction === 'in' && form.receiptCategory === 'contribution' && (
-              <FormField label="Allocation mode" htmlFor={`${uid}-am`}>
+              <FormField label="How to split" htmlFor={`${uid}-am`}>
                 <select id={`${uid}-am`} value={form.allocationMode} onChange={(e) => (e.target.value === 'split' ? navigate('cash/combined-receipt') : set({ allocationMode: e.target.value }))} className={controlClass}>
                   <option value="single">One party</option>
-                  <option value="group">Whole group — allocate later</option>
+                  <option value="group">Whole group — split later</option>
                   <option value="split">Split between parties…</option>
                 </select>
               </FormField>
@@ -438,7 +438,7 @@ export function QuickCashEntry({ fixedDirection = null }) {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {form.allocationMode === 'group' && direction === 'in' ? (
-              <FormField label="Group" htmlFor={`${uid}-g`} required error={fieldError(errors, 'groupId')} hint="Only financial contribution groups can hold an unallocated receipt.">
+              <FormField label="Group" htmlFor={`${uid}-g`} required error={fieldError(errors, 'groupId')} hint="Only shared-money groups can hold a receipt that is not yet split.">
                 <select id={`${uid}-g`} value={form.groupId} onChange={(e) => set({ groupId: e.target.value })} className={controlClass + errorRing(fieldError(errors, 'groupId'))}>
                   <option value="">Choose a group</option>
                   {financialGroups.map((g) => (
@@ -521,7 +521,7 @@ export function QuickCashEntry({ fixedDirection = null }) {
 
           {direction === 'out' && (form.paymentCategory === 'refund' || form.paymentCategory === 'settlement') && (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <FormField label="Credit being paid out" htmlFor={`${uid}-ct`}>
+              <FormField label="Money being paid out" htmlFor={`${uid}-ct`}>
                 <select id={`${uid}-ct`} value={form.creditType} onChange={(e) => set({ creditType: e.target.value })} className={controlClass}>
                   {CREDIT_TYPES.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -530,9 +530,9 @@ export function QuickCashEntry({ fixedDirection = null }) {
                   ))}
                 </select>
               </FormField>
-              <ReadOnlyField label="Available credit" value={party ? <Money value={availableCredit} tone="credit" /> : 'Choose a party'} />
+              <ReadOnlyField label="Money available" value={party ? <Money value={availableCredit} tone="credit" /> : 'Choose a party'} />
               {form.paymentCategory === 'settlement' && (
-                <FormField label="Linked settlement" htmlFor={`${uid}-ls`} hint="Only approved settlements can be paid.">
+                <FormField label="Linked settle-up" htmlFor={`${uid}-ls`} hint="Only approved settle-ups can be paid.">
                   <select id={`${uid}-ls`} value={form.settlementId} onChange={(e) => set({ settlementId: e.target.value, partyId: approvedSettlements.find((s) => s.id === e.target.value)?.partyId || form.partyId })} className={controlClass}>
                     <option value="">None</option>
                     {approvedSettlements.map((s) => (
@@ -563,10 +563,10 @@ export function QuickCashEntry({ fixedDirection = null }) {
 
           {direction === 'in' && outstanding !== null && (
             <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#E5E7EB] bg-[#F9FAFB] p-4 sm:grid-cols-4">
-              <Figure label={form.receiptCategory === 'contribution' ? 'Contribution due now' : 'Advance outstanding now'} value={<Money value={outstanding} tone="out" />} />
+              <Figure label={form.receiptCategory === 'contribution' ? 'Contribution unpaid now' : 'Advance not yet returned now'} value={<Money value={outstanding} tone="out" />} />
               <Figure label="Applied by this receipt" value={<Money value={minMoney(amount, outstanding)} />} />
-              <Figure label="Due after" value={<Money value={maxMoney(sub(outstanding, amount), 0)} />} />
-              <Figure label="Excess kept as credit" value={<Money value={excess} tone="credit" />} hint={excess > 0 ? (form.receiptCategory === 'contribution' ? 'Excess contribution credit' : 'Excess advance return credit') : 'None'} />
+              <Figure label="Unpaid after" value={<Money value={maxMoney(sub(outstanding, amount), 0)} />} />
+              <Figure label="Extra kept with us" value={<Money value={excess} tone="credit" />} hint={excess > 0 ? (form.receiptCategory === 'contribution' ? 'Extra contribution paid' : 'Extra advance returned') : 'None'} />
             </div>
           )}
 
@@ -662,7 +662,7 @@ export function CombinedReceiptForm() {
   const { busy, errors, setErrors, saved, setSaved, go } = useFormRunner({
     build,
     onReset: reset,
-    describe: (r, fmt) => `${fmt.money(r.amount)} received in one amount; ${fmt.money(sum(r.allocations, (a) => a.amount))} allocated${r.groupId ? `, ${fmt.money(sub(r.amount, sum(r.allocations, (a) => a.amount)))} held against the group until allocated` : ''}. Cash was counted once.`,
+    describe: (r, fmt) => `${fmt.money(r.amount)} received in one amount; ${fmt.money(sum(r.allocations, (a) => a.amount))} allocated${r.groupId ? `, ${fmt.money(sub(r.amount, sum(r.allocations, (a) => a.amount)))} held against the group until split` : ''}. Cash was counted once.`,
   });
 
   return (
@@ -670,11 +670,11 @@ export function CombinedReceiptForm() {
       <SavedNotice saved={saved} onClose={() => setSaved(null)} />
       <FormErrors errors={errors} />
       <Panel>
-        <PanelHeader title="Combined cash receipt" description="One amount of cash received from several parties together. It adds to company cash once. Any part not yet split stays visible as an unallocated group receipt." />
+        <PanelHeader title="Combined cash receipt" description="One amount of cash received from several parties together. It adds to company cash once. Any part not yet split stays visible as an not yet split group receipt." />
         <PanelBody className="space-y-6">
           <VoucherHeader kindKey="cashReceived" form={form} set={set} errors={errors} idLabel="Receipt ID" />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <FormField label="Group" htmlFor={`${uid}-g`} error={fieldError(errors, 'groupId')} hint="Needed if any part stays unallocated.">
+            <FormField label="Group" htmlFor={`${uid}-g`} error={fieldError(errors, 'groupId')} hint="Needed if any part is not yet split.">
               <select id={`${uid}-g`} value={form.groupId} onChange={(e) => set({ groupId: e.target.value })} className={controlClass + errorRing(fieldError(errors, 'groupId'))}>
                 <option value="">No group</option>
                 {state.groups.map((g) => (
@@ -702,30 +702,30 @@ export function CombinedReceiptForm() {
           </div>
 
           <div className="flex flex-wrap items-end gap-4">
-            <FormField label="Allocation mode" htmlFor={`${uid}-m`}>
+            <FormField label="How to split" htmlFor={`${uid}-m`}>
               <select id={`${uid}-m`} value={form.allocationMode} onChange={(e) => applyMode(e.target.value)} className={controlClass}>
-                <option value="manual">Manual allocation</option>
+                <option value="manual">Manual split</option>
                 <option value="saved" disabled={!group}>
                   Saved group members
                 </option>
                 <option value="outstanding" disabled={!group}>
                   By outstanding (members)
                 </option>
-                <option value="pending">Pending — allocate later</option>
+                <option value="pending">Pending — split later</option>
               </select>
             </FormField>
-            <p className="max-w-xl pb-2 text-[12px] text-[#6B7280]">Partial allocation is allowed: the rest stays against the group. Allocate it later from Settlement → Unallocated Transactions, without a second cash entry.</p>
+            <p className="max-w-xl pb-2 text-[12px] text-[#6B7280]">Partial split is allowed: the rest stays against the group. Split it later from Settle-up → Money Not Yet Split, without a second cash entry.</p>
           </div>
 
           <AllocationTable rows={form.rows} setRows={(rows) => set({ rows })} errors={errors} ledger="contribution" parties={group && form.allocationMode !== 'manual' ? members : state.parties} />
 
           <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#E5E7EB] bg-[#F9FAFB] p-4 sm:grid-cols-3">
-            <Figure label="Total allocated" value={<Money value={allocated} />} />
-            <Figure label="Unallocated amount" value={<Money value={unallocated} tone={unallocated < 0 ? 'out' : unallocated > 0 ? 'pending' : undefined} />} hint={unallocated < 0 ? 'More allocated than received' : unallocated > 0 ? 'Held against the group' : 'Fully allocated'} />
+            <Figure label="Total split" value={<Money value={allocated} />} />
+            <Figure label="Amount not yet split" value={<Money value={unallocated} tone={unallocated < 0 ? 'out' : unallocated > 0 ? 'pending' : undefined} />} hint={unallocated < 0 ? 'More split than received' : unallocated > 0 ? 'Held against the group' : 'Fully split'} />
             <Figure label="Company cash increases by" value={<Money value={total} tone="in" />} hint="Once, whatever the split" />
           </div>
 
-          <FormField label="Allocation notes" htmlFor={`${uid}-an`}>
+          <FormField label="Split notes" htmlFor={`${uid}-an`}>
             <input id={`${uid}-an`} value={form.allocationNotes} onChange={(e) => set({ allocationNotes: e.target.value })} className={controlClass} />
           </FormField>
           <NotesBlock form={form} set={set} errors={errors} />
@@ -765,7 +765,7 @@ function AllocationTable({ rows, setRows, errors, ledger, parties, showAdvanceFi
               {showAdvanceFields && <th className="px-3 py-2 text-left font-semibold">Expected return</th>}
               <th className="px-3 py-2 text-right font-semibold">{ledger === 'advance' ? 'Advance before' : 'Outstanding before'}</th>
               <th className="px-3 py-2 text-right font-semibold">{ledger === 'advance' ? 'Advance after' : 'Outstanding after'}</th>
-              {ledger === 'contribution' && <th className="px-3 py-2 text-right font-semibold">Credit created</th>}
+              {ledger === 'contribution' && <th className="px-3 py-2 text-right font-semibold">Balance created</th>}
               <th className="px-3 py-2" />
             </tr>
           </thead>
@@ -906,7 +906,7 @@ export function CombinedPaymentForm() {
               </FormField>
             )}
             {form.category === 'refund' && (
-              <FormField label="Credit being refunded" htmlFor={`${uid}-ct`}>
+              <FormField label="Money being paid back" htmlFor={`${uid}-ct`}>
                 <select id={`${uid}-ct`} value={form.creditType} onChange={(e) => set({ creditType: e.target.value })} className={controlClass}>
                   {CREDIT_TYPES.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -919,8 +919,8 @@ export function CombinedPaymentForm() {
           </div>
           <AllocationTable rows={form.rows} setRows={(rows) => set({ rows })} errors={errors} ledger={isAdvance ? 'advance' : 'none'} parties={state.parties} showAdvanceFields={isAdvance} />
           <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#E5E7EB] bg-[#F9FAFB] p-4 sm:grid-cols-3">
-            <Figure label="Allocation total" value={<Money value={allocated} />} />
-            <Figure label="Unallocated amount" value={<Money value={unallocated} tone={toPaise(unallocated) !== 0 ? 'out' : undefined} />} hint={toPaise(unallocated) !== 0 ? 'Must be zero to post' : 'Fully allocated'} />
+            <Figure label="Split total" value={<Money value={allocated} />} />
+            <Figure label="Amount not yet split" value={<Money value={unallocated} tone={toPaise(unallocated) !== 0 ? 'out' : undefined} />} hint={toPaise(unallocated) !== 0 ? 'Must be zero to post' : 'Fully split'} />
             <Figure label="Company cash decreases by" value={<Money value={total} tone="out" />} />
           </div>
           <NotesBlock form={form} set={set} errors={errors} />
@@ -952,7 +952,7 @@ export function ContributionDueForm() {
       : { ...form, groupId: null, allocations: form.rows.filter((r) => r.partyId || r.amount).map((r) => ({ partyId: r.partyId, amount: r.amount })) },
   });
   const reset = ({ keepDate } = {}) => setForm((f) => blank(keepDate ? f.date : undefined));
-  const { busy, errors, setErrors, saved, setSaved, go } = useFormRunner({ build, onReset: reset, describe: (r, fmt) => `${fmt.money(r.amount)} added to contribution receivable. Company cash did not change.` });
+  const { busy, errors, setErrors, saved, setSaved, go } = useFormRunner({ build, onReset: reset, describe: (r, fmt) => `${fmt.money(r.amount)} added to contribution to collect. Company cash did not change.` });
   const fillMembers = (groupId) => {
     const members = state.parties.filter((p) => p.groupId === groupId && p.status !== 'Inactive');
     set({ rows: members.length ? members.map((m) => ({ ...blankRow(), partyId: m.id })) : [blankRow()] });
@@ -962,7 +962,7 @@ export function ContributionDueForm() {
       <SavedNotice saved={saved} onClose={() => setSaved(null)} />
       <FormErrors errors={errors} />
       <Panel>
-        <PanelHeader title="Contribution due entry" description="Records what parties owe, without receiving cash. It raises contribution receivable only; company cash is not touched." />
+        <PanelHeader title="Add contribution charge" description="Records what parties owe, without receiving cash. It raises contribution to collect only; company cash is not touched." />
         <PanelBody className="space-y-6">
           <VoucherHeader kindKey="contributionDue" form={form} set={set} errors={errors} showTime={false} idLabel="Due ID" />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -974,7 +974,7 @@ export function ContributionDueForm() {
             </FormField>
             {form.target === 'group' ? (
               <>
-                <FormField label="Financial group" htmlFor={`${uid}-g`} required error={fieldError(errors, 'groupId')}>
+                <FormField label="Shared-money group" htmlFor={`${uid}-g`} required error={fieldError(errors, 'groupId')}>
                   <select id={`${uid}-g`} value={form.groupId} onChange={(e) => set({ groupId: e.target.value })} className={controlClass + errorRing(fieldError(errors, 'groupId'))}>
                     <option value="">Choose a group</option>
                     {financial.map((g) => (
@@ -1047,7 +1047,7 @@ export function GiveAdvanceForm() {
       <SavedNotice saved={saved} onClose={() => setSaved(null)} />
       <FormErrors errors={errors} />
       <Panel>
-        <PanelHeader title="Give advance" description="Cash paid to a party that they are expected to return. It is tracked on the advance ledger, never mixed with contributions." />
+        <PanelHeader title="Give advance" description="Cash paid to a party that they are expected to return. It is tracked on the advance account, never mixed with contributions." />
         <PanelBody className="space-y-6">
           <VoucherHeader kindKey="cashPaid" form={form} set={set} errors={errors} idLabel="Advance ID" />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -1109,11 +1109,11 @@ export function AdvanceReturnForm({ initialPartyId = '' }) {
       <SavedNotice saved={saved} onClose={() => setSaved(null)} />
       <FormErrors errors={errors} />
       <Panel>
-        <PanelHeader title="Receive advance return" description="Cash returned against an advance. It reduces the advance, not contributions. A return above the outstanding advance becomes a separate credit." />
+        <PanelHeader title="Take advance back" description="Cash returned against an advance. It reduces the advance, not contributions. A return above the outstanding advance becomes a separate credit." />
         <PanelBody className="space-y-6">
           <VoucherHeader kindKey="cashReceived" form={form} set={set} errors={errors} idLabel="Return ID" />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <FormField label="Party" htmlFor={`${uid}-p`} required error={fieldError(errors, 'partyId')} hint="Parties with an outstanding advance are listed.">
+            <FormField label="Party" htmlFor={`${uid}-p`} required error={fieldError(errors, 'partyId')} hint="Parties whose advance is not yet returned are listed.">
               <PartySelect id={`${uid}-p`} value={form.partyId} onChange={(partyId) => set({ partyId, advanceRef: '' })} parties={withParties.length ? withParties : state.parties} error={fieldError(errors, 'partyId')} />
             </FormField>
             <FormField label="Original advance reference" htmlFor={`${uid}-r`}>
@@ -1134,10 +1134,10 @@ export function AdvanceReturnForm({ initialPartyId = '' }) {
             <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E5E7EB] bg-[#F9FAFB] p-4 lg:grid-cols-6">
               <Figure label="Original amount" value={<Money value={ref ? ref.given : add(s.advance.opening, s.advance.given)} />} />
               <Figure label="Previous returns" value={<Money value={ref ? ref.returned : s.advance.applied} />} />
-              <Figure label="Current outstanding" value={<Money value={ref ? ref.outstanding : outstanding} tone="out" />} />
+              <Figure label="Balance left now" value={<Money value={ref ? ref.outstanding : outstanding} tone="out" />} />
               <Figure label="This return" value={<Money value={amount} tone="in" />} />
-              <Figure label="Outstanding after" value={<Money value={maxMoney(sub(outstanding, amount), 0)} />} />
-              <Figure label="Excess amount" value={<Money value={maxMoney(sub(amount, outstanding), 0)} tone="credit" />} hint="Kept as excess advance return credit" />
+              <Figure label="Balance left after" value={<Money value={maxMoney(sub(outstanding, amount), 0)} />} />
+              <Figure label="Extra amount" value={<Money value={maxMoney(sub(amount, outstanding), 0)} tone="credit" />} hint="Kept as extra advance returned" />
             </div>
           )}
           <NotesBlock form={form} set={set} errors={errors} />

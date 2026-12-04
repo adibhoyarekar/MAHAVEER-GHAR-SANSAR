@@ -55,7 +55,7 @@ export function PartiesList() {
   const tables = () => [
     {
       title: 'Parties',
-      columns: [{ label: 'Code' }, { label: 'Name' }, { label: 'Type' }, { label: 'Group' }, { label: 'Mobile' }, { label: 'City' }, { label: 'Contribution due', align: 'right' }, { label: 'Advance outstanding', align: 'right' }, { label: 'Credit', align: 'right' }, { label: 'Status' }],
+      columns: [{ label: 'Code' }, { label: 'Name' }, { label: 'Type' }, { label: 'Group' }, { label: 'Mobile' }, { label: 'City' }, { label: 'Contribution charged', align: 'right' }, { label: 'Advance not yet returned', align: 'right' }, { label: 'Money owed', align: 'right' }, { label: 'Status' }],
       rows: list.map((p) => {
         const x = figures(p);
         return [p.code, p.name, p.type, groups.get(p.groupId)?.name || '', p.mobile, p.city, fmt.money(x.due), fmt.money(x.adv), fmt.money(x.credit), p.status];
@@ -98,7 +98,7 @@ export function PartiesList() {
       <Panel>
         <PanelHeader
           title="All parties"
-          description="Balances are calculated from posted records and cannot be typed in."
+          description="Balances are calculated from recorded entries and cannot be typed in."
           actions={
             <>
               <ExportMenu title="Parties" getTables={tables} />
@@ -116,9 +116,9 @@ export function PartiesList() {
               <Th mobile="wide">Party</Th>
               <Th>Type</Th>
               <Th>Group</Th>
-              <Th align="right">Contribution due</Th>
+              <Th align="right">Contribution charged</Th>
               <Th align="right">Advance out</Th>
-              <Th align="right">Credit</Th>
+              <Th align="right">Money owed</Th>
               <Th>Status</Th>
             </>
           }
@@ -280,7 +280,7 @@ export function PartyForm({ partyId }) {
           <section className="space-y-4">
             <div>
               <h3 className="font-display text-[14px] font-semibold text-[#111827]">Opening balances</h3>
-              <p className="mt-1 text-[12px] text-[#6B7280]">Each ledger has its own opening figure. They are never netted against each other.{!canOpening && ' Only the Admin can change opening balances.'}</p>
+              <p className="mt-1 text-[12px] text-[#6B7280]">Each account has its own opening figure. They are never netted against each other.{!canOpening && ' Only the Admin can change opening balances.'}</p>
             </div>
             {existing?.legacyReview && (
               <Notice tone="warning" title="Legacy balance pending review">
@@ -288,26 +288,26 @@ export function PartyForm({ partyId }) {
               </Notice>
             )}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {money('openingContributionDue', 'Opening contribution due (₹)')}
-              {money('openingAdvanceReceivable', 'Opening advance receivable (₹)')}
-              {money('openingContributionCredit', 'Opening contribution credit (₹)')}
-              {money('openingAdvanceReturnCredit', 'Opening advance return credit (₹)')}
-              {money('otherApprovedPayable', 'Other approved payable (₹)')}
+              {money('openingContributionDue', 'Old unpaid contribution (₹, at start)')}
+              {money('openingAdvanceReceivable', 'Old advance not yet returned (₹, at start)')}
+              {money('openingContributionCredit', 'Extra contribution paid earlier (₹, at start)')}
+              {money('openingAdvanceReturnCredit', 'Extra advance returned earlier (₹, at start)')}
+              {money('otherApprovedPayable', 'Other approved amount to pay (₹)')}
               {text('effectiveDate', 'Effective date', { type: 'date', disabled: !canOpening })}
-              <FormField label="Opening notes" htmlFor={`${uid}-on`} className="sm:col-span-2">
+              <FormField label="Notes about starting balances" htmlFor={`${uid}-on`} className="sm:col-span-2">
                 <input id={`${uid}-on`} value={form.openingNotes} onChange={(e) => set({ openingNotes: e.target.value })} className={controlClass} disabled={!canOpening} />
               </FormField>
-              {existing && canOpening && text('openingChangeReason', 'Reason for changing opening balances', { hint: 'Required if this party already has transactions.' })}
+              {existing && canOpening && text('openingChangeReason', 'Reason for changing starting balances', { hint: 'Required if this party already has transactions.' })}
             </div>
           </section>
           {s && (
             <section className="space-y-4">
               <h3 className="font-display text-[14px] font-semibold text-[#111827]">Calculated balances (read only)</h3>
               <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                <ReadOnlyField label="Contribution outstanding" value={fmt.money(maxMoney(s.contribution.outstanding, 0))} />
-                <ReadOnlyField label="Advance outstanding" value={fmt.money(maxMoney(s.advance.outstanding, 0))} />
-                <ReadOnlyField label="Contribution credit" value={fmt.money(s.creditTotals.excess_contribution)} />
-                <ReadOnlyField label="Advance return credit" value={fmt.money(s.creditTotals.excess_advance_return)} />
+                <ReadOnlyField label="Contribution still unpaid" value={fmt.money(maxMoney(s.contribution.outstanding, 0))} />
+                <ReadOnlyField label="Advance not yet returned" value={fmt.money(maxMoney(s.advance.outstanding, 0))} />
+                <ReadOnlyField label="Extra contribution paid" value={fmt.money(s.creditTotals.excess_contribution)} />
+                <ReadOnlyField label="Extra advance returned" value={fmt.money(s.creditTotals.excess_advance_return)} />
               </div>
             </section>
           )}
@@ -347,7 +347,7 @@ export function PartyDetails() {
     return (
       <PageStack>
         <PartyPicker label="Open a party" onPick={(pid) => navigate('parties/details', { id: pid })} />
-        <EmptyState title="Choose a party">Pick a party above to see its profile, ledgers, diagrams and settlement position.</EmptyState>
+        <EmptyState title="Choose a party">Pick a party above to see its profile, accounts, diagrams and settle-up position.</EmptyState>
       </PageStack>
     );
   }
@@ -437,7 +437,7 @@ export function GroupsPage() {
     <PageStack>
       {msg && <Notice tone="success" title={msg} onClose={() => setMsg('')} />}
       <Notice tone="info" title="Two kinds of group">
-        A <b>reporting group</b> only lets you view parties together; it never creates any obligation. A <b>financial contribution group</b> can have a shared contribution due and receive cash as a group, which is held as unallocated until split between members.
+        A <b>reporting group</b> only lets you view parties together; it never creates any obligation. A <b>financial contribution group</b> can have a shared contribution due and receive cash as a group, which is held as not yet split until split between members.
       </Notice>
       {editing && (
         <Panel>
@@ -458,7 +458,7 @@ export function GroupsPage() {
                 </select>
               </FormField>
               {editing.type === 'financial' && (
-                <FormField label="Opening group contribution due (₹)" htmlFor={`${uid}-o`} error={fieldError(errors, 'openingDue')} hint="A due owed by the group as a whole, on top of members' own dues.">
+                <FormField label="Old unpaid group contribution (₹)" htmlFor={`${uid}-o`} error={fieldError(errors, 'openingDue')} hint="A due owed by the group as a whole, on top of members' own dues.">
                   <input id={`${uid}-o`} inputMode="decimal" value={editing.openingDue} onChange={(e) => setEditing({ ...editing, openingDue: e.target.value })} className={controlClass} />
                 </FormField>
               )}
@@ -500,7 +500,7 @@ export function GroupsPage() {
               <Th>Type</Th>
               <Th align="right">Members</Th>
               <Th align="right">Members' due</Th>
-              <Th align="right">Unallocated receipts</Th>
+              <Th align="right">Receipts not yet split</Th>
               <Th align="right">Group outstanding</Th>
               <Th />
             </>
