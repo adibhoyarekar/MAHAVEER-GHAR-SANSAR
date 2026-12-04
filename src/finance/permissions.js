@@ -24,7 +24,7 @@ export const PERMISSIONS = [
   { id: 'recordAdvanceReturn', label: 'Record advance return', group: 'Due to party' },
   { id: 'manageCredits', label: 'Manage amounts due to parties', group: 'Due to party' },
   { id: 'allocateReceipts', label: 'Split combined receipts', group: 'Due to party' },
-  { id: 'viewCashBook', label: 'View cash book', group: 'Cash management' },
+  { id: 'viewCashBook', label: 'View cash register', group: 'Cash management' },
   { id: 'cashVerification', label: 'Do cash count check', group: 'Cash management' },
   { id: 'submitCashAdjustment', label: 'Submit cash correction', group: 'Cash management' },
   { id: 'viewSettlement', label: 'View settle-ups', group: 'Settlement' },

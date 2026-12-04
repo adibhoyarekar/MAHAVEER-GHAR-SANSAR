@@ -559,7 +559,7 @@ export function ImportExportPage() {
       { name: 'Contribution Account', rows: [['Party', 'Date', 'Entry', 'Charge', 'Received', 'Correction', 'Balance created', 'Remaining'], ...[...books.parties.values()].flatMap((s) => s.entries.contribution.map((e) => [s.party.name, e.date, e.voucherNo, e.charge, e.received, e.adjustment, e.creditCreated, maxMoney(e.remaining, 0)]))] },
       { name: 'Party Credits', rows: [['Party', 'Date', 'Type', 'Source', 'Original', 'Used', 'Refunded', 'Available', 'Status'], ...[...books.parties.values()].flatMap((s) => s.credits.map((c) => [s.party.name, c.date, CREDIT_LABELS[c.type], c.sourceLabel, c.original, c.used, c.refunded, c.available, c.status]))] },
       { name: 'Transactions', rows: [['Date', 'Entry', 'Transaction ID', 'Kind', 'Category', 'Party', 'Amount', 'Description', 'Entered by', 'Status'], ...state.transactions.map((t) => [t.date, t.voucherNo, t.id, t.kind, CATEGORY_LABELS[t.category] || t.category, partyNames(t, parties, groups), t.amount, t.description, t.createdBy, txStatus(t)])] },
-      { name: 'Cash Book', rows: [['Date', 'Entry', 'Party', 'Cash in', 'Cash out', 'Balance'], ...books.cashBook.map((e) => [e.tx.date, e.tx.voucherNo, partyNames(e.tx, parties, groups), e.cashIn, e.cashOut, e.balance])] },
+      { name: 'Cash Register', rows: [['Date', 'Entry', 'Party', 'Cash in', 'Cash out', 'Balance'], ...books.cashBook.map((e) => [e.tx.date, e.tx.voucherNo, partyNames(e.tx, parties, groups), e.cashIn, e.cashOut, e.balance])] },
       { name: 'Settle-ups', rows: [['Number', 'Date', 'Party', 'To collect', 'To pay', 'Status'], ...(state.settlements || []).map((s) => [s.number, s.date, parties.get(s.partyId)?.name || '', s.position.amountToCollect, s.position.amountToPay, s.status])] },
       { name: 'End-of-Day Closing', rows: [['Date', 'At start', 'Received', 'Paid', 'At end', 'Counted', 'Difference', 'Status', 'Closed by'], ...(state.dayClosings || []).map((d) => [d.date, d.opening, d.received, d.paid, d.closing, d.counted ?? '', d.difference ?? '', d.status, d.closedBy])] },
     ].map((s) => ({ ...s, rows: [[settings.businessName], ...s.rows] }));
@@ -573,7 +573,7 @@ export function ImportExportPage() {
   return (
     <PageStack>
       <Panel>
-        <PanelHeader title="Export all books" description="One Excel workbook with separate sheets: Summary, Parties, Contribution Account, Due to Parties, Transactions, Cash Book, Settle-ups and End-of-Day Closing." actions={<button type="button" className={buttonPrimary} onClick={workbook}>Download workbook</button>} />
+        <PanelHeader title="Export all books" description="One Excel workbook with separate sheets: Summary, Parties, Contribution Account, Due to Parties, Transactions, Cash Register, Settle-ups and End-of-Day Closing." actions={<button type="button" className={buttonPrimary} onClick={workbook}>Download workbook</button>} />
       </Panel>
       {can('importRecords') && (
         <Panel>
@@ -732,7 +732,7 @@ export function BackupPage() {
       {error && <Notice tone="error" title={error} onClose={() => setError('')} />}
       {msg && <Notice tone="success" title={msg} onClose={() => setMsg('')} />}
       <Panel>
-        <PanelHeader title="Backup" description="A version 2 JSON file with parties, groups, transactions (with allocations), settle-ups, cash verifications, day closings, audit events, settings and users. Ledgers, credits and the cash book are recalculated from these." actions={<button type="button" className={buttonPrimary} onClick={backup}>Download backup</button>} />
+        <PanelHeader title="Backup" description="A version 2 JSON file with parties, groups, transactions (with allocations), settle-ups, cash verifications, day closings, audit events, settings and users. Ledgers, credits and the cash register are recalculated from these." actions={<button type="button" className={buttonPrimary} onClick={backup}>Download backup</button>} />
       </Panel>
       {isAdmin && (
         <Panel>
