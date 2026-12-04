@@ -16,7 +16,7 @@ import { TransactionsPage } from './TransactionsPage.jsx';
 import { CashEntryPage, ContributionDueForm } from './TxForms.jsx';
 import { AccountBookPage, AllLedgers, StatementPage } from './LedgerPages.jsx';
 import { PartySettlementPage, PendingMoneyPage, SettlementDashboard, SettlementHistory } from './SettlementPages.jsx';
-import { CashAdjustmentsPage, CashBookPage, CompanyCashPage, DayClosingPage, DenominationCounter, VerificationPage } from './CashPages.jsx';
+import { CashBookPage, CompanyCashPage, DayClosingPage } from './CashPages.jsx';
 import { AnalyticsOverview, ContributionVisualPage, CustomGroupPage, MoneyFlowPage, PartyVisualPage, SettlementVisualPage, TimelinePage } from './AnalyticsPages.jsx';
 import { ReportPage } from './ReportsPage.jsx';
 import { AuditPage, BackupPage, CategoriesPage, CompanySettingsPage, DataManagementPage, ImportExportPage, UsersPage, VoucherSettingsPage } from './AdminPages.jsx';
@@ -42,10 +42,7 @@ const PAGES = {
   'settlement/history': (r) => <SettlementHistory key={r.params.status || 'all'} />,
   'cashmgmt/company': () => <CompanyCashPage />,
   'cashmgmt/book': (r) => <CashBookPage key={`${r.params.from || ''}-${r.params.to || ''}`} />,
-  'cashmgmt/verify': () => <VerificationPage />,
-  'cashmgmt/counter': () => <DenominationCounter record={false} />,
   'cashmgmt/closing': () => <DayClosingPage />,
-  'cashmgmt/adjustments': () => <CashAdjustmentsPage />,
   'visual/overview': () => <AnalyticsOverview />,
   'visual/money-flow': () => <MoneyFlowPage />,
   'visual/party': () => <PartyVisualPage />,

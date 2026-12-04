@@ -53,7 +53,7 @@ import {
 } from './kit.jsx';
 
 // The company does not give advances, so advance permissions and advance imports are not offered.
-const SHOWN_PERMISSIONS = PERMISSIONS.filter((p) => !['giveAdvance', 'recordAdvanceReturn'].includes(p.id));
+const SHOWN_PERMISSIONS = PERMISSIONS.filter((p) => !['giveAdvance', 'recordAdvanceReturn', 'submitCashAdjustment'].includes(p.id)).map((p) => (p.id === 'cashVerification' ? { ...p, label: 'Close the day' } : p));
 const IMPORT_TARGETS = ALL_IMPORT_TARGETS.filter((t) => !['advances', 'returns'].includes(t.id)).map((t) => ({
   ...t,
   fields: t.fields.filter((f) => !/Advance/.test(f.key)),

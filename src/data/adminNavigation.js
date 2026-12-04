@@ -75,10 +75,7 @@ export const NAV_SECTIONS = [
     pages: [
       { id: 'company', label: 'Cash Balance', perm: 'viewCashBook' },
       { id: 'book', label: 'Cash Book', perm: 'viewCashBook' },
-      { id: 'verify', label: 'Count the Cash', perm: 'cashVerification' },
-      { id: 'counter', label: 'Note & Coin Counter', perm: 'viewCashBook' },
       { id: 'closing', label: 'Close the Day', perm: 'cashVerification' },
-      { id: 'adjustments', label: 'Cash Corrections', perm: 'viewCashBook' },
     ],
   },
   {
@@ -137,6 +134,9 @@ export const NAV_SECTIONS = [
  * id) are kept.
  */
 export const ROUTE_ALIASES = {
+  'cashmgmt/verify': { path: 'cashmgmt/company' },
+  'cashmgmt/counter': { path: 'cashmgmt/company' },
+  'cashmgmt/adjustments': { path: 'cashmgmt/company' },
   'cash/quick': { path: 'cash/new' },
   'cash/received': { path: 'cash/new', params: { type: 'in', who: 'one' } },
   'cash/paid': { path: 'cash/new', params: { type: 'out', who: 'one' } },
