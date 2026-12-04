@@ -288,7 +288,6 @@ export function PartyForm({ partyId }) {
             )}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {money('openingContributionDue', 'Old unpaid contribution (₹, at start)')}
-              {money('otherApprovedPayable', 'Other approved amount to pay (₹)')}
               {text('effectiveDate', 'Effective date', { type: 'date', disabled: !canOpening })}
               <FormField label="Notes about starting balances" htmlFor={`${uid}-on`} className="sm:col-span-2">
                 <input id={`${uid}-on`} value={form.openingNotes} onChange={(e) => set({ openingNotes: e.target.value })} className={controlClass} disabled={!canOpening} />
