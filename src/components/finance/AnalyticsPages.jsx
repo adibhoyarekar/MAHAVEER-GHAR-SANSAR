@@ -488,7 +488,7 @@ function GroupResult({ sel, onParty }) {
       )}
       <Panel>
         <PanelHeader title="Individual members" description="Each party separately. Click a party to open its own diagrams." actions={<ExportMenu title={`Group visualization — ${title}`} getTables={() => [memberTable, flowTable(data.flow, fmt, 'Group money flow')]} filterLine={fl} />} />
-        <Table head={<><Th mobile="wide">Party</Th>{sel.contribution && <><Th align="right">To collect</Th><Th align="right">Paid</Th><Th align="right">Balance left</Th></>}{sel.credit && <Th align="right">To return</Th>}{sel.settlement && <><Th align="right">To collect</Th><Th align="right">To pay back</Th></>}</>}>
+        <Table head={<><Th mobile="wide">Party</Th>{sel.contribution && <><Th align="right">To collect</Th><Th align="right">Paid</Th><Th align="right">Balance left</Th></>}{sel.credit && <Th align="right">To return</Th>}{sel.settlement && <><Th align="right">To collect</Th><Th align="right">To return</Th></>}</>}>
           {data.members.map((m) => (
             <tr key={m.partyId} className="cursor-pointer hover:bg-[#F9FAFB]" onClick={() => onParty(m.partyId)}>
               <Td className="font-medium">{m.name}</Td>
@@ -543,7 +543,7 @@ function GroupResult({ sel, onParty }) {
             <Panel>
               <PanelHeader title="Settle-up comparison by party" />
               <PanelBody>
-                <HBarChart rows={data.members.map((m) => ({ key: m.partyId, label: m.name, collect: m.settlement.amountToCollect, pay: m.settlement.amountToPay }))} parts={[{ key: 'collect', label: 'To collect', color: SERIES.out }, { key: 'pay', label: 'To pay back', color: SERIES.credit }]} onSelect={(r) => onParty(r.key)} />
+                <HBarChart rows={data.members.map((m) => ({ key: m.partyId, label: m.name, collect: m.settlement.amountToCollect, pay: m.settlement.amountToPay }))} parts={[{ key: 'collect', label: 'To collect', color: SERIES.out }, { key: 'pay', label: 'To return', color: SERIES.credit }]} onSelect={(r) => onParty(r.key)} />
               </PanelBody>
             </Panel>
           )}
@@ -686,9 +686,9 @@ export function SettlementVisualPage() {
           caption={`Collect ${fmt.money(collect)} and refund ${fmt.money(pay)} are shown separately and never offset automatically.`}
         />
       }
-      chart={<HBarChart rows={list.map((x) => ({ key: x.s.party.id, label: x.s.party.name, collect: x.pos.amountToCollect, pay: x.pos.amountToPay }))} parts={[{ key: 'collect', label: 'To collect', color: SERIES.out }, { key: 'pay', label: 'To pay back', color: SERIES.credit }]} onSelect={(r) => navigate('settlement/party', { id: r.key })} />}
+      chart={<HBarChart rows={list.map((x) => ({ key: x.s.party.id, label: x.s.party.name, collect: x.pos.amountToCollect, pay: x.pos.amountToPay }))} parts={[{ key: 'collect', label: 'To collect', color: SERIES.out }, { key: 'pay', label: 'To return', color: SERIES.credit }]} onSelect={(r) => navigate('settlement/party', { id: r.key })} />}
       table={
-        <Table head={<><Th mobile="wide">Party</Th><Th align="right">To collect</Th><Th align="right">To pay back</Th></>}>
+        <Table head={<><Th mobile="wide">Party</Th><Th align="right">To collect</Th><Th align="right">To return</Th></>}>
           {list.map((x) => (
             <tr key={x.s.party.id} className="cursor-pointer hover:bg-[#F9FAFB]" onClick={() => navigate('settlement/party', { id: x.s.party.id })}>
               <Td>{x.s.party.name}</Td>

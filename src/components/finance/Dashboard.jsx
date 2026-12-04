@@ -12,7 +12,7 @@ import { monthLabel, monthStart, todayIso } from '../../finance/format.js';
 import { SETTLEMENT_STATUSES } from '../../finance/constants.js';
 import { buildDemoState } from '../../finance/sample.js';
 import { add, maxMoney, sum } from '../../finance/money.js';
-import { FigureCard, FormField, Notice, PageStack, Panel, PanelBody, PanelHeader, buttonPrimary, buttonSecondary, controlClass } from './kit.jsx';
+import { FigureCard, FormField, Notice, PageStack, Panel, PanelBody, PanelHeader, TermsHelp, buttonPrimary, buttonSecondary, controlClass } from './kit.jsx';
 import { BarChart, DonutChart, HBarChart, LineChart, SERIES, paletteColor } from './charts.jsx';
 
 const chip = (on) =>
@@ -85,6 +85,7 @@ export function Dashboard({ view = 'overview' }) {
 
   return (
     <PageStack>
+      <TermsHelp />
       {booksEmpty && isAdmin && (
         <Notice title="The books are empty">
           <p>Add your first party, or load dummy data with two parties to see every screen working. You can delete it later from Administration → Data Management.</p>

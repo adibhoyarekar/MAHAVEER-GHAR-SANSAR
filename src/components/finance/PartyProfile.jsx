@@ -32,6 +32,7 @@ import {
   Table,
   Tabs,
   Td,
+  TermsHelp,
   Th,
   buttonPrimary,
   buttonSecondary,
@@ -53,6 +54,7 @@ export function PartyProfile({ partyId, initialTab = 'statement' }) {
 
   return (
     <PageStack>
+      <TermsHelp />
       <Panel>
         <PanelBody>
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -83,7 +85,7 @@ export function PartyProfile({ partyId, initialTab = 'statement' }) {
         <FigureCard label="Contribution paid" value={fmt.money(sum1.contributionPaid)} tone="in" />
         <FigureCard label="Contribution still unpaid" value={fmt.money(sum1.contributionOutstanding)} tone="out" onClick={() => setTab('contribution')} />
         <FigureCard label="Extra contribution paid" value={fmt.money(sum1.contributionCredit)} tone="credit" onClick={() => setTab('credit')} />
-        <FigureCard label="Total money to pay back" value={fmt.money(sum1.totalCredit)} tone="credit" hint={sum1.otherCredit ? `incl. ${fmt.money(sum1.otherCredit)} other approved` : undefined} onClick={() => setTab('credit')} />
+        <FigureCard label="Total to return" value={fmt.money(sum1.totalCredit)} tone="credit" hint={sum1.otherCredit ? `incl. ${fmt.money(sum1.otherCredit)} other approved` : undefined} onClick={() => setTab('credit')} />
       </FigureGrid>
       <Tabs
         value={tab}
@@ -643,9 +645,9 @@ export function SettlementBreakdown({ partyId, onOpen }) {
           branch={[
             { label: 'Extra contribution paid', amount: pos.contributionCredit, tone: 'credit', from: 0 },
             { label: 'Other amount', amount: pos.otherCredit, tone: 'credit', from: 0 },
-            { label: 'Amount to pay back', amount: pos.pay, tone: 'credit', from: 0 },
+            { label: 'Amount to return', amount: pos.pay, tone: 'credit', from: 0 },
           ]}
-          caption={`To collect ${fmt.money(pos.collect)} and to pay back ${fmt.money(pos.pay)} are shown separately. Informational net, only if both sides agree to offset: ${fmt.money(pos.collect)} − ${fmt.money(pos.pay)} = ${fmt.money(pos.collect - pos.pay)}.`}
+          caption={`To collect ${fmt.money(pos.collect)} and to return ${fmt.money(pos.pay)} are shown separately. Informational net, only if both sides agree to offset: ${fmt.money(pos.collect)} − ${fmt.money(pos.pay)} = ${fmt.money(pos.collect - pos.pay)}.`}
         />
       </PanelBody>
     </Panel>
