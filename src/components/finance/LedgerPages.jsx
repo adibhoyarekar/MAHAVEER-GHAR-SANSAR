@@ -23,7 +23,6 @@ import {
   Table,
   Tabs,
   Td,
-  TermsHelp,
   Th,
   buttonSecondary,
   controlClass,
@@ -67,7 +66,6 @@ export function AllLedgers() {
   ];
   return (
     <PageStack>
-      <TermsHelp />
       <FigureGrid>
         <FigureCard label="Total contribution to collect" value={fmt.money(t.grossContributionReceivable)} tone="out" onClick={() => setOnly('due')} />
         <FigureCard label="To return" value={fmt.money(t.totalCredits)} tone="credit" onClick={() => setOnly('credit')} />

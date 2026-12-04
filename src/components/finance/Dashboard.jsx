@@ -6,20 +6,24 @@
 import { useMemo, useState } from 'react';
 import { Plus, RefreshCw } from 'lucide-react';
 import { useFinance } from '../../finance/FinanceContext.jsx';
+import * as svc from '../../finance/service.js';
 import { cashForPeriod, dailyCashSummary } from '../../finance/engine.js';
 import { cashBalanceSeries, cashPieces, monthlyCash } from '../../finance/viz.js';
 import { monthLabel, monthStart, todayIso } from '../../finance/format.js';
 import { SETTLEMENT_STATUSES } from '../../finance/constants.js';
 import { buildDemoState } from '../../finance/sample.js';
 import { add, maxMoney, sum } from '../../finance/money.js';
-import { FigureCard, FormField, Notice, PageStack, Panel, PanelBody, PanelHeader, TermsHelp, buttonPrimary, buttonSecondary, controlClass } from './kit.jsx';
+import { ConfirmDialog, FigureCard, FormField, Notice, PageStack, Panel, PanelBody, PanelHeader, buttonDanger, buttonPrimary, buttonSecondary, controlClass } from './kit.jsx';
 import { BarChart, DonutChart, HBarChart, LineChart, SERIES, paletteColor } from './charts.jsx';
 
 const chip = (on) =>
   `shrink-0 rounded-full border px-3.5 py-1.5 text-[12.5px] font-semibold transition ${on ? 'border-[#0F3D2E] bg-[#0F3D2E] text-white' : 'border-[#D1D5DB] bg-white text-[#374151] hover:border-[#9CA3AF]'}`;
 
 export function Dashboard({ period: startPeriod }) {
-  const { state, books, fmt, navigate, reload, isAdmin, actor, replaceState, can } = useFinance();
+  const { state, books, fmt, navigate, reload, isAdmin, actor, replaceState, can, run } = useFinance();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteMsg, setDeleteMsg] = useState('');
+  const canDeleteData = isAdmin && can('resetData');
   const canEnterCash = ['createCashReceipt', 'createCashPayment', 'createCombinedReceipt', 'createCombinedPayment'].some((p) => can(p));
   const booksEmpty = state.parties.length === 0 && state.transactions.length === 0;
   const loadDemo = () => {
@@ -93,7 +97,6 @@ export function Dashboard({ period: startPeriod }) {
           </button>
         </div>
       )}
-      <TermsHelp />
       {booksEmpty && isAdmin && (
         <Notice title="The books are empty">
           <p>Add your first party, or load dummy data with two parties to see every screen working. You can delete it later from Administration → Data Management.</p>
@@ -207,6 +210,33 @@ export function Dashboard({ period: startPeriod }) {
           <DonutChart slices={charts.statusCounts} centerLabel="Settle-ups" onSelect={(s) => navigate('settlement/history', { status: s.label })} count />
         </ChartPanel>
       </div>
+      {canDeleteData && (
+        <Panel>
+          <PanelHeader title="Delete data" description="Removes parties, groups, transactions, settle-ups, verifications and day closings. The audit log is kept and records the deletion. Download a backup first." />
+          <PanelBody className="space-y-3">
+            {deleteMsg && <Notice tone="success">{deleteMsg}</Notice>}
+            <button type="button" className={buttonDanger} onClick={() => setConfirmDelete(true)}>
+              Delete data
+            </button>
+          </PanelBody>
+        </Panel>
+      )}
+      {confirmDelete && (
+        <ConfirmDialog
+          title="Delete all financial data?"
+          message="This cannot be undone from inside the app. Only a backup can bring the records back."
+          needReason
+          danger
+          typeToConfirm="DELETE DATA"
+          confirmLabel="Delete everything"
+          onClose={() => setConfirmDelete(false)}
+          onConfirm={(reason) => {
+            const r = run((s, input, a) => svc.resetFinancialData(s, a, { reason: input.reason }), { reason });
+            setConfirmDelete(false);
+            setDeleteMsg(r.ok ? 'All financial data deleted. The audit log records it.' : r.errors[0].message);
+          }}
+        />
+      )}
     </PageStack>
   );
 }

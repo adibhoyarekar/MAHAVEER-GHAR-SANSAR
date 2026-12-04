@@ -32,7 +32,6 @@ import {
   Table,
   Tabs,
   Td,
-  TermsHelp,
   Th,
   buttonPrimary,
   buttonSecondary,
@@ -54,7 +53,6 @@ export function PartyProfile({ partyId, initialTab = 'statement' }) {
 
   return (
     <PageStack>
-      <TermsHelp />
       <Panel>
         <PanelBody>
           <div className="flex flex-wrap items-start justify-between gap-4">
