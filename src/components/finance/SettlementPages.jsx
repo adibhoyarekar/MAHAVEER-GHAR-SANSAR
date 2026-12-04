@@ -32,7 +32,6 @@ import {
   Table,
   Tabs,
   Td,
-  TermsHelp,
   Th,
   buttonPrimary,
   buttonSecondary,
@@ -58,7 +57,6 @@ export function SettlementDashboard() {
   const pending = (state.settlements || []).filter((s) => OPEN_SETTLEMENT_STATUSES.includes(s.status));
   return (
     <PageStack>
-      <TermsHelp />
       <FigureGrid>
         <FigureCard label="Total contribution to collect" value={fmt.money(t.grossContributionReceivable)} tone="out" onClick={() => navigate('settlement/collections')} />
         <FigureCard label="Total to return" value={fmt.money(t.totalCredits)} tone="credit" onClick={() => navigate('settlement/credits')} />

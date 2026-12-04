@@ -110,19 +110,6 @@ export function Notice({ tone = 'info', title, children, onClose }) {
   );
 }
 
-export function TermsHelp() {
-  return (
-    <details open className="rounded-2xl border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3 text-[13px] leading-relaxed text-[#1E3A8A]">
-      <summary className="cursor-pointer font-semibold">What these words mean</summary>
-      <dl className="mt-2 space-y-1.5">
-        <div><dt className="inline font-semibold">To collect: </dt><dd className="inline">money a party still has to give us. We raise a charge for the party, and every payment they make reduces it.</dd></div>
-        <div><dt className="inline font-semibold">To return: </dt><dd className="inline">money we owe back to a party, for example when they paid more than was due. We pay it back when the account is settled.</dd></div>
-        <div><dt className="inline font-semibold">Paid / Balance left: </dt><dd className="inline">what the party has already paid against the charge, and what is still left to collect.</dd></div>
-      </dl>
-    </details>
-  );
-}
-
 export function FormErrors({ errors }) {
   if (!errors || !errors.length) return null;
   return (
@@ -485,8 +472,10 @@ export function Dialog({ title, children, onClose, footer, wide = false }) {
 }
 
 /** Ask for confirmation (and optionally a reason) before an action. */
-export function ConfirmDialog({ title, message, confirmLabel = 'Confirm', danger = false, needReason = false, reasonLabel = 'Reason', onConfirm, onClose, busy }) {
+export function ConfirmDialog({ title, message, confirmLabel = 'Confirm', danger = false, needReason = false, reasonLabel = 'Reason', typeToConfirm = '', onConfirm, onClose, busy }) {
   const [reason, setReason] = useState('');
+  const [typed, setTyped] = useState('');
+  const typedOk = !typeToConfirm || typed.trim() === typeToConfirm;
   const id = useId();
   return (
     <Dialog
@@ -499,7 +488,7 @@ export function ConfirmDialog({ title, message, confirmLabel = 'Confirm', danger
           </button>
           <button
             type="button"
-            disabled={busy || (needReason && !reason.trim())}
+            disabled={busy || !typedOk || (needReason && !reason.trim())}
             className={danger ? 'inline-flex items-center justify-center gap-2 rounded-xl bg-[#BE123C] px-4 py-2.5 text-[13px] font-semibold text-white disabled:bg-[#FDA4AF]' : buttonPrimary}
             onClick={() => onConfirm(reason.trim())}
           >
@@ -510,6 +499,11 @@ export function ConfirmDialog({ title, message, confirmLabel = 'Confirm', danger
     >
       <div className="space-y-4 text-[14px] leading-relaxed text-[#374151]">
         {typeof message === 'string' ? <p>{message}</p> : message}
+        {typeToConfirm && (
+          <FormField label={`Type ${typeToConfirm} to confirm`} htmlFor={`${id}-t`} required>
+            <input id={`${id}-t`} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" placeholder={typeToConfirm} className={controlClass} />
+          </FormField>
+        )}
         {needReason && (
           <FormField label={reasonLabel} htmlFor={id} required>
             <textarea id={id} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} className={controlClass} />

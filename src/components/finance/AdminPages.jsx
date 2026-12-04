@@ -998,6 +998,7 @@ export function DataManagementPage() {
           message="This cannot be undone from inside the app. Only a backup can bring the records back."
           needReason
           danger
+          typeToConfirm="DELETE DATA"
           confirmLabel="Delete everything"
           onClose={() => setConfirm(false)}
           onConfirm={(reason) => {

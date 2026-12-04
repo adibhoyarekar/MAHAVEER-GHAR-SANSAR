@@ -24,7 +24,6 @@ import {
   StatusPill,
   Table,
   Td,
-  TermsHelp,
   Th,
   buttonPrimary,
   buttonSecondary,
@@ -66,7 +65,6 @@ export function PartiesList() {
   ];
   return (
     <PageStack>
-      <TermsHelp />
       <FilterPanel>
         <FormField label="Search" htmlFor="pl-q">
           <input id="pl-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, code, mobile, city" className={controlClass} />
