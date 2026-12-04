@@ -44,11 +44,7 @@ export const NAV_SECTIONS = [
     icon: ArrowLeftRight,
     pages: [
       { id: 'all', label: 'All Transactions', perm: 'viewTransactions' },
-      { id: 'quick', label: 'Quick Cash Entry', perm: ['createCashReceipt', 'createCashPayment'] },
-      { id: 'received', label: 'Cash Received', perm: 'createCashReceipt' },
-      { id: 'paid', label: 'Cash Paid', perm: 'createCashPayment' },
-      { id: 'combined-receipt', label: 'Combined Receipt', perm: 'createCombinedReceipt' },
-      { id: 'combined-payment', label: 'Combined Payment', perm: 'createCombinedPayment' },
+      { id: 'new', label: 'New Cash Entry', perm: ['createCashReceipt', 'createCashPayment', 'createCombinedReceipt', 'createCombinedPayment'] },
       { id: 'due', label: 'Add Contribution Charge', perm: 'createContributionDue' },
     ],
   },
@@ -57,23 +53,19 @@ export const NAV_SECTIONS = [
     label: 'Party Accounts',
     icon: BookOpen,
     pages: [
-      { id: 'all', label: 'All Party Accounts', perm: 'viewPartyLedger' },
-      { id: 'contribution', label: 'Contribution Account', perm: 'viewPartyLedger' },
-      { id: 'advance', label: 'Advance Account', perm: 'viewPartyLedger' },
-      { id: 'credit', label: 'Money Owed to Party Account', perm: 'viewPartyLedger' },
-      { id: 'statement', label: 'Full Party Statement', perm: 'viewPartyLedger' },
+      { id: 'all', label: 'All Balances', perm: 'viewPartyLedger' },
+      { id: 'book', label: 'Account Book', perm: 'viewPartyLedger' },
+      { id: 'statement', label: 'Party Statement', perm: 'viewPartyLedger' },
     ],
   },
   {
     id: 'advances',
-    label: 'Advance Management',
+    label: 'Advances',
     icon: HandCoins,
     pages: [
       { id: 'all', label: 'All Advances', perm: 'viewTransactions' },
       { id: 'give', label: 'Give Advance', perm: 'giveAdvance' },
       { id: 'return', label: 'Take Advance Back', perm: 'recordAdvanceReturn' },
-      { id: 'pending', label: 'Advances To Get Back', perm: 'viewTransactions' },
-      { id: 'history', label: 'Advance History', perm: 'viewTransactions' },
     ],
   },
   {
@@ -83,10 +75,7 @@ export const NAV_SECTIONS = [
     pages: [
       { id: 'dashboard', label: 'Settle-up Overview', perm: 'viewSettlement' },
       { id: 'party', label: 'Settle-up by Party', perm: 'viewSettlement' },
-      { id: 'collections', label: 'Pending Collections', perm: 'viewSettlement' },
-      { id: 'recoveries', label: 'Advances To Get Back', perm: 'viewSettlement' },
-      { id: 'credits', label: 'Money Owed to Parties', perm: 'viewSettlement' },
-      { id: 'unallocated', label: 'Money Not Yet Split', perm: 'viewSettlement' },
+      { id: 'open', label: 'Pending Money', perm: 'viewSettlement' },
       { id: 'history', label: 'Settle-up History', perm: 'viewSettlement' },
     ],
   },
@@ -95,27 +84,27 @@ export const NAV_SECTIONS = [
     label: 'Cash Management',
     icon: Wallet,
     pages: [
-      { id: 'company', label: 'Company Cash', perm: 'viewCashBook' },
+      { id: 'company', label: 'Cash Balance', perm: 'viewCashBook' },
       { id: 'book', label: 'Cash Book', perm: 'viewCashBook' },
-      { id: 'verify', label: 'Cash Count Check', perm: 'cashVerification' },
+      { id: 'verify', label: 'Count the Cash', perm: 'cashVerification' },
       { id: 'counter', label: 'Note & Coin Counter', perm: 'viewCashBook' },
-      { id: 'closing', label: 'End-of-Day Closing', perm: 'cashVerification' },
-      { id: 'adjustments', label: 'Cash Correction History', perm: 'viewCashBook' },
+      { id: 'closing', label: 'Close the Day', perm: 'cashVerification' },
+      { id: 'adjustments', label: 'Cash Corrections', perm: 'viewCashBook' },
     ],
   },
   {
     id: 'visual',
-    label: 'Visual Analytics',
+    label: 'Charts & Flow',
     icon: Network,
     pages: [
-      { id: 'overview', label: 'Financial Overview', perm: 'viewReports' },
-      { id: 'money-flow', label: 'Money Flow Diagram', perm: 'viewReports' },
-      { id: 'party', label: 'Party-wise Visualization', perm: 'viewReports' },
-      { id: 'custom', label: 'Custom Group Visualization', perm: 'viewReports' },
+      { id: 'overview', label: 'Charts Overview', perm: 'viewReports' },
+      { id: 'money-flow', label: 'Money Flow', perm: 'viewReports' },
+      { id: 'party', label: 'Party Flow', perm: 'viewReports' },
+      { id: 'custom', label: 'Group Flow', perm: 'viewReports' },
       { id: 'contribution', label: 'Contribution Flow', perm: 'viewReports' },
       { id: 'advance', label: 'Advance Flow', perm: 'viewReports' },
-      { id: 'timeline', label: 'Cash Movement Timeline', perm: 'viewReports' },
-      { id: 'settlement', label: 'Settle-up Diagram', perm: 'viewReports' },
+      { id: 'timeline', label: 'Cash Timeline', perm: 'viewReports' },
+      { id: 'settlement', label: 'Settle-up Flow', perm: 'viewReports' },
     ],
   },
   {
@@ -129,12 +118,12 @@ export const NAV_SECTIONS = [
       { id: 'group', label: 'Group Report', perm: 'viewReports' },
       { id: 'contribution', label: 'Contribution Report', perm: 'viewReports' },
       { id: 'advance', label: 'Advance Report', perm: 'viewReports' },
-      { id: 'receipts', label: 'Cash Receipt Report', perm: 'viewReports' },
-      { id: 'payments', label: 'Cash Payment Report', perm: 'viewReports' },
-      { id: 'outstanding', label: 'Outstanding Report', perm: 'viewReports' },
+      { id: 'receipts', label: 'Cash Received Report', perm: 'viewReports' },
+      { id: 'payments', label: 'Cash Paid Report', perm: 'viewReports' },
+      { id: 'outstanding', label: 'Balance Left Report', perm: 'viewReports' },
       { id: 'credit', label: 'Money Owed Report', perm: 'viewReports' },
       { id: 'settlement', label: 'Settle-up Report', perm: 'viewReports' },
-      { id: 'audit', label: 'Audit Report', perm: 'viewAuditLogs' },
+      { id: 'audit', label: 'Activity Log Report', perm: 'viewAuditLogs' },
     ],
   },
   {
@@ -142,17 +131,45 @@ export const NAV_SECTIONS = [
     label: 'Administration',
     icon: ShieldCheck,
     pages: [
-      { id: 'users', label: 'Users', perm: 'manageUsers' },
+      { id: 'users', label: 'Users & Access', perm: 'manageUsers' },
       { id: 'company', label: 'Company Settings', perm: 'manageSettings' },
-      { id: 'vouchers', label: 'Entry Number Settings', perm: 'manageSettings' },
-      { id: 'categories', label: 'Categories', perm: 'manageSettings' },
-      { id: 'import-export', label: 'Import / Export', perm: ['importRecords', 'exportExcel'] },
-      { id: 'backup', label: 'Backup / Restore', perm: 'manageSettings' },
-      { id: 'audit', label: 'Audit History', perm: 'viewAuditLogs' },
-      { id: 'data', label: 'Data Management', perm: 'resetData' },
+      { id: 'vouchers', label: 'Entry Numbering', perm: 'manageSettings' },
+      { id: 'categories', label: 'Category Lists', perm: 'manageSettings' },
+      { id: 'import-export', label: 'Import & Export', perm: ['importRecords', 'exportExcel'] },
+      { id: 'backup', label: 'Backup & Restore', perm: 'manageSettings' },
+      { id: 'audit', label: 'Activity Log', perm: 'viewAuditLogs' },
+      { id: 'data', label: 'Data Tools', perm: 'resetData' },
     ],
   },
 ];
+
+/**
+ * Pages that were merged into another page. Opening an old link (a bookmark,
+ * a card on the Overview, a search result) lands on the merged page with the
+ * right choice already selected. Extra values in the link (such as a party
+ * id) are kept.
+ */
+export const ROUTE_ALIASES = {
+  'cash/quick': { path: 'cash/new' },
+  'cash/received': { path: 'cash/new', params: { type: 'in', who: 'one' } },
+  'cash/paid': { path: 'cash/new', params: { type: 'out', who: 'one' } },
+  'cash/combined-receipt': { path: 'cash/new', params: { type: 'in', who: 'several' } },
+  'cash/combined-payment': { path: 'cash/new', params: { type: 'out', who: 'several' } },
+  'ledgers/contribution': { path: 'ledgers/book', params: { tab: 'contribution' } },
+  'ledgers/advance': { path: 'ledgers/book', params: { tab: 'advance' } },
+  'ledgers/credit': { path: 'ledgers/book', params: { tab: 'credit' } },
+  'advances/pending': { path: 'advances/all', params: { view: 'pending' } },
+  'advances/history': { path: 'advances/all' },
+  'settlement/collections': { path: 'settlement/open', params: { tab: 'collect' } },
+  'settlement/recoveries': { path: 'settlement/open', params: { tab: 'advances' } },
+  'settlement/credits': { path: 'settlement/open', params: { tab: 'owed' } },
+  'settlement/unallocated': { path: 'settlement/open', params: { tab: 'split' } },
+};
+
+export function resolveRoute(route) {
+  const alias = ROUTE_ALIASES[route.path];
+  return alias ? { path: alias.path, params: { ...route.params, ...alias.params } } : route;
+}
 
 export function findPage(path) {
   const [sectionId, pageId] = (path || '').split('/');

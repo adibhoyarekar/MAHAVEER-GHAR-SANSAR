@@ -282,7 +282,7 @@ export function Table({ head, children }) {
         <thead>
           <tr className="border-b border-[#E5E7EB] bg-[#F9FAFB]">{head}</tr>
         </thead>
-        <tbody className="divide-y divide-[#F3F4F6]">{children}</tbody>
+        <tbody className="divide-y divide-[#E5E7EB] [&>tr:nth-child(even)]:bg-[#FAFBFA] sm:[&>tr:hover]:bg-[#F3F6F4]">{children}</tbody>
       </table>
     </div>
   );
@@ -294,7 +294,7 @@ export function Th({ children, align = 'left', className = '', mobile }) {
     <th
       scope="col"
       data-mobile={mobile}
-      className={`whitespace-nowrap px-5 py-3.5 text-[12px] font-semibold text-[#4B5563] ${
+      className={`whitespace-nowrap px-3 py-3.5 text-[12px] font-semibold text-[#4B5563] 2xl:px-5 ${
         align === 'right' ? 'text-right' : ''
       } ${className}`}
     >
@@ -306,7 +306,7 @@ export function Th({ children, align = 'left', className = '', mobile }) {
 export function Td({ children, align = 'left', className = '' }) {
   return (
     <td
-      className={`px-5 py-4 text-[13px] text-[#374151] ${
+      className={`px-3 py-4 text-[13px] text-[#374151] 2xl:px-5 ${
         align === 'right' ? 'whitespace-nowrap text-right tabular-nums' : ''
       } ${className}`}
     >

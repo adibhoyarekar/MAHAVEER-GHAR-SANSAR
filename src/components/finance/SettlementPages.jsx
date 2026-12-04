@@ -30,6 +30,7 @@ import {
   ReadOnlyField,
   StatusPill,
   Table,
+  Tabs,
   Td,
   Th,
   buttonPrimary,
@@ -156,25 +157,52 @@ function PositionsTable({ title, list, columns = 'all' }) {
   );
 }
 
-export function CollectionsPage() {
+function CollectionsPage() {
   const { books } = useFinance();
   const list = positions(books).filter((x) => x.pos.contributionReceivable > 0);
   return <PositionsTable title="Contribution to collect" list={list} columns={['contribution']} />;
 }
 
-export function RecoveriesPage() {
+function RecoveriesPage() {
   const { books } = useFinance();
   const list = positions(books).filter((x) => x.pos.advanceReceivable > 0);
   return <PositionsTable title="Advances to recover" list={list} columns={['advance']} />;
 }
 
-export function SettlementCreditsPage() {
+function SettlementCreditsPage() {
   return <CreditList />;
 }
 
 /* ------------------------------------------------------------------ */
 /* Party-wise settlement form                                          */
 /* ------------------------------------------------------------------ */
+
+/**
+ * Pending Money: the four lists of money still waiting to be settled, as
+ * tabs on one page. Each tab is the same list as before.
+ */
+export function PendingMoneyPage() {
+  const { navigate, route } = useFinance();
+  const tab = ['collect', 'advances', 'owed', 'split'].includes(route.params.tab) ? route.params.tab : 'collect';
+  return (
+    <PageStack>
+      <Tabs
+        value={tab}
+        onChange={(t) => navigate('settlement/open', { tab: t })}
+        tabs={[
+          { id: 'collect', label: 'To collect' },
+          { id: 'advances', label: 'Advances to get back' },
+          { id: 'owed', label: 'Money owed to parties' },
+          { id: 'split', label: 'Not yet split' },
+        ]}
+      />
+      {tab === 'collect' && <CollectionsPage />}
+      {tab === 'advances' && <RecoveriesPage />}
+      {tab === 'owed' && <SettlementCreditsPage />}
+      {tab === 'split' && <UnallocatedPage />}
+    </PageStack>
+  );
+}
 
 export function PartySettlementPage() {
   const { state, route, navigate } = useFinance();
@@ -514,7 +542,7 @@ export function SettlementHistory() {
 /* Unallocated group receipts                                          */
 /* ------------------------------------------------------------------ */
 
-export function UnallocatedPage() {
+function UnallocatedPage() {
   const { state, books, fmt, route, navigate, can } = useFinance();
   const { groups } = usePartyMaps();
   const pending = svc.pendingGroupReceipts(state);
