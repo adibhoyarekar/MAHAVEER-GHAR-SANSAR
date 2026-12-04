@@ -2,6 +2,7 @@ import {
   LayoutDashboard,
   Users,
   ArrowLeftRight,
+  FileText,
   BookOpen,
   Scale,
   Wallet,
@@ -40,6 +41,14 @@ export const NAV_SECTIONS = [
     pages: [
       { id: 'all', label: 'All Transactions', perm: 'viewTransactions' },
       { id: 'due', label: 'Add Contribution Charge', perm: 'createContributionDue' },
+    ],
+  },
+  {
+    id: 'drafts',
+    label: 'Saved Draft',
+    icon: FileText,
+    pages: [
+      { id: 'list', label: 'Saved Draft', perm: ['createCashReceipt', 'createCashPayment', 'createCombinedReceipt', 'createCombinedPayment'] },
     ],
   },
   {
