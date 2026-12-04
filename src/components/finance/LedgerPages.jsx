@@ -68,7 +68,7 @@ export function AllLedgers() {
     <PageStack>
       <FigureGrid>
         <FigureCard label="Total contribution to collect" value={fmt.money(t.grossContributionReceivable)} tone="out" onClick={() => setOnly('due')} />
-        <FigureCard label="To pay back to parties" value={fmt.money(t.totalCredits)} tone="credit" onClick={() => setOnly('credit')} />
+        <FigureCard label="Due to parties" value={fmt.money(t.totalCredits)} tone="credit" onClick={() => setOnly('credit')} />
         <FigureCard label="Receipts not yet split" value={fmt.money(t.unallocatedReceipts)} hint="Held for groups, not parties" onClick={() => navigate('settlement/unallocated')} />
       </FigureGrid>
       <FilterPanel>
@@ -90,7 +90,7 @@ export function AllLedgers() {
               <Th align="right">Amount due</Th>
               <Th align="right">Paid</Th>
               <Th align="right">Balance left</Th>
-              <Th align="right">To pay back</Th>
+              <Th align="right">Due to party</Th>
             </>
           }
         >
@@ -136,7 +136,7 @@ export function AccountBookPage() {
         onChange={(t) => navigate('ledgers/book', { tab: t })}
         tabs={[
           { id: 'contribution', label: 'Contribution' },
-          { id: 'credit', label: 'To pay back to party' },
+          { id: 'credit', label: 'Due to party' },
         ]}
       />
       <LedgerByType key={`${tab}-${route.params.id || ''}`} ledger={tab} />
@@ -160,7 +160,7 @@ function LedgerByType({ ledger }) {
       filter: (s) => s.contribution.opening || s.contribution.charges || s.contribution.received,
     },
     credit: {
-      title: 'To pay back to party account',
+      title: 'Due to party account',
       cols: ['Extra contribution paid', 'Other amount', 'Refunded', 'Available'],
       row: (s) => [s.creditTotals.excess_contribution, s.creditTotals.other_approved, sum(s.credits, (c) => c.refunded), s.totalCredit],
       filter: (s) => s.credits.length,
@@ -258,8 +258,8 @@ export function CreditList({ onlyAvailable = true }) {
     <Panel>
       <PanelHeader
         title="Money to pay back to parties"
-        description="Refund, retain or adjust a credit from the party’s to pay back account. Amounts to pay back never move between parties."
-        actions={<ExportMenu title="To pay back to parties" getTables={() => [{ title: 'To pay back to parties', columns: [{ label: 'Date' }, { label: 'Party' }, { label: 'Type' }, { label: 'Source' }, { label: 'Original', align: 'right' }, { label: 'Used', align: 'right' }, { label: 'Refunded', align: 'right' }, { label: 'Available', align: 'right' }, { label: 'Status' }], rows: rows.map((c) => [fmt.date(c.date), c.party.name, CREDIT_LABELS[c.type], c.sourceLabel, fmt.money(c.original), fmt.money(c.used), fmt.money(c.refunded), fmt.money(c.available), c.status]) }]} />}
+        description="Refund, retain or adjust a credit from the party’s account of money due to the party. Amounts due to a party never move between parties."
+        actions={<ExportMenu title="Due to parties" getTables={() => [{ title: 'Due to parties', columns: [{ label: 'Date' }, { label: 'Party' }, { label: 'Type' }, { label: 'Source' }, { label: 'Original', align: 'right' }, { label: 'Used', align: 'right' }, { label: 'Refunded', align: 'right' }, { label: 'Available', align: 'right' }, { label: 'Status' }], rows: rows.map((c) => [fmt.date(c.date), c.party.name, CREDIT_LABELS[c.type], c.sourceLabel, fmt.money(c.original), fmt.money(c.used), fmt.money(c.refunded), fmt.money(c.available), c.status]) }]} />}
       />
       <Table
         head={
