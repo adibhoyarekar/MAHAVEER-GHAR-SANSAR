@@ -26,7 +26,7 @@ import {
   Panel,
   PanelBody,
   PanelHeader,
-  PartySelect,
+  PartySearchSelect,
   ReadOnlyField,
   buttonPrimary,
   buttonSecondary,
@@ -43,6 +43,33 @@ import {
 function amountOf(v) {
   const n = parseAmount(v);
   return Number.isNaN(n) ? 0 : n;
+}
+
+function nextIndividualCode(state) {
+  const used = new Set(state.parties.map((p) => p.code.toUpperCase()));
+  let n = state.parties.length + 1;
+  while (used.has(`IND${String(n).padStart(3, '0')}`)) n += 1;
+  return `IND${String(n).padStart(3, '0')}`;
+}
+
+/**
+ * Wraps a save so that, in one step, an edited draft is replaced and a
+ * typed-in new individual is created as a party first. If anything fails,
+ * nothing is saved.
+ */
+function composeOperation(operation, { draftId, newPartyName } = {}) {
+  if (!draftId && !newPartyName) return operation;
+  return (state, input, actor, options) => {
+    let current = state;
+    let nextInput = input;
+    if (draftId) current = svc.discardDraft(current, draftId, actor, options).state;
+    if (newPartyName) {
+      const created = svc.saveParty(current, { name: newPartyName, code: nextIndividualCode(current), type: 'Individual' }, actor, options);
+      current = created.state;
+      nextInput = { ...input, partyId: created.record.id };
+    }
+    return operation(current, nextInput, actor, options);
+  };
 }
 
 function VoucherHeader({ kindKey, form, set, errors, showTime = true, idLabel = 'Entry ID' }) {
@@ -71,7 +98,7 @@ function VoucherHeader({ kindKey, form, set, errors, showTime = true, idLabel = 
   );
 }
 
-function NotesBlock({ form, set, errors, descriptionLabel = 'Description', descriptionRequired = false }) {
+function NotesBlock({ form, set, errors, descriptionLabel = 'Description', descriptionRequired = false, noAttachment = false }) {
   const { user } = useFinance();
   const uid = useId();
   return (
@@ -83,7 +110,7 @@ function NotesBlock({ form, set, errors, descriptionLabel = 'Description', descr
       <FormField label="Remarks" htmlFor={`${uid}-rem`}>
         <input id={`${uid}-rem`} value={form.remarks} onChange={(e) => set({ remarks: e.target.value })} className={controlClass} maxLength={200} />
       </FormField>
-      <AttachmentField value={form.attachment} onChange={(attachment) => set({ attachment })} />
+      {!noAttachment && <AttachmentField value={form.attachment} onChange={(attachment) => set({ attachment })} />}
       <ReadOnlyField label="Entered by" value={user.name} hint="Taken from the signed-in user." />
     </div>
     </FormSection>
@@ -250,7 +277,7 @@ function SavedNotice({ saved, onClose }) {
  * Wraps one operation with the submit guard, success / error state and
  * "add another". `build(status, key)` returns { operation, input } or throws.
  */
-function useFormRunner({ build, describe, onReset }) {
+function useFormRunner({ build, describe, onReset, onDone }) {
   const { run, fmt } = useFinance();
   const { busy, submit, renew } = useSubmit();
   const [errors, setErrors] = useState([]);
@@ -267,6 +294,10 @@ function useFormRunner({ build, describe, onReset }) {
       setErrors([]);
       renew();
       const r = result.record;
+      if (onDone) {
+        onDone(r, status);
+        return;
+      }
       setSaved({
         title: status === 'Draft' ? `Draft ${r.voucherNo} saved` : `${r.voucherNo} saved`,
         body: describe ? describe(r, fmt) : `${fmt.money(r.amount)} recorded.`,
@@ -288,6 +319,7 @@ const blankQuick = (direction, date) => ({
   direction,
   partyType: '',
   partyId: '',
+  newPartyName: '',
   groupId: '',
   allocationMode: 'single',
   receiptCategory: 'contribution',
@@ -306,9 +338,33 @@ const blankQuick = (direction, date) => ({
   purpose: '',
 });
 
-function QuickCashEntry({ fixedDirection, onSeveral }) {
+function quickFromDraft(tx) {
+  return {
+    ...blankQuick(tx.direction, tx.date),
+    voucherNo: tx.voucherNo,
+    time: tx.time || nowTime(),
+    partyId: tx.allocations[0]?.partyId || '',
+    groupId: tx.groupId || '',
+    allocationMode: tx.direction === 'in' && tx.groupId && tx.allocations.length === 0 ? 'group' : 'single',
+    receiptCategory: tx.direction === 'in' ? tx.category : 'contribution',
+    paymentCategory: tx.direction === 'out' ? tx.category : 'expense',
+    amount: String(tx.amount),
+    description: tx.description || '',
+    remarks: tx.remarks || '',
+    attachment: tx.attachment || '',
+    expenseCategory: tx.expenseCategory || '',
+    payeeName: tx.payeeName || '',
+    creditType: tx.creditType || 'excess_contribution',
+    settlementId: tx.settlementId || '',
+    advanceRef: tx.allocations[0]?.advanceRef || '',
+    purpose: tx.purpose || '',
+    expectedReturnDate: tx.expectedReturnDate || '',
+  };
+}
+
+function QuickCashEntry({ fixedDirection, onSeveral, draft, onDone }) {
   const { state, books, settings, can, navigate } = useFinance();
-  const [form, setForm] = useState(() => blankQuick(fixedDirection));
+  const [form, setForm] = useState(() => (draft ? quickFromDraft(draft) : blankQuick(fixedDirection)));
   const [preview, setPreview] = useState(null);
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   const uid = useId();
@@ -321,23 +377,26 @@ function QuickCashEntry({ fixedDirection, onSeveral }) {
   const financialGroups = state.groups.filter((g) => g.type === 'financial');
   const approvedSettlements = (state.settlements || []).filter((s) => ['Approved', 'Partially Settled'].includes(s.status));
 
+  const newParty = !form.partyId && form.newPartyName ? form.newPartyName : '';
   const build = () => {
     const base = { ...form, amount: form.amount, recoverable: form.recoverable === 'yes' };
+    const wrap = (operation) => composeOperation(operation, { draftId: draft?.id, newPartyName: newParty });
     if (direction === 'in') {
       if (form.allocationMode === 'group') {
-        return { operation: svc.createCombinedReceipt, input: { ...base, category: 'contribution', groupId: form.groupId, allocations: [] } };
+        return { operation: wrap(svc.createCombinedReceipt), input: { ...base, category: 'contribution', groupId: form.groupId, allocations: [] } };
       }
-      return { operation: svc.createCashReceipt, input: { ...base, category: form.receiptCategory } };
+      return { operation: wrap(svc.createCashReceipt), input: { ...base, category: form.receiptCategory } };
     }
     if (form.paymentCategory === 'settlement' && form.settlementId) {
-      return { operation: svc.postSettlementPayment, input: { ...base, settlementId: form.settlementId, creditType: form.creditType } };
+      return { operation: wrap(svc.postSettlementPayment), input: { ...base, settlementId: form.settlementId, creditType: form.creditType } };
     }
-    return { operation: svc.createCashPayment, input: { ...base, category: form.paymentCategory } };
+    return { operation: wrap(svc.createCashPayment), input: { ...base, category: form.paymentCategory } };
   };
   const reset = ({ keepDate } = {}) => setForm((f) => blankQuick(fixedDirection, keepDate ? f.date : undefined));
   const { busy, errors, setErrors, saved, setSaved, go } = useFormRunner({
     build,
     onReset: reset,
+    onDone,
     describe: (r, fmt) => `${fmt.money(r.amount)} ${r.direction === 'in' ? 'received' : 'paid'} — ${CATEGORY_LABELS[r.category] || r.category}.`,
   });
 
@@ -353,16 +412,6 @@ function QuickCashEntry({ fixedDirection, onSeveral }) {
     }
   }
   const availableCredit = summary ? summary.creditTotals[form.creditType] || 0 : 0;
-  const ledgerCategory = direction === 'in'
-    ? form.allocationMode === 'group'
-      ? 'Group pool (not yet split)'
-      : form.receiptCategory === 'contribution'
-        ? 'Contribution account'
-        : 'Company cash only'
-    : form.paymentCategory === 'refund' || form.paymentCategory === 'settlement'
-      ? 'To return'
-      : 'Company cash only (expense)';
-
   if (!permitted) {
     return <Notice tone="warning" title="You cannot record this">Ask the Admin for the “{direction === 'in' ? 'Create cash receipt' : 'Create cash payment'}” permission.</Notice>;
   }
@@ -381,31 +430,9 @@ function QuickCashEntry({ fixedDirection, onSeveral }) {
         <PanelBody className="space-y-4">
           <VoucherHeader kindKey={direction === 'in' ? 'cashReceived' : 'cashPaid'} form={form} set={set} errors={errors} />
 
-          <FormSection title="What is it for?">
+          <FormSection title="Entry type">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <ReadOnlyField label="Type" value={direction === 'in' ? 'Money came in (cash in)' : 'Money went out (cash out)'} />
-              {direction === 'in' ? (
-                <FormField label="What is it for?" htmlFor={`${uid}-rc`} required error={fieldError(errors, 'category')}>
-                  <select id={`${uid}-rc`} value={form.receiptCategory} onChange={(e) => set({ receiptCategory: e.target.value, allocationMode: e.target.value === 'contribution' ? form.allocationMode : 'single' })} className={controlClass}>
-                    {FORM_RECEIPT_CATEGORIES.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </select>
-                </FormField>
-              ) : (
-                <FormField label="What is it for?" htmlFor={`${uid}-pc`} required error={fieldError(errors, 'category')}>
-                  <select id={`${uid}-pc`} value={form.paymentCategory} onChange={(e) => set({ paymentCategory: e.target.value })} className={controlClass}>
-                    {FORM_PAYMENT_CATEGORIES.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </select>
-                </FormField>
-              )}
-              <ReadOnlyField label="Goes to" value={ledgerCategory} />
               {direction === 'in' && form.receiptCategory === 'contribution' && (
                 <FormField label="Who paid?" htmlFor={`${uid}-am`}>
                   <select id={`${uid}-am`} value={form.allocationMode} onChange={(e) => (e.target.value === 'split' ? onSeveral() : set({ allocationMode: e.target.value }))} className={controlClass}>
@@ -435,7 +462,7 @@ function QuickCashEntry({ fixedDirection, onSeveral }) {
                 showParty && (
                   <>
                     <FormField label="Party type" htmlFor={`${uid}-pt`}>
-                      <select id={`${uid}-pt`} value={form.partyType} onChange={(e) => set({ partyType: e.target.value, partyId: '' })} className={controlClass}>
+                      <select id={`${uid}-pt`} value={form.partyType} onChange={(e) => set({ partyType: e.target.value, partyId: '', newPartyName: '' })} className={controlClass}>
                         <option value="">All types</option>
                         {PARTY_TYPES.map((t) => (
                           <option key={t}>{t}</option>
@@ -447,9 +474,17 @@ function QuickCashEntry({ fixedDirection, onSeveral }) {
                       htmlFor={`${uid}-p`}
                       required={!(direction === 'in' ? form.receiptCategory === 'other' : ['expense', 'other'].includes(form.paymentCategory))}
                       error={fieldError(errors, 'partyId')}
-                      hint={direction === 'out' && ['expense', 'other'].includes(form.paymentCategory) ? 'Optional for expenses.' : party?.groupId ? `Group: ${state.groups.find((g) => g.id === party.groupId)?.name}` : undefined}
+                      hint={form.newPartyName && !form.partyId ? `“${form.newPartyName}” will be saved as a new individual and shown in Party Management.` : direction === 'out' && ['expense', 'other'].includes(form.paymentCategory) ? 'Optional for expenses.' : party?.groupId ? `Group: ${state.groups.find((g) => g.id === party.groupId)?.name}` : form.partyType === 'Individual' ? 'Type a name to search. A new name can be added as an individual.' : 'Type a name or code to search.'}
                     >
-                      <PartySelect id={`${uid}-p`} value={form.partyId} onChange={(partyId) => set({ partyId })} parties={parties} error={fieldError(errors, 'partyId')} />
+                      <PartySearchSelect
+                        id={`${uid}-p`}
+                        value={form.partyId}
+                        newName={form.newPartyName}
+                        onChange={(partyId) => set({ partyId, newPartyName: '' })}
+                        onCreateNew={form.partyType === 'Individual' && can('addParty') ? (name) => set({ partyId: '', newPartyName: name }) : undefined}
+                        parties={parties}
+                        error={fieldError(errors, 'partyId')}
+                      />
                     </FormField>
                   </>
                 )
@@ -467,7 +502,7 @@ function QuickCashEntry({ fixedDirection, onSeveral }) {
                       ))}
                     </select>
                   </FormField>
-                  {!form.partyId && (
+                  {!form.partyId && !form.newPartyName && (
                     <FormField label="Paid to" htmlFor={`${uid}-payee`} required error={fieldError(errors, 'payeeName')}>
                       <input id={`${uid}-payee`} value={form.payeeName} onChange={(e) => set({ payeeName: e.target.value })} className={controlClass + errorRing(fieldError(errors, 'payeeName'))} />
                     </FormField>
@@ -513,19 +548,19 @@ function QuickCashEntry({ fixedDirection, onSeveral }) {
             )}
           </FormSection>
 
-          <NotesBlock form={form} set={set} errors={errors} />
+          <NotesBlock form={form} set={set} errors={errors} noAttachment />
 
           <FormButtons
             busy={busy}
             onPost={() => go('Posted')}
-            onPostAnother={() => go('Posted', true)}
+            onPostAnother={draft ? undefined : () => go('Posted', true)}
             onDraft={() => go('Draft')}
             onPreview={() => setPreview(dryRun(build().operation, build().input))}
             onReset={() => {
               setErrors([]);
               reset();
             }}
-            onCancel={() => navigate('cash/all')}
+            onCancel={() => navigate(draft ? 'drafts/list' : 'cash/all')}
           />
         </PanelBody>
       </Panel>
@@ -548,6 +583,49 @@ function QuickCashEntry({ fixedDirection, onSeveral }) {
  * the same forms as before, so what gets saved does not change.
  */
 export function CashEntryPage() {
+  const { route } = useFinance();
+  return route.params.draft ? <EditDraftEntry draftId={route.params.draft} /> : <NewCashEntry />;
+}
+
+/** Opens one saved draft in the same form it was started in. */
+function EditDraftEntry({ draftId }) {
+  const { state, can, navigate } = useFinance();
+  const draft = state.transactions.find((t) => t.id === draftId && t.status === 'Draft' && (t.direction === 'in' || t.direction === 'out'));
+  const back = () => navigate('drafts/list');
+  if (!draft) {
+    return (
+      <PageStack>
+        <Notice tone="warning" title="That draft is not there any more">
+          It was already saved or discarded.{' '}
+          <button type="button" className="font-semibold underline underline-offset-2" onClick={back}>
+            Back to saved drafts
+          </button>
+        </Notice>
+      </PageStack>
+    );
+  }
+  const several = draft.allocations.length > 1 || (draft.direction === 'in' && Boolean(draft.groupId) && draft.allocations.length >= 1);
+  const perm = { in: { one: 'createCashReceipt', several: 'createCombinedReceipt' }, out: { one: 'createCashPayment', several: 'createCombinedPayment' } }[draft.direction][several ? 'several' : 'one'];
+  if (!can(perm)) {
+    return <Notice tone="warning" title="You cannot edit this draft">Ask the Admin for the “{perm === 'createCashReceipt' ? 'Create cash receipt' : perm === 'createCashPayment' ? 'Create cash payment' : perm === 'createCombinedReceipt' ? 'Create combined receipt' : 'Create combined payment'}” permission.</Notice>;
+  }
+  const onDone = (r, status) => navigate('drafts/list', { saved: r.voucherNo, as: status });
+  return (
+    <PageStack>
+      <Notice title={`Editing saved draft ${draft.voucherNo}`}>
+        Change what you need, then save the entry, save it as a draft again, or preview it. Saving replaces this draft.{' '}
+        <button type="button" className="font-semibold underline underline-offset-2" onClick={back}>
+          Back to saved drafts
+        </button>
+      </Notice>
+      {!several && <QuickCashEntry key={draft.id} fixedDirection={draft.direction} draft={draft} onDone={onDone} />}
+      {several && draft.direction === 'in' && <CombinedReceiptForm key={draft.id} draft={draft} onDone={onDone} />}
+      {several && draft.direction === 'out' && <CombinedPaymentForm key={draft.id} draft={draft} onDone={onDone} />}
+    </PageStack>
+  );
+}
+
+function NewCashEntry() {
   const { can, route } = useFinance();
   const allowedNow = {
     in: { one: can('createCashReceipt'), several: can('createCombinedReceipt') },
@@ -615,11 +693,29 @@ function Figure({ label, value, hint }) {
 
 const blankRow = () => ({ key: Math.random().toString(36).slice(2), partyId: '', amount: '', purpose: '', recoverable: 'yes', expectedReturnDate: '' });
 
-function CombinedReceiptForm() {
+function CombinedReceiptForm({ draft, onDone }) {
   const { state, books, navigate } = useFinance();
   const uid = useId();
   const blank = (date) => ({ voucherNo: '', date: date || todayIso(), time: nowTime(), groupId: '', amount: '', payerDescription: '', category: 'contribution', allocationMode: 'manual', rows: [blankRow()], allocationNotes: '', description: '', remarks: '', attachment: '' });
-  const [form, setForm] = useState(() => blank());
+  const [form, setForm] = useState(() =>
+    draft
+      ? {
+          ...blank(draft.date),
+          voucherNo: draft.voucherNo,
+          time: draft.time || nowTime(),
+          groupId: draft.groupId || '',
+          amount: String(draft.amount),
+          payerDescription: draft.payerDescription || '',
+          category: draft.category,
+          allocationMode: draft.allocations.length ? 'manual' : 'pending',
+          rows: draft.allocations.length ? draft.allocations.map((a) => ({ ...blankRow(), partyId: a.partyId, amount: String(a.amount) })) : [],
+          allocationNotes: draft.allocationNotes || '',
+          description: draft.description || '',
+          remarks: draft.remarks || '',
+          attachment: draft.attachment || '',
+        }
+      : blank()
+  );
   const [preview, setPreview] = useState(null);
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   const dryRun = useDryRun();
@@ -652,7 +748,7 @@ function CombinedReceiptForm() {
   };
 
   const build = () => ({
-    operation: svc.createCombinedReceipt,
+    operation: composeOperation(svc.createCombinedReceipt, { draftId: draft?.id }),
     input: {
       ...form,
       allocations: form.rows.filter((r) => r.partyId || r.amount).map((r) => ({ partyId: r.partyId, amount: r.amount })),
@@ -662,6 +758,7 @@ function CombinedReceiptForm() {
   const { busy, errors, setErrors, saved, setSaved, go } = useFormRunner({
     build,
     onReset: reset,
+    onDone,
     describe: (r, fmt) => `${fmt.money(r.amount)} received in one amount; ${fmt.money(sum(r.allocations, (a) => a.amount))} allocated${r.groupId ? `, ${fmt.money(sub(r.amount, sum(r.allocations, (a) => a.amount)))} held against the group until split` : ''}. Cash was counted once.`,
   });
 
@@ -730,18 +827,18 @@ function CombinedReceiptForm() {
             <input id={`${uid}-an`} value={form.allocationNotes} onChange={(e) => set({ allocationNotes: e.target.value })} className={controlClass} />
           </FormField>
           </FormSection>
-          <NotesBlock form={form} set={set} errors={errors} />
+          <NotesBlock form={form} set={set} errors={errors} noAttachment />
           <FormButtons
             busy={busy}
             onPost={() => go('Posted')}
-            onPostAnother={() => go('Posted', true)}
+            onPostAnother={draft ? undefined : () => go('Posted', true)}
             onDraft={() => go('Draft')}
             onPreview={() => setPreview(dryRun(build().operation, build().input))}
             onReset={() => {
               setErrors([]);
               reset();
             }}
-            onCancel={() => navigate('cash/all')}
+            onCancel={() => navigate(draft ? 'drafts/list' : 'cash/all')}
           />
         </PanelBody>
       </Panel>
@@ -787,7 +884,7 @@ function AllocationTable({ rows, setRows, errors, ledger, parties }) {
               return (
                 <tr key={r.key} className={err ? 'bg-[#FEF2F2]' : ''}>
                   <td className="px-3 py-2">
-                    <PartySelect value={r.partyId} onChange={(partyId) => update(r.key, { partyId })} parties={parties} />
+                    <PartySearchSelect value={r.partyId} onChange={(partyId) => update(r.key, { partyId })} parties={parties} />
                     {err && <div className="mt-1 text-[12px] text-[#B91C1C]">{err}</div>}
                   </td>
                   <td className="px-3 py-2">
@@ -818,11 +915,28 @@ function AllocationTable({ rows, setRows, errors, ledger, parties }) {
 /* Combined payment                                                    */
 /* ------------------------------------------------------------------ */
 
-function CombinedPaymentForm() {
+function CombinedPaymentForm({ draft, onDone }) {
   const { state, settings, navigate } = useFinance();
   const uid = useId();
   const blank = (date) => ({ voucherNo: '', date: date || todayIso(), time: nowTime(), amount: '', category: 'expense', recoverable: 'yes', expectedReturnDate: '', expenseCategory: '', creditType: 'excess_contribution', rows: [blankRow()], description: '', remarks: '', attachment: '' });
-  const [form, setForm] = useState(() => blank());
+  const [form, setForm] = useState(() =>
+    draft
+      ? {
+          ...blank(draft.date),
+          voucherNo: draft.voucherNo,
+          time: draft.time || nowTime(),
+          amount: String(draft.amount),
+          category: draft.category,
+          expectedReturnDate: draft.expectedReturnDate || '',
+          expenseCategory: draft.expenseCategory || '',
+          creditType: draft.creditType || draft.allocations[0]?.creditType || 'excess_contribution',
+          rows: draft.allocations.map((a) => ({ ...blankRow(), partyId: a.partyId, amount: String(a.amount), purpose: a.purpose || '', expectedReturnDate: a.expectedReturnDate || '' })),
+          description: draft.description || '',
+          remarks: draft.remarks || '',
+          attachment: draft.attachment || '',
+        }
+      : blank()
+  );
   const [preview, setPreview] = useState(null);
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   const dryRun = useDryRun();
@@ -831,7 +945,7 @@ function CombinedPaymentForm() {
   const unallocated = sub(total, allocated);
   const build = () => {
     return {
-      operation: svc.createCombinedPayment,
+      operation: composeOperation(svc.createCombinedPayment, { draftId: draft?.id }),
       input: {
         ...form,
         category: form.category,
@@ -843,7 +957,7 @@ function CombinedPaymentForm() {
     };
   };
   const reset = ({ keepDate } = {}) => setForm((f) => blank(keepDate ? f.date : undefined));
-  const { busy, errors, setErrors, saved, setSaved, go } = useFormRunner({ build, onReset: reset, describe: (r, fmt) => `${fmt.money(r.amount)} paid to ${r.allocations.length} parties. Each has its own ${CATEGORY_LABELS[r.category] || r.category} record.` });
+  const { busy, errors, setErrors, saved, setSaved, go } = useFormRunner({ build, onReset: reset, onDone, describe: (r, fmt) => `${fmt.money(r.amount)} paid to ${r.allocations.length} parties. Each has its own ${CATEGORY_LABELS[r.category] || r.category} record.` });
   return (
     <PageStack>
       <SavedNotice saved={saved} onClose={() => setSaved(null)} />
@@ -895,8 +1009,8 @@ function CombinedPaymentForm() {
             <Figure label="Company cash decreases by" value={<Money value={total} tone="out" />} />
           </div>
           </FormSection>
-          <NotesBlock form={form} set={set} errors={errors} />
-          <FormButtons busy={busy} onPost={() => go('Posted')} onPostAnother={() => go('Posted', true)} onDraft={() => go('Draft')} onPreview={() => setPreview(dryRun(build().operation, build().input))} onReset={() => { setErrors([]); reset(); }} onCancel={() => navigate('cash/all')} />
+          <NotesBlock form={form} set={set} errors={errors} noAttachment />
+          <FormButtons busy={busy} onPost={() => go('Posted')} onPostAnother={draft ? undefined : () => go('Posted', true)} onDraft={() => go('Draft')} onPreview={() => setPreview(dryRun(build().operation, build().input))} onReset={() => { setErrors([]); reset(); }} onCancel={() => navigate(draft ? 'drafts/list' : 'cash/all')} />
         </PanelBody>
       </Panel>
       <PreviewDialog preview={preview} busy={busy} onClose={() => setPreview(null)} onPost={() => { setPreview(null); go('Posted'); }} />

@@ -14,6 +14,7 @@ import { Dashboard } from './Dashboard.jsx';
 import { GroupsPage, PartiesList, PartyDetails, PartyForm } from './PartiesPage.jsx';
 import { TransactionsPage } from './TransactionsPage.jsx';
 import { CashEntryPage, ContributionDueForm } from './TxForms.jsx';
+import { SavedDraftsPage } from './SavedDrafts.jsx';
 import { AccountBookPage, AllLedgers, StatementPage } from './LedgerPages.jsx';
 import { PartySettlementPage, PendingMoneyPage, SettlementDashboard, SettlementHistory } from './SettlementPages.jsx';
 import { CashBookPage, CompanyCashPage, DayClosingPage } from './CashPages.jsx';
@@ -28,6 +29,7 @@ const PAGES = {
   'parties/details': () => <PartyDetails />,
   'cash/all': () => <TransactionsPage key="all" />,
   'cash/due': () => <ContributionDueForm />,
+  'drafts/list': () => <SavedDraftsPage />,
   'ledgers/all': () => <AllLedgers />,
   'ledgers/book': (r) => <AccountBookPage key={`${r.params.tab || 'contribution'}-${r.params.id || ''}`} />,
   'ledgers/statement': () => <StatementPage />,

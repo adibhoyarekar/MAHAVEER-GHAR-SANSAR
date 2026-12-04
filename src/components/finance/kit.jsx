@@ -211,6 +211,118 @@ export function PartySelect({ id, value, onChange, parties, includeInactive = fa
   );
 }
 
+/**
+ * Party picker you can type into. Matches name, code, mobile and contact
+ * person, so a long list stays easy to use. With `onCreateNew`, a name that
+ * is not in the list can be added as a new party by the caller.
+ */
+export function PartySearchSelect({ id, value, onChange, parties, includeInactive = false, placeholder = 'Search by name, code or mobile', error, disabled, newName = '', onCreateNew, createLabel = 'Add as new individual' }) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const [hi, setHi] = useState(0);
+  const boxRef = useRef(null);
+  const listId = useId();
+  const selected = parties.find((p) => p.id === value);
+  const text = q.trim().toLowerCase();
+  const matches = parties
+    .filter((p) => includeInactive || p.status !== 'Inactive' || p.id === value)
+    .filter((p) => !text || `${p.name} ${p.code} ${p.mobile || ''} ${p.contactPerson || ''}`.toLowerCase().includes(text))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const shown = matches.slice(0, 50);
+  const canCreate = Boolean(onCreateNew) && q.trim().length >= 2 && !parties.some((p) => p.name.trim().toLowerCase() === text);
+  const options = [...shown.map((p) => ({ kind: 'party', p })), ...(canCreate ? [{ kind: 'new' }] : [])];
+  const label = selected ? `${selected.name} (${selected.code})` : newName ? `${newName} (new)` : '';
+  const close = () => {
+    setOpen(false);
+    setQ('');
+    setHi(0);
+  };
+  const choose = (o) => {
+    if (!o) return;
+    if (o.kind === 'party') onChange(o.p.id);
+    else onCreateNew(q.trim());
+    close();
+  };
+  const onKey = (e) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setOpen(true);
+      setHi((h) => Math.min(h + 1, options.length - 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setHi((h) => Math.max(h - 1, 0));
+    } else if (e.key === 'Enter' && open) {
+      e.preventDefault();
+      choose(options[hi]);
+    } else if (e.key === 'Escape') {
+      close();
+    }
+  };
+  return (
+    <div
+      ref={boxRef}
+      className="relative"
+      onBlur={(e) => {
+        if (!boxRef.current?.contains(e.relatedTarget)) close();
+      }}
+    >
+      <div className="relative">
+        <input
+          id={id}
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          autoComplete="off"
+          disabled={disabled}
+          value={open ? q : label}
+          placeholder={placeholder}
+          onFocus={() => setOpen(true)}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setOpen(true);
+            setHi(0);
+          }}
+          onKeyDown={onKey}
+          className={controlClass + errorRing(error) + (label ? ' pr-9' : '')}
+        />
+        {label && !disabled && (
+          <button type="button" aria-label="Clear party" onMouseDown={(e) => e.preventDefault()} onClick={() => { onChange(''); close(); }} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#6B7280] hover:bg-[#F3F4F6]">
+            <X className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+      {open && (
+        <ul id={listId} role="listbox" className="mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-[#D1D5DB] bg-white p-1 shadow-lg">
+          {options.length === 0 && <li className="px-3 py-2.5 text-[13px] text-[#6B7280]">No party matches “{q.trim()}”.</li>}
+          {options.map((o, i) => (
+            <li
+              key={o.kind === 'party' ? o.p.id : 'new'}
+              role="option"
+              aria-selected={i === hi}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => choose(o)}
+              onMouseEnter={() => setHi(i)}
+              className={`flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-[13px] ${i === hi ? 'bg-[#F0FDF4]' : ''} ${o.kind === 'new' ? 'font-semibold text-[#0F3D2E]' : ''}`}
+            >
+              {o.kind === 'party' ? (
+                <>
+                  <span className="min-w-0 flex-1 truncate">{o.p.name}</span>
+                  <span className="font-mono text-[11px] text-[#6B7280]">{o.p.code}</span>
+                  {o.p.status === 'Inactive' && <span className="text-[11px] text-[#9A3412]">inactive</span>}
+                </>
+              ) : (
+                <span>{createLabel}: “{q.trim()}”</span>
+              )}
+            </li>
+          ))}
+          {matches.length > 50 && <li className="px-3 py-2 text-[12px] text-[#6B7280]">Showing the first 50 of {matches.length}. Keep typing to narrow the list.</li>}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 /** Checkbox list for choosing several parties, with search. */
 export function MultiPartyPicker({ parties, value, onChange, max = 400 }) {
   const [q, setQ] = useState('');
