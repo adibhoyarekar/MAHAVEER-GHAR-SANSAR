@@ -172,7 +172,7 @@ function PreviewDialog({ preview, onClose, onPost, busy }) {
               <thead className="bg-[#F9FAFB] text-[12px] text-[#4B5563]">
                 <tr>
                   <th className="px-4 py-2 text-left font-semibold">Party</th>
-                  <th className="px-4 py-2 text-right font-semibold">Contribution charged</th>
+                  <th className="px-4 py-2 text-right font-semibold">Amount due</th>
                   <th className="px-4 py-2 text-right font-semibold">Money owed</th>
                 </tr>
               </thead>

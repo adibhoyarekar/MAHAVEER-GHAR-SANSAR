@@ -247,7 +247,7 @@ export function PartyStatement({ partyId }) {
               <Th mobile="wide">Description</Th>
               <Th align="right">Cash in</Th>
               <Th align="right">Cash out</Th>
-              <Th align="right">Contribution charged</Th>
+              <Th align="right">Amount due</Th>
               <Th>Money owed</Th>
             </>
           }
@@ -535,7 +535,7 @@ function CreditActionDialog({ partyId, action, onClose, onDone, run }) {
           {action.type === 'adjust' && (
             <FormField label="Against" htmlFor="ca-led">
               <select id="ca-led" value={form.toLedger} onChange={(e) => setForm({ ...form, toLedger: e.target.value })} className={controlClass}>
-                <option value="contribution">Contribution charged</option>
+                <option value="contribution">Amount due</option>
               </select>
             </FormField>
           )}

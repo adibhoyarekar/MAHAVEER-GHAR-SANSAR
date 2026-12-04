@@ -458,7 +458,7 @@ function GroupResult({ sel, onParty }) {
   const show = (t) => type === 'all' || type === t;
   const memberTable = {
     title: `Members — ${title}`,
-    columns: [{ label: 'Party' }, { label: 'Contribution charged', align: 'right' }, { label: 'Paid', align: 'right' }, { label: 'Balance left', align: 'right' }, { label: 'Money owed', align: 'right' }],
+    columns: [{ label: 'Party' }, { label: 'Amount due', align: 'right' }, { label: 'Paid', align: 'right' }, { label: 'Balance left', align: 'right' }, { label: 'Money owed', align: 'right' }],
     rows: data.members.map((m) => [m.name, fmt.money(m.contributionDue), fmt.money(m.paid), fmt.money(m.outstanding), fmt.money(m.credit)]),
     totalRow: ['Total', fmt.money(sum(data.members, (m) => m.contributionDue)), fmt.money(sum(data.members, (m) => m.paid)), fmt.money(s.memberOutstanding), fmt.money(s.totalCredits)],
   };
@@ -488,7 +488,7 @@ function GroupResult({ sel, onParty }) {
       )}
       <Panel>
         <PanelHeader title="Individual members" description="Each party separately. Click a party to open its own diagrams." actions={<ExportMenu title={`Group visualization — ${title}`} getTables={() => [memberTable, flowTable(data.flow, fmt, 'Group money flow')]} filterLine={fl} />} />
-        <Table head={<><Th mobile="wide">Party</Th>{sel.contribution && <><Th align="right">Contribution charged</Th><Th align="right">Paid</Th><Th align="right">Balance left</Th></>}{sel.credit && <Th align="right">Money owed</Th>}{sel.settlement && <><Th align="right">To collect</Th><Th align="right">To pay back</Th></>}</>}>
+        <Table head={<><Th mobile="wide">Party</Th>{sel.contribution && <><Th align="right">Amount due</Th><Th align="right">Paid</Th><Th align="right">Balance left</Th></>}{sel.credit && <Th align="right">Money owed</Th>}{sel.settlement && <><Th align="right">To collect</Th><Th align="right">To pay back</Th></>}</>}>
           {data.members.map((m) => (
             <tr key={m.partyId} className="cursor-pointer hover:bg-[#F9FAFB]" onClick={() => onParty(m.partyId)}>
               <Td className="font-medium">{m.name}</Td>
