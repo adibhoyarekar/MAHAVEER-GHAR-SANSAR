@@ -119,9 +119,7 @@ export const NAV_SECTIONS = [
     icon: ShieldCheck,
     pages: [
       { id: 'users', label: 'Users & Access', perm: 'manageUsers' },
-      { id: 'company', label: 'Company Settings', perm: 'manageSettings' },
       { id: 'vouchers', label: 'Entry Numbering', perm: 'manageSettings' },
-      { id: 'categories', label: 'Category Lists', perm: 'manageSettings' },
       { id: 'import-export', label: 'Import & Export', perm: ['importRecords', 'exportExcel'] },
       { id: 'backup', label: 'Backup & Restore', perm: 'manageSettings' },
       { id: 'audit', label: 'Activity Log', perm: 'viewAuditLogs' },
@@ -137,6 +135,8 @@ export const NAV_SECTIONS = [
  * id) are kept.
  */
 export const ROUTE_ALIASES = {
+  'admin/company': { path: 'admin/backup' },
+  'admin/categories': { path: 'admin/backup' },
   'parties/import': { path: 'admin/import-export' },
   'reports/audit': { path: 'admin/audit' },
   'dashboard/summary': { path: 'dashboard/overview' },
