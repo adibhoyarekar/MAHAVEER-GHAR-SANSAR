@@ -13,9 +13,9 @@ import { NoAccess, Notice, PageStack } from './kit.jsx';
 import { Dashboard } from './Dashboard.jsx';
 import { GroupsPage, PartiesList, PartyDetails, PartyForm } from './PartiesPage.jsx';
 import { TransactionsPage } from './TransactionsPage.jsx';
-import { CombinedPaymentForm, CombinedReceiptForm, ContributionDueForm, QuickCashEntry } from './TxForms.jsx';
-import { AdvanceReturnPage, AdvancesPage, AllLedgers, GiveAdvancePage, LedgerByType, StatementPage } from './LedgerPages.jsx';
-import { CollectionsPage, PartySettlementPage, RecoveriesPage, SettlementCreditsPage, SettlementDashboard, SettlementHistory, UnallocatedPage } from './SettlementPages.jsx';
+import { CashEntryPage, ContributionDueForm } from './TxForms.jsx';
+import { AccountBookPage, AdvanceReturnPage, AdvancesPage, AllLedgers, GiveAdvancePage, StatementPage } from './LedgerPages.jsx';
+import { PartySettlementPage, PendingMoneyPage, SettlementDashboard, SettlementHistory } from './SettlementPages.jsx';
 import { CashAdjustmentsPage, CashBookPage, CompanyCashPage, DayClosingPage, DenominationCounter, VerificationPage } from './CashPages.jsx';
 import { AdvanceVisualPage, AnalyticsOverview, ContributionVisualPage, CustomGroupPage, MoneyFlowPage, PartyVisualPage, SettlementVisualPage, TimelinePage } from './AnalyticsPages.jsx';
 import { ReportPage } from './ReportsPage.jsx';
@@ -31,28 +31,17 @@ const PAGES = {
   'parties/details': () => <PartyDetails />,
   'parties/import': () => <ImportExportPage />,
   'cash/all': () => <TransactionsPage key="all" />,
-  'cash/quick': () => <QuickCashEntry key="quick" />,
-  'cash/received': () => <QuickCashEntry key="in" fixedDirection="in" />,
-  'cash/paid': () => <QuickCashEntry key="out" fixedDirection="out" />,
-  'cash/combined-receipt': () => <CombinedReceiptForm />,
-  'cash/combined-payment': () => <CombinedPaymentForm />,
+  'cash/new': (r) => <CashEntryPage key={`${r.params.type || ''}-${r.params.who || ''}`} />,
   'cash/due': () => <ContributionDueForm />,
   'ledgers/all': () => <AllLedgers />,
-  'ledgers/contribution': (r) => <LedgerByType key={`c-${r.params.id || ''}`} ledger="contribution" />,
-  'ledgers/advance': (r) => <LedgerByType key={`a-${r.params.id || ''}`} ledger="advance" />,
-  'ledgers/credit': (r) => <LedgerByType key={`r-${r.params.id || ''}`} ledger="credit" />,
+  'ledgers/book': (r) => <AccountBookPage key={`${r.params.tab || 'contribution'}-${r.params.id || ''}`} />,
   'ledgers/statement': () => <StatementPage />,
-  'advances/all': () => <AdvancesPage key="all" />,
+  'advances/all': (r) => <AdvancesPage key={r.params.view || 'all'} />,
   'advances/give': () => <GiveAdvancePage />,
   'advances/return': () => <AdvanceReturnPage />,
-  'advances/pending': () => <AdvancesPage key="pending" view="pending" />,
-  'advances/history': () => <AdvancesPage key="history" view="history" />,
   'settlement/dashboard': () => <SettlementDashboard />,
   'settlement/party': (r) => <PartySettlementPage key={`${r.params.id || ''}-${r.params.settlement || ''}-${r.params.done || ''}`} />,
-  'settlement/collections': () => <CollectionsPage />,
-  'settlement/recoveries': () => <RecoveriesPage />,
-  'settlement/credits': () => <SettlementCreditsPage />,
-  'settlement/unallocated': () => <UnallocatedPage />,
+  'settlement/open': (r) => <PendingMoneyPage key={r.params.tab || 'collect'} />,
   'settlement/history': (r) => <SettlementHistory key={r.params.status || 'all'} />,
   'cashmgmt/company': () => <CompanyCashPage />,
   'cashmgmt/book': (r) => <CashBookPage key={`${r.params.from || ''}-${r.params.to || ''}`} />,
@@ -390,25 +379,22 @@ const TABS = [
 ];
 
 const NEW_ENTRIES = [
-  { path: 'cash/received', label: 'Cash received', hint: 'From a party', icon: ArrowDownLeft, tone: 'text-[#047857] bg-[#ECFDF5]' },
-  { path: 'cash/paid', label: 'Cash paid', hint: 'To a party or an expense', icon: ArrowUpRight, tone: 'text-[#B91C1C] bg-[#FEF2F2]' },
-  { path: 'advances/give', label: 'Give advance', hint: 'Cash out, to be returned', icon: HandCoins, tone: 'text-[#C2410C] bg-[#FFF7ED]' },
-  { path: 'advances/return', label: 'Advance return', hint: 'Cash back from a party', icon: Undo2, tone: 'text-[#047857] bg-[#ECFDF5]' },
-  { path: 'cash/combined-receipt', label: 'Combined receipt', hint: 'One amount from several parties', icon: Wallet, tone: 'text-[#0F3D2E] bg-[#0F3D2E]/8' },
-  { path: 'cash/due', label: 'Add contribution charge', hint: 'Record what parties owe', icon: ReceiptText, tone: 'text-[#6D28D9] bg-[#F5F3FF]' },
+  { path: 'cash/new', params: { type: 'in', who: 'one' }, perm: 'createCashReceipt', label: 'Money in', hint: 'Cash from a party', icon: ArrowDownLeft, tone: 'text-[#047857] bg-[#ECFDF5]' },
+  { path: 'cash/new', params: { type: 'out', who: 'one' }, perm: 'createCashPayment', label: 'Money out', hint: 'To a party or an expense', icon: ArrowUpRight, tone: 'text-[#B91C1C] bg-[#FEF2F2]' },
+  { path: 'advances/give', perm: 'giveAdvance', label: 'Give advance', hint: 'Cash out, to be returned', icon: HandCoins, tone: 'text-[#C2410C] bg-[#FFF7ED]' },
+  { path: 'advances/return', perm: 'recordAdvanceReturn', label: 'Take advance back', hint: 'Cash back from a party', icon: Undo2, tone: 'text-[#047857] bg-[#ECFDF5]' },
+  { path: 'cash/new', params: { type: 'in', who: 'several' }, perm: 'createCombinedReceipt', label: 'Several parties paid', hint: 'One amount from many parties', icon: Wallet, tone: 'text-[#0F3D2E] bg-[#0F3D2E]/8' },
+  { path: 'cash/due', perm: 'createContributionDue', label: 'Add contribution charge', hint: 'Record what parties owe', icon: ReceiptText, tone: 'text-[#6D28D9] bg-[#F5F3FF]' },
 ];
 
 function TabBar({ current, onMore }) {
   const { navigate, can } = useFinance();
   const [sheet, setSheet] = useState(false);
   const section = current.split('/')[0];
-  const entries = NEW_ENTRIES.filter((e) => {
-    const f = findPage(e.path);
-    return f && allowed(f.page, can);
-  });
-  const go = (path) => {
+  const entries = NEW_ENTRIES.filter((e) => can(e.perm));
+  const go = (path, params) => {
     setSheet(false);
-    navigate(path);
+    navigate(path, params);
   };
   useEffect(() => {
     if (!sheet) return undefined;
@@ -433,7 +419,7 @@ function TabBar({ current, onMore }) {
           </div>
           <div className="grid grid-cols-2 gap-2">
             {entries.map((e) => (
-              <button key={e.path} type="button" onClick={() => go(e.path)} className="flex flex-col items-start gap-2 rounded-2xl border border-[#E5E7EB] p-3 text-left active:bg-[#F9FAFB]">
+              <button key={e.label} type="button" onClick={() => go(e.path, e.params)} className="flex flex-col items-start gap-2 rounded-2xl border border-[#E5E7EB] p-3 text-left active:bg-[#F9FAFB]">
                 <span className={`rounded-xl p-2 ${e.tone}`}>
                   <e.icon className="h-4 w-4" />
                 </span>

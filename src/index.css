@@ -50,12 +50,25 @@
   .lf-table.lf-stack tbody {
     display: block;
   }
+  /* Each entry is its own white card with a gap between cards, so it is
+     clear where one entry ends and the next begins. */
+  .lf-table.lf-stack tbody {
+    padding: 0.75rem;
+    background: #f3f5f3;
+  }
   .lf-table.lf-stack tbody > tr {
     display: grid;
     grid-template-columns: 1fr 1fr;
     column-gap: 0.75rem;
     row-gap: 0.6rem;
     padding: 0.875rem 1rem;
+    margin-bottom: 0.625rem;
+    background: #ffffff !important;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.875rem;
+  }
+  .lf-table.lf-stack tbody > tr:last-child {
+    margin-bottom: 0;
   }
   .lf-table.lf-stack tbody > tr > td {
     display: block;

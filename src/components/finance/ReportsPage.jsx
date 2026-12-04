@@ -17,12 +17,12 @@ export const REPORTS = {
   group: { title: 'Group report', needs: ['group'] },
   contribution: { title: 'Contribution report', needs: ['range'] },
   advance: { title: 'Advance report', needs: ['range'] },
-  receipts: { title: 'Cash receipt report', needs: ['range', 'party'] },
-  payments: { title: 'Cash payment report', needs: ['range', 'party'] },
-  outstanding: { title: 'Outstanding report', needs: [] },
+  receipts: { title: 'Cash received report', needs: ['range', 'party'] },
+  payments: { title: 'Cash paid report', needs: ['range', 'party'] },
+  outstanding: { title: 'Balance left report', needs: [] },
   credit: { title: 'Money owed report', needs: [] },
   settlement: { title: 'Settle-up report', needs: ['range'] },
-  audit: { title: 'Audit report', needs: ['range'] },
+  audit: { title: 'Activity log report', needs: ['range'] },
 };
 
 const R = (label) => ({ label, align: 'right' });

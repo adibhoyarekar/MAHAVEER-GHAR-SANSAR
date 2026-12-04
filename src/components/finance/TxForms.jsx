@@ -1,8 +1,9 @@
 /**
- * Cash entry forms: Quick Cash Entry (also used for Cash Received and Cash
- * Paid), Combined Receipt, Combined Payment, Contribution Due, Give Advance
- * and Advance Return. Every form posts through the financial service; none
- * of them changes a balance itself.
+ * Cash entry forms. New Cash Entry is one page that shows the right form for
+ * what happened: money in or out, from one party or several. The forms are
+ * Quick (one party), Combined Receipt, Combined Payment, Contribution Charge,
+ * Give Advance and Advance Return. Every form saves through the financial
+ * service; none of them changes a balance itself.
  */
 import { useId, useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight, Eye, Plus, RotateCcw, Save, Send, Trash2 } from 'lucide-react';
@@ -15,8 +16,10 @@ import { todayIso, nowTime, CATEGORY_LABELS } from '../../finance/format.js';
 import {
   AttachmentField,
   Dialog,
+  ChoiceGroup,
   FormErrors,
   FormField,
+  FormSection,
   Money,
   Notice,
   PageStack,
@@ -25,7 +28,6 @@ import {
   PanelHeader,
   PartySelect,
   ReadOnlyField,
-  Tabs,
   buttonPrimary,
   buttonSecondary,
   controlClass,
@@ -43,11 +45,12 @@ function amountOf(v) {
   return Number.isNaN(n) ? 0 : n;
 }
 
-function VoucherHeader({ kindKey, form, set, errors, showTime = true, idLabel = 'Transaction ID' }) {
+function VoucherHeader({ kindKey, form, set, errors, showTime = true, idLabel = 'Entry ID' }) {
   const { state, user } = useFinance();
   const uid = useId();
   const next = svc.nextVoucherNo(state, kindKey);
   return (
+    <FormSection title="Entry details">
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <ReadOnlyField label={idLabel} value="Assigned when saved" />
       <FormField label="Entry number" htmlFor={`${uid}-v`} error={fieldError(errors, 'voucherNo')} hint={`Leave blank for ${next}`}>
@@ -64,6 +67,7 @@ function VoucherHeader({ kindKey, form, set, errors, showTime = true, idLabel = 
         <ReadOnlyField label="Entered by" value={user.name} />
       )}
     </div>
+    </FormSection>
   );
 }
 
@@ -71,6 +75,7 @@ function NotesBlock({ form, set, errors, descriptionLabel = 'Description', descr
   const { user } = useFinance();
   const uid = useId();
   return (
+    <FormSection title="Notes">
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <FormField label={descriptionLabel} htmlFor={`${uid}-desc`} required={descriptionRequired} error={fieldError(errors, 'description')}>
         <input id={`${uid}-desc`} value={form.description} onChange={(e) => set({ description: e.target.value })} className={controlClass + errorRing(fieldError(errors, 'description'))} maxLength={200} />
@@ -81,6 +86,7 @@ function NotesBlock({ form, set, errors, descriptionLabel = 'Description', descr
       <AttachmentField value={form.attachment} onChange={(attachment) => set({ attachment })} />
       <ReadOnlyField label="Entered by" value={user.name} hint="Taken from the signed-in user." />
     </div>
+    </FormSection>
   );
 }
 
@@ -217,7 +223,7 @@ function FormButtons({ busy, onDraft, onPost, onPostAnother, onPreview, onReset,
         </button>
       )}
       <button type="button" className={buttonSecondary} disabled={busy} onClick={onReset}>
-        <RotateCcw className="h-4 w-4" /> Reset
+        <RotateCcw className="h-4 w-4" /> Clear form
       </button>
       {onCancel && (
         <button type="button" className="ml-auto text-[13px] font-semibold text-[#6B7280] hover:text-[#111827]" onClick={onCancel}>
@@ -265,7 +271,7 @@ function useFormRunner({ build, describe, onReset }) {
       renew();
       const r = result.record;
       setSaved({
-        title: status === 'Draft' ? `Draft ${r.voucherNo} saved` : `${r.voucherNo} posted`,
+        title: status === 'Draft' ? `Draft ${r.voucherNo} saved` : `${r.voucherNo} saved`,
         body: describe ? describe(r, fmt) : `${fmt.money(r.amount)} recorded.`,
         txId: r.id,
       });
@@ -303,14 +309,14 @@ const blankQuick = (direction, date) => ({
   purpose: '',
 });
 
-export function QuickCashEntry({ fixedDirection = null }) {
+function QuickCashEntry({ fixedDirection, onSeveral }) {
   const { state, books, settings, can, navigate } = useFinance();
-  const [form, setForm] = useState(() => blankQuick(fixedDirection || 'in'));
+  const [form, setForm] = useState(() => blankQuick(fixedDirection));
   const [preview, setPreview] = useState(null);
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   const uid = useId();
   const dryRun = useDryRun();
-  const direction = fixedDirection || form.direction;
+  const direction = fixedDirection;
   const amount = amountOf(form.amount);
   const party = state.parties.find((p) => p.id === form.partyId);
   const summary = party ? books.parties.get(party.id) : null;
@@ -332,7 +338,7 @@ export function QuickCashEntry({ fixedDirection = null }) {
     }
     return { operation: svc.createCashPayment, input: { ...base, category: form.paymentCategory } };
   };
-  const reset = ({ keepDate } = {}) => setForm((f) => blankQuick(fixedDirection || f.direction, keepDate ? f.date : undefined));
+  const reset = ({ keepDate } = {}) => setForm((f) => blankQuick(fixedDirection, keepDate ? f.date : undefined));
   const { busy, errors, setErrors, saved, setSaved, go } = useFormRunner({
     build,
     onReset: reset,
@@ -356,7 +362,7 @@ export function QuickCashEntry({ fixedDirection = null }) {
   const availableCredit = summary ? summary.creditTotals[form.creditType] || 0 : 0;
   const ledgerCategory = direction === 'in'
     ? form.allocationMode === 'group'
-      ? 'Group contribution pool (not yet split)'
+      ? 'Group pool (not yet split)'
       : form.receiptCategory === 'contribution'
         ? 'Contribution account'
         : form.receiptCategory === 'advance_return'
@@ -365,7 +371,7 @@ export function QuickCashEntry({ fixedDirection = null }) {
     : form.paymentCategory === 'advance' && form.recoverable === 'yes'
       ? 'Advance account'
       : form.paymentCategory === 'refund' || form.paymentCategory === 'settlement'
-        ? 'Money owed to party account'
+        ? 'Money owed to party'
         : 'Company cash only (expense)';
 
   if (!permitted) {
@@ -380,195 +386,184 @@ export function QuickCashEntry({ fixedDirection = null }) {
       <FormErrors errors={errors} />
       <Panel>
         <PanelHeader
-          title={fixedDirection === 'in' ? 'Cash received' : fixedDirection === 'out' ? 'Cash paid' : 'Quick cash entry'}
-          description="Physical cash only. Every recorded entry changes Company Cash in Hand exactly once."
-          actions={
-            !fixedDirection && (
-              <Tabs
-                tabs={[
-                  { id: 'in', label: 'Cash received' },
-                  { id: 'out', label: 'Cash paid' },
-                ]}
-                value={form.direction}
-                onChange={(d) => {
-                  setErrors([]);
-                  set({ direction: d });
-                }}
-              />
-            )
-          }
+          title={direction === 'in' ? 'Money came in' : 'Money went out'}
+          description="Cash only. Each saved entry changes your cash in hand exactly once."
         />
-        <PanelBody className="space-y-6">
+        <PanelBody className="space-y-4">
           <VoucherHeader kindKey={direction === 'in' ? 'cashReceived' : 'cashPaid'} form={form} set={set} errors={errors} />
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <ReadOnlyField label="Transaction direction" value={direction === 'in' ? 'Cash received (cash in)' : 'Cash paid (cash out)'} />
-            {direction === 'in' ? (
-              <FormField label="Receipt category" htmlFor={`${uid}-rc`} required error={fieldError(errors, 'category')}>
-                <select id={`${uid}-rc`} value={form.receiptCategory} onChange={(e) => set({ receiptCategory: e.target.value, allocationMode: e.target.value === 'contribution' ? form.allocationMode : 'single' })} className={controlClass}>
-                  {RECEIPT_CATEGORIES.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-              </FormField>
-            ) : (
-              <FormField label="Payment category" htmlFor={`${uid}-pc`} required error={fieldError(errors, 'category')}>
-                <select id={`${uid}-pc`} value={form.paymentCategory} onChange={(e) => set({ paymentCategory: e.target.value })} className={controlClass}>
-                  {PAYMENT_CATEGORIES.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-              </FormField>
-            )}
-            <ReadOnlyField label="Account category" value={ledgerCategory} />
-            {direction === 'in' && form.receiptCategory === 'contribution' && (
-              <FormField label="How to split" htmlFor={`${uid}-am`}>
-                <select id={`${uid}-am`} value={form.allocationMode} onChange={(e) => (e.target.value === 'split' ? navigate('cash/combined-receipt') : set({ allocationMode: e.target.value }))} className={controlClass}>
-                  <option value="single">One party</option>
-                  <option value="group">Whole group — split later</option>
-                  <option value="split">Split between parties…</option>
-                </select>
-              </FormField>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {form.allocationMode === 'group' && direction === 'in' ? (
-              <FormField label="Group" htmlFor={`${uid}-g`} required error={fieldError(errors, 'groupId')} hint="Only shared-money groups can hold a receipt that is not yet split.">
-                <select id={`${uid}-g`} value={form.groupId} onChange={(e) => set({ groupId: e.target.value })} className={controlClass + errorRing(fieldError(errors, 'groupId'))}>
-                  <option value="">Choose a group</option>
-                  {financialGroups.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.name}
-                    </option>
-                  ))}
-                </select>
-              </FormField>
-            ) : (
-              showParty && (
-                <>
-                  <FormField label="Party type" htmlFor={`${uid}-pt`}>
-                    <select id={`${uid}-pt`} value={form.partyType} onChange={(e) => set({ partyType: e.target.value, partyId: '' })} className={controlClass}>
-                      <option value="">All types</option>
-                      {PARTY_TYPES.map((t) => (
-                        <option key={t}>{t}</option>
-                      ))}
-                    </select>
-                  </FormField>
-                  <FormField
-                    label="Party"
-                    htmlFor={`${uid}-p`}
-                    required={!(direction === 'in' ? form.receiptCategory === 'other' : ['expense', 'other'].includes(form.paymentCategory))}
-                    error={fieldError(errors, 'partyId')}
-                    hint={direction === 'out' && ['expense', 'other'].includes(form.paymentCategory) ? 'Optional for expenses.' : party?.groupId ? `Group: ${state.groups.find((g) => g.id === party.groupId)?.name}` : undefined}
-                  >
-                    <PartySelect id={`${uid}-p`} value={form.partyId} onChange={(partyId) => set({ partyId, advanceRef: '' })} parties={parties} error={fieldError(errors, 'partyId')} />
-                  </FormField>
-                </>
-              )
-            )}
-            <FormField label="Amount (₹)" htmlFor={`${uid}-a`} required error={fieldError(errors, 'amount')}>
-              <input id={`${uid}-a`} inputMode="decimal" value={form.amount} onChange={(e) => set({ amount: e.target.value })} placeholder="0.00" className={controlClass + errorRing(fieldError(errors, 'amount'))} />
-            </FormField>
-            {direction === 'out' && form.paymentCategory === 'expense' && (
-              <>
-                <FormField label="Expense category" htmlFor={`${uid}-ec`}>
-                  <select id={`${uid}-ec`} value={form.expenseCategory} onChange={(e) => set({ expenseCategory: e.target.value })} className={controlClass}>
-                    <option value="">Choose</option>
-                    {(settings.expenseCategories || []).map((c) => (
-                      <option key={c}>{c}</option>
+          <FormSection title="What is it for?">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <ReadOnlyField label="Type" value={direction === 'in' ? 'Money came in (cash in)' : 'Money went out (cash out)'} />
+              {direction === 'in' ? (
+                <FormField label="What is it for?" htmlFor={`${uid}-rc`} required error={fieldError(errors, 'category')}>
+                  <select id={`${uid}-rc`} value={form.receiptCategory} onChange={(e) => set({ receiptCategory: e.target.value, allocationMode: e.target.value === 'contribution' ? form.allocationMode : 'single' })} className={controlClass}>
+                    {RECEIPT_CATEGORIES.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.label}
+                      </option>
                     ))}
                   </select>
                 </FormField>
-                {!form.partyId && (
-                  <FormField label="Paid to" htmlFor={`${uid}-payee`} required error={fieldError(errors, 'payeeName')}>
-                    <input id={`${uid}-payee`} value={form.payeeName} onChange={(e) => set({ payeeName: e.target.value })} className={controlClass + errorRing(fieldError(errors, 'payeeName'))} />
-                  </FormField>
-                )}
-              </>
-            )}
-          </div>
-
-          {direction === 'out' && form.paymentCategory === 'advance' && (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <FormField label="Recoverable" htmlFor={`${uid}-rec`} hint={form.recoverable === 'no' ? 'Recorded as an expense, not an advance.' : 'The party must return it.'}>
-                <select id={`${uid}-rec`} value={form.recoverable} onChange={(e) => set({ recoverable: e.target.value })} className={controlClass}>
-                  <option value="yes">Yes — recoverable advance</option>
-                  <option value="no">No — non-recoverable</option>
-                </select>
-              </FormField>
-              {form.recoverable === 'yes' && (
-                <>
-                  <FormField label="Expected return date" htmlFor={`${uid}-erd`}>
-                    <input id={`${uid}-erd`} type="date" value={form.expectedReturnDate} onChange={(e) => set({ expectedReturnDate: e.target.value })} className={controlClass} />
-                  </FormField>
-                  <FormField label="Purpose" htmlFor={`${uid}-pur`}>
-                    <select id={`${uid}-pur`} value={form.purpose} onChange={(e) => set({ purpose: e.target.value })} className={controlClass}>
-                      <option value="">Choose</option>
-                      {(settings.advancePurposes || []).map((c) => (
-                        <option key={c}>{c}</option>
-                      ))}
-                    </select>
-                  </FormField>
-                </>
-              )}
-            </div>
-          )}
-
-          {direction === 'out' && (form.paymentCategory === 'refund' || form.paymentCategory === 'settlement') && (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <FormField label="Money being paid out" htmlFor={`${uid}-ct`}>
-                <select id={`${uid}-ct`} value={form.creditType} onChange={(e) => set({ creditType: e.target.value })} className={controlClass}>
-                  {CREDIT_TYPES.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-              </FormField>
-              <ReadOnlyField label="Money available" value={party ? <Money value={availableCredit} tone="credit" /> : 'Choose a party'} />
-              {form.paymentCategory === 'settlement' && (
-                <FormField label="Linked settle-up" htmlFor={`${uid}-ls`} hint="Only approved settle-ups can be paid.">
-                  <select id={`${uid}-ls`} value={form.settlementId} onChange={(e) => set({ settlementId: e.target.value, partyId: approvedSettlements.find((s) => s.id === e.target.value)?.partyId || form.partyId })} className={controlClass}>
-                    <option value="">None</option>
-                    {approvedSettlements.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.number} — {state.parties.find((p) => p.id === s.partyId)?.name}
+              ) : (
+                <FormField label="What is it for?" htmlFor={`${uid}-pc`} required error={fieldError(errors, 'category')}>
+                  <select id={`${uid}-pc`} value={form.paymentCategory} onChange={(e) => set({ paymentCategory: e.target.value })} className={controlClass}>
+                    {PAYMENT_CATEGORIES.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.label}
                       </option>
                     ))}
                   </select>
                 </FormField>
               )}
+              <ReadOnlyField label="Goes to" value={ledgerCategory} />
+              {direction === 'in' && form.receiptCategory === 'contribution' && (
+                <FormField label="Who paid?" htmlFor={`${uid}-am`}>
+                  <select id={`${uid}-am`} value={form.allocationMode} onChange={(e) => (e.target.value === 'split' ? onSeveral() : set({ allocationMode: e.target.value }))} className={controlClass}>
+                    <option value="single">One party</option>
+                    <option value="group">Whole group — split later</option>
+                    {onSeveral && <option value="split">Several parties…</option>}
+                  </select>
+                </FormField>
+              )}
             </div>
-          )}
+          </FormSection>
 
-          {direction === 'in' && form.receiptCategory === 'advance_return' && summary && summary.advances.some((a) => a.outstanding > 0) && (
-            <FormField label="Original advance (optional)" htmlFor={`${uid}-ar`} hint="Applied to this advance first, then to the oldest.">
-              <select id={`${uid}-ar`} value={form.advanceRef} onChange={(e) => set({ advanceRef: e.target.value })} className={controlClass}>
-                <option value="">Oldest first</option>
-                {summary.advances
-                  .filter((a) => a.outstanding > 0)
-                  .map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.voucherNo} · {a.date} · outstanding ₹{a.outstanding}
-                    </option>
-                  ))}
-              </select>
-            </FormField>
-          )}
-
-          {direction === 'in' && outstanding !== null && (
-            <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#E5E7EB] bg-[#F9FAFB] p-4 sm:grid-cols-4">
-              <Figure label={form.receiptCategory === 'contribution' ? 'Contribution unpaid now' : 'Advance not yet returned now'} value={<Money value={outstanding} tone="out" />} />
-              <Figure label="Applied by this receipt" value={<Money value={minMoney(amount, outstanding)} />} />
-              <Figure label="Unpaid after" value={<Money value={maxMoney(sub(outstanding, amount), 0)} />} />
-              <Figure label="Extra kept with us" value={<Money value={excess} tone="credit" />} hint={excess > 0 ? (form.receiptCategory === 'contribution' ? 'Extra contribution paid' : 'Extra advance returned') : 'None'} />
+          <FormSection title={direction === 'in' ? 'Who paid and how much?' : 'Paid to whom and how much?'}>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {form.allocationMode === 'group' && direction === 'in' ? (
+                <FormField label="Group" htmlFor={`${uid}-g`} required error={fieldError(errors, 'groupId')} hint="Only shared-money groups can hold a receipt that is not yet split.">
+                  <select id={`${uid}-g`} value={form.groupId} onChange={(e) => set({ groupId: e.target.value })} className={controlClass + errorRing(fieldError(errors, 'groupId'))}>
+                    <option value="">Choose a group</option>
+                    {financialGroups.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.name}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+              ) : (
+                showParty && (
+                  <>
+                    <FormField label="Party type" htmlFor={`${uid}-pt`}>
+                      <select id={`${uid}-pt`} value={form.partyType} onChange={(e) => set({ partyType: e.target.value, partyId: '' })} className={controlClass}>
+                        <option value="">All types</option>
+                        {PARTY_TYPES.map((t) => (
+                          <option key={t}>{t}</option>
+                        ))}
+                      </select>
+                    </FormField>
+                    <FormField
+                      label="Party"
+                      htmlFor={`${uid}-p`}
+                      required={!(direction === 'in' ? form.receiptCategory === 'other' : ['expense', 'other'].includes(form.paymentCategory))}
+                      error={fieldError(errors, 'partyId')}
+                      hint={direction === 'out' && ['expense', 'other'].includes(form.paymentCategory) ? 'Optional for expenses.' : party?.groupId ? `Group: ${state.groups.find((g) => g.id === party.groupId)?.name}` : undefined}
+                    >
+                      <PartySelect id={`${uid}-p`} value={form.partyId} onChange={(partyId) => set({ partyId, advanceRef: '' })} parties={parties} error={fieldError(errors, 'partyId')} />
+                    </FormField>
+                  </>
+                )
+              )}
+              <FormField label="Amount (₹)" htmlFor={`${uid}-a`} required error={fieldError(errors, 'amount')}>
+                <input id={`${uid}-a`} inputMode="decimal" value={form.amount} onChange={(e) => set({ amount: e.target.value })} placeholder="0.00" className={controlClass + errorRing(fieldError(errors, 'amount'))} />
+              </FormField>
+              {direction === 'out' && form.paymentCategory === 'expense' && (
+                <>
+                  <FormField label="Expense category" htmlFor={`${uid}-ec`}>
+                    <select id={`${uid}-ec`} value={form.expenseCategory} onChange={(e) => set({ expenseCategory: e.target.value })} className={controlClass}>
+                      <option value="">Choose</option>
+                      {(settings.expenseCategories || []).map((c) => (
+                        <option key={c}>{c}</option>
+                      ))}
+                    </select>
+                  </FormField>
+                  {!form.partyId && (
+                    <FormField label="Paid to" htmlFor={`${uid}-payee`} required error={fieldError(errors, 'payeeName')}>
+                      <input id={`${uid}-payee`} value={form.payeeName} onChange={(e) => set({ payeeName: e.target.value })} className={controlClass + errorRing(fieldError(errors, 'payeeName'))} />
+                    </FormField>
+                  )}
+                </>
+              )}
             </div>
-          )}
+
+            {direction === 'out' && form.paymentCategory === 'advance' && (
+              <div className="grid grid-cols-1 gap-4 border-t border-[#EEF0F2] pt-4 sm:grid-cols-2 lg:grid-cols-4">
+                <FormField label="Will it be returned?" htmlFor={`${uid}-rec`} hint={form.recoverable === 'no' ? 'Recorded as an expense, not an advance.' : 'The party must return it.'}>
+                  <select id={`${uid}-rec`} value={form.recoverable} onChange={(e) => set({ recoverable: e.target.value })} className={controlClass}>
+                    <option value="yes">Yes — to be returned</option>
+                    <option value="no">No — it is an expense</option>
+                  </select>
+                </FormField>
+                {form.recoverable === 'yes' && (
+                  <>
+                    <FormField label="Return by" htmlFor={`${uid}-erd`}>
+                      <input id={`${uid}-erd`} type="date" value={form.expectedReturnDate} onChange={(e) => set({ expectedReturnDate: e.target.value })} className={controlClass} />
+                    </FormField>
+                    <FormField label="Purpose" htmlFor={`${uid}-pur`}>
+                      <select id={`${uid}-pur`} value={form.purpose} onChange={(e) => set({ purpose: e.target.value })} className={controlClass}>
+                        <option value="">Choose</option>
+                        {(settings.advancePurposes || []).map((c) => (
+                          <option key={c}>{c}</option>
+                        ))}
+                      </select>
+                    </FormField>
+                  </>
+                )}
+              </div>
+            )}
+
+            {direction === 'out' && (form.paymentCategory === 'refund' || form.paymentCategory === 'settlement') && (
+              <div className="grid grid-cols-1 gap-4 border-t border-[#EEF0F2] pt-4 sm:grid-cols-2 lg:grid-cols-4">
+                <FormField label="Which money is paid back?" htmlFor={`${uid}-ct`}>
+                  <select id={`${uid}-ct`} value={form.creditType} onChange={(e) => set({ creditType: e.target.value })} className={controlClass}>
+                    {CREDIT_TYPES.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+                <ReadOnlyField label="Money available" value={party ? <Money value={availableCredit} tone="credit" /> : 'Choose a party'} />
+                {form.paymentCategory === 'settlement' && (
+                  <FormField label="For settle-up" htmlFor={`${uid}-ls`} hint="Only approved settle-ups can be paid.">
+                    <select id={`${uid}-ls`} value={form.settlementId} onChange={(e) => set({ settlementId: e.target.value, partyId: approvedSettlements.find((s) => s.id === e.target.value)?.partyId || form.partyId })} className={controlClass}>
+                      <option value="">None</option>
+                      {approvedSettlements.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.number} — {state.parties.find((p) => p.id === s.partyId)?.name}
+                        </option>
+                      ))}
+                    </select>
+                  </FormField>
+                )}
+              </div>
+            )}
+
+            {direction === 'in' && form.receiptCategory === 'advance_return' && summary && summary.advances.some((a) => a.outstanding > 0) && (
+              <FormField label="Return against which advance? (optional)" htmlFor={`${uid}-ar`} hint="Applied to this advance first, then to the oldest.">
+                <select id={`${uid}-ar`} value={form.advanceRef} onChange={(e) => set({ advanceRef: e.target.value })} className={controlClass}>
+                  <option value="">Oldest first</option>
+                  {summary.advances
+                    .filter((a) => a.outstanding > 0)
+                    .map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.voucherNo} · {a.date} · balance left ₹{a.outstanding}
+                      </option>
+                    ))}
+                </select>
+              </FormField>
+            )}
+
+            {direction === 'in' && outstanding !== null && (
+              <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-4 sm:grid-cols-4">
+                <Figure label={form.receiptCategory === 'contribution' ? 'Contribution unpaid now' : 'Advance not yet returned now'} value={<Money value={outstanding} tone="out" />} />
+                <Figure label="Applied by this receipt" value={<Money value={minMoney(amount, outstanding)} />} />
+                <Figure label="Unpaid after" value={<Money value={maxMoney(sub(outstanding, amount), 0)} />} />
+                <Figure label="Extra kept with us" value={<Money value={excess} tone="credit" />} hint={excess > 0 ? (form.receiptCategory === 'contribution' ? 'Extra contribution paid' : 'Extra advance returned') : 'None'} />
+              </div>
+            )}
+          </FormSection>
 
           <NotesBlock form={form} set={set} errors={errors} />
 
@@ -599,6 +594,63 @@ export function QuickCashEntry({ fixedDirection = null }) {
   );
 }
 
+/**
+ * One page for every cash entry. Two choices decide the form: did money come
+ * in or go out, and was it one party or several together. The forms below are
+ * the same forms as before, so what gets saved does not change.
+ */
+export function CashEntryPage() {
+  const { can, route } = useFinance();
+  const allowedNow = {
+    in: { one: can('createCashReceipt'), several: can('createCombinedReceipt') },
+    out: { one: can('createCashPayment'), several: can('createCombinedPayment') },
+  };
+  const firstAllowed = () => {
+    for (const type of ['in', 'out']) for (const who of ['one', 'several']) if (allowedNow[type][who]) return { type, who };
+    return null;
+  };
+  const wanted = { type: route.params.type === 'out' ? 'out' : 'in', who: route.params.who === 'several' ? 'several' : 'one' };
+  const [choice, setChoice] = useState(() => (allowedNow[wanted.type][wanted.who] ? wanted : firstAllowed()));
+  if (!choice) {
+    return <Notice tone="warning" title="You cannot record cash entries">Ask the Admin for a cash entry permission.</Notice>;
+  }
+  const pickType = (type) => setChoice({ type, who: allowedNow[type][choice.who] ? choice.who : allowedNow[type].one ? 'one' : 'several' });
+  const pickWho = (who) => setChoice({ type: choice.type, who });
+  const canSeveralIn = allowedNow.in.several;
+  return (
+    <PageStack>
+      <Panel>
+        <PanelHeader title="New cash entry" description="Choose what happened. The form below changes to match. Each saved entry changes your cash in hand once." />
+        <PanelBody>
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <ChoiceGroup
+              label="What happened?"
+              value={choice.type}
+              onChange={pickType}
+              options={[
+                { id: 'in', label: 'Money came in', hint: 'Cash received from a party', tone: 'in', disabled: !allowedNow.in.one && !allowedNow.in.several },
+                { id: 'out', label: 'Money went out', hint: 'Cash paid to a party or for an expense', tone: 'out', disabled: !allowedNow.out.one && !allowedNow.out.several },
+              ]}
+            />
+            <ChoiceGroup
+              label="How many parties?"
+              value={choice.who}
+              onChange={pickWho}
+              options={[
+                { id: 'one', label: 'One party', hint: choice.type === 'in' ? 'One party paid you' : 'One party, or an expense with no party', disabled: !allowedNow[choice.type].one },
+                { id: 'several', label: 'Several parties together', hint: choice.type === 'in' ? 'One amount from many parties' : 'One amount paid out to many parties', disabled: !allowedNow[choice.type].several },
+              ]}
+            />
+          </div>
+        </PanelBody>
+      </Panel>
+      {choice.who === 'one' && <QuickCashEntry key={`${choice.type}-one`} fixedDirection={choice.type} onSeveral={choice.type === 'in' && canSeveralIn ? () => pickWho('several') : undefined} />}
+      {choice.type === 'in' && choice.who === 'several' && <CombinedReceiptForm key="in-several" />}
+      {choice.type === 'out' && choice.who === 'several' && <CombinedPaymentForm key="out-several" />}
+    </PageStack>
+  );
+}
+
 function Figure({ label, value, hint }) {
   return (
     <div>
@@ -615,7 +667,7 @@ function Figure({ label, value, hint }) {
 
 const blankRow = () => ({ key: Math.random().toString(36).slice(2), partyId: '', amount: '', purpose: '', recoverable: 'yes', expectedReturnDate: '' });
 
-export function CombinedReceiptForm() {
+function CombinedReceiptForm() {
   const { state, books, navigate } = useFinance();
   const uid = useId();
   const blank = (date) => ({ voucherNo: '', date: date || todayIso(), time: nowTime(), groupId: '', amount: '', payerDescription: '', category: 'contribution', allocationMode: 'manual', rows: [blankRow()], allocationNotes: '', description: '', remarks: '', attachment: '' });
@@ -670,9 +722,10 @@ export function CombinedReceiptForm() {
       <SavedNotice saved={saved} onClose={() => setSaved(null)} />
       <FormErrors errors={errors} />
       <Panel>
-        <PanelHeader title="Combined cash receipt" description="One amount of cash received from several parties together. It adds to company cash once. Any part not yet split stays visible as an not yet split group receipt." />
-        <PanelBody className="space-y-6">
-          <VoucherHeader kindKey="cashReceived" form={form} set={set} errors={errors} idLabel="Receipt ID" />
+        <PanelHeader title="Money came in — several parties" description="One amount of cash received from several parties together. It adds to company cash once. Any part not yet split stays visible as a group receipt that is not yet split." />
+        <PanelBody className="space-y-4">
+          <VoucherHeader kindKey="cashReceived" form={form} set={set} errors={errors} idLabel="Entry ID" />
+          <FormSection title="Who paid and how much?">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <FormField label="Group" htmlFor={`${uid}-g`} error={fieldError(errors, 'groupId')} hint="Needed if any part is not yet split.">
               <select id={`${uid}-g`} value={form.groupId} onChange={(e) => set({ groupId: e.target.value })} className={controlClass + errorRing(fieldError(errors, 'groupId'))}>
@@ -687,10 +740,10 @@ export function CombinedReceiptForm() {
             <FormField label="Total amount (₹)" htmlFor={`${uid}-a`} required error={fieldError(errors, 'amount')}>
               <input id={`${uid}-a`} inputMode="decimal" value={form.amount} onChange={(e) => set({ amount: e.target.value })} className={controlClass + errorRing(fieldError(errors, 'amount'))} placeholder="0.00" />
             </FormField>
-            <FormField label="Payer description" htmlFor={`${uid}-pd`} hint="Who handed over the cash.">
+            <FormField label="Who handed over the cash?" htmlFor={`${uid}-pd`} hint="A name or note. Optional.">
               <input id={`${uid}-pd`} value={form.payerDescription} onChange={(e) => set({ payerDescription: e.target.value })} className={controlClass} />
             </FormField>
-            <FormField label="Receipt category" htmlFor={`${uid}-c`}>
+            <FormField label="What is it for?" htmlFor={`${uid}-c`}>
               <select id={`${uid}-c`} value={form.category} onChange={(e) => set({ category: e.target.value })} className={controlClass}>
                 {RECEIPT_CATEGORIES.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -702,32 +755,33 @@ export function CombinedReceiptForm() {
           </div>
 
           <div className="flex flex-wrap items-end gap-4">
-            <FormField label="How to split" htmlFor={`${uid}-m`}>
+            <FormField label="How to divide it" htmlFor={`${uid}-m`}>
               <select id={`${uid}-m`} value={form.allocationMode} onChange={(e) => applyMode(e.target.value)} className={controlClass}>
-                <option value="manual">Manual split</option>
+                <option value="manual">I will enter each share</option>
                 <option value="saved" disabled={!group}>
-                  Saved group members
+                  Group members (I enter amounts)
                 </option>
                 <option value="outstanding" disabled={!group}>
-                  By outstanding (members)
+                  By what each member owes
                 </option>
-                <option value="pending">Pending — split later</option>
+                <option value="pending">Split later</option>
               </select>
             </FormField>
-            <p className="max-w-xl pb-2 text-[12px] text-[#6B7280]">Partial split is allowed: the rest stays against the group. Split it later from Settle-up → Money Not Yet Split, without a second cash entry.</p>
+            <p className="max-w-xl pb-2 text-[12px] text-[#6B7280]">Partial split is allowed: the rest stays against the group. Split it later from Settle-up → Pending Money → Not yet split, without a second cash entry.</p>
           </div>
 
           <AllocationTable rows={form.rows} setRows={(rows) => set({ rows })} errors={errors} ledger="contribution" parties={group && form.allocationMode !== 'manual' ? members : state.parties} />
 
-          <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#E5E7EB] bg-[#F9FAFB] p-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-4 sm:grid-cols-3">
             <Figure label="Total split" value={<Money value={allocated} />} />
             <Figure label="Amount not yet split" value={<Money value={unallocated} tone={unallocated < 0 ? 'out' : unallocated > 0 ? 'pending' : undefined} />} hint={unallocated < 0 ? 'More split than received' : unallocated > 0 ? 'Held against the group' : 'Fully split'} />
             <Figure label="Company cash increases by" value={<Money value={total} tone="in" />} hint="Once, whatever the split" />
           </div>
 
-          <FormField label="Split notes" htmlFor={`${uid}-an`}>
+          <FormField label="Notes about the split" htmlFor={`${uid}-an`}>
             <input id={`${uid}-an`} value={form.allocationNotes} onChange={(e) => set({ allocationNotes: e.target.value })} className={controlClass} />
           </FormField>
+          </FormSection>
           <NotesBlock form={form} set={set} errors={errors} />
           <FormButtons
             busy={busy}
@@ -763,9 +817,9 @@ function AllocationTable({ rows, setRows, errors, ledger, parties, showAdvanceFi
               <th className="px-3 py-2 text-left font-semibold">Amount (₹)</th>
               {showAdvanceFields && <th className="px-3 py-2 text-left font-semibold">Purpose</th>}
               {showAdvanceFields && <th className="px-3 py-2 text-left font-semibold">Expected return</th>}
-              <th className="px-3 py-2 text-right font-semibold">{ledger === 'advance' ? 'Advance before' : 'Outstanding before'}</th>
-              <th className="px-3 py-2 text-right font-semibold">{ledger === 'advance' ? 'Advance after' : 'Outstanding after'}</th>
-              {ledger === 'contribution' && <th className="px-3 py-2 text-right font-semibold">Balance created</th>}
+              <th className="px-3 py-2 text-right font-semibold">{ledger === 'advance' ? 'Advance before' : 'Balance before'}</th>
+              <th className="px-3 py-2 text-right font-semibold">{ledger === 'advance' ? 'Advance after' : 'Balance after'}</th>
+              {ledger === 'contribution' && <th className="px-3 py-2 text-right font-semibold">Extra paid</th>}
               <th className="px-3 py-2" />
             </tr>
           </thead>
@@ -833,7 +887,7 @@ function AllocationTable({ rows, setRows, errors, ledger, parties, showAdvanceFi
 /* Combined payment                                                    */
 /* ------------------------------------------------------------------ */
 
-export function CombinedPaymentForm() {
+function CombinedPaymentForm() {
   const { state, settings, navigate } = useFinance();
   const uid = useId();
   const blank = (date) => ({ voucherNo: '', date: date || todayIso(), time: nowTime(), amount: '', category: 'advance', recoverable: 'yes', expectedReturnDate: '', expenseCategory: '', creditType: 'excess_contribution', rows: [blankRow()], description: '', remarks: '', attachment: '' });
@@ -866,14 +920,15 @@ export function CombinedPaymentForm() {
       <SavedNotice saved={saved} onClose={() => setSaved(null)} />
       <FormErrors errors={errors} />
       <Panel>
-        <PanelHeader title="Combined cash payment" description="One amount of cash paid out to several parties. Every party gets its own advance or expense line; rows must add up to the total." />
-        <PanelBody className="space-y-6">
-          <VoucherHeader kindKey="cashPaid" form={form} set={set} errors={errors} idLabel="Payment ID" />
+        <PanelHeader title="Money went out — several parties" description="One amount of cash paid out to several parties. Every party gets its own advance or expense line; rows must add up to the total." />
+        <PanelBody className="space-y-4">
+          <VoucherHeader kindKey="cashPaid" form={form} set={set} errors={errors} idLabel="Entry ID" />
+          <FormSection title="Paid to whom and how much?">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <FormField label="Total cash paid (₹)" htmlFor={`${uid}-a`} required error={fieldError(errors, 'amount')}>
               <input id={`${uid}-a`} inputMode="decimal" value={form.amount} onChange={(e) => set({ amount: e.target.value })} className={controlClass + errorRing(fieldError(errors, 'amount'))} placeholder="0.00" />
             </FormField>
-            <FormField label="Category" htmlFor={`${uid}-c`}>
+            <FormField label="What is it for?" htmlFor={`${uid}-c`}>
               <select id={`${uid}-c`} value={form.category} onChange={(e) => set({ category: e.target.value })} className={controlClass}>
                 {PAYMENT_CATEGORIES.filter((c) => c.id !== 'settlement').map((c) => (
                   <option key={c.id} value={c.id}>
@@ -883,15 +938,15 @@ export function CombinedPaymentForm() {
               </select>
             </FormField>
             {form.category === 'advance' && (
-              <FormField label="Recoverable" htmlFor={`${uid}-r`}>
+              <FormField label="Will it be returned?" htmlFor={`${uid}-r`}>
                 <select id={`${uid}-r`} value={form.recoverable} onChange={(e) => set({ recoverable: e.target.value })} className={controlClass}>
-                  <option value="yes">Yes</option>
-                  <option value="no">No — record as expense</option>
+                  <option value="yes">Yes — to be returned</option>
+                  <option value="no">No — it is an expense</option>
                 </select>
               </FormField>
             )}
             {isAdvance && (
-              <FormField label="Expected return date" htmlFor={`${uid}-e`} hint="Used for rows without their own date.">
+              <FormField label="Return by" htmlFor={`${uid}-e`} hint="Used for rows without their own date.">
                 <input id={`${uid}-e`} type="date" value={form.expectedReturnDate} onChange={(e) => set({ expectedReturnDate: e.target.value })} className={controlClass} />
               </FormField>
             )}
@@ -906,7 +961,7 @@ export function CombinedPaymentForm() {
               </FormField>
             )}
             {form.category === 'refund' && (
-              <FormField label="Money being paid back" htmlFor={`${uid}-ct`}>
+              <FormField label="Which money is paid back?" htmlFor={`${uid}-ct`}>
                 <select id={`${uid}-ct`} value={form.creditType} onChange={(e) => set({ creditType: e.target.value })} className={controlClass}>
                   {CREDIT_TYPES.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -918,11 +973,12 @@ export function CombinedPaymentForm() {
             )}
           </div>
           <AllocationTable rows={form.rows} setRows={(rows) => set({ rows })} errors={errors} ledger={isAdvance ? 'advance' : 'none'} parties={state.parties} showAdvanceFields={isAdvance} />
-          <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#E5E7EB] bg-[#F9FAFB] p-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-4 sm:grid-cols-3">
             <Figure label="Split total" value={<Money value={allocated} />} />
-            <Figure label="Amount not yet split" value={<Money value={unallocated} tone={toPaise(unallocated) !== 0 ? 'out' : undefined} />} hint={toPaise(unallocated) !== 0 ? 'Must be zero to post' : 'Fully split'} />
+            <Figure label="Amount not yet split" value={<Money value={unallocated} tone={toPaise(unallocated) !== 0 ? 'out' : undefined} />} hint={toPaise(unallocated) !== 0 ? 'Must be zero to save' : 'Fully split'} />
             <Figure label="Company cash decreases by" value={<Money value={total} tone="out" />} />
           </div>
+          </FormSection>
           <NotesBlock form={form} set={set} errors={errors} />
           <FormButtons busy={busy} onPost={() => go('Posted')} onPostAnother={() => go('Posted', true)} onDraft={() => go('Draft')} onPreview={() => setPreview(dryRun(build().operation, build().input))} onReset={() => { setErrors([]); reset(); }} onCancel={() => navigate('cash/all')} />
         </PanelBody>
@@ -963,13 +1019,14 @@ export function ContributionDueForm() {
       <FormErrors errors={errors} />
       <Panel>
         <PanelHeader title="Add contribution charge" description="Records what parties owe, without receiving cash. It raises contribution to collect only; company cash is not touched." />
-        <PanelBody className="space-y-6">
-          <VoucherHeader kindKey="contributionDue" form={form} set={set} errors={errors} showTime={false} idLabel="Due ID" />
+        <PanelBody className="space-y-4">
+          <VoucherHeader kindKey="contributionDue" form={form} set={set} errors={errors} showTime={false} idLabel="Entry ID" />
+          <FormSection title="Who is charged and how much?">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <FormField label="Due from" htmlFor={`${uid}-t`}>
+            <FormField label="Charge to" htmlFor={`${uid}-t`}>
               <select id={`${uid}-t`} value={form.target} onChange={(e) => set({ target: e.target.value })} className={controlClass}>
                 <option value="parties">Individual parties</option>
-                <option value="group">A financial group (shared due)</option>
+                <option value="group">A shared-money group</option>
               </select>
             </FormField>
             {form.target === 'group' ? (
@@ -984,7 +1041,7 @@ export function ContributionDueForm() {
                     ))}
                   </select>
                 </FormField>
-                <FormField label="Amount due (₹)" htmlFor={`${uid}-a`} required error={fieldError(errors, 'amount')}>
+                <FormField label="Amount to charge (₹)" htmlFor={`${uid}-a`} required error={fieldError(errors, 'amount')}>
                   <input id={`${uid}-a`} inputMode="decimal" value={form.amount} onChange={(e) => set({ amount: e.target.value })} className={controlClass + errorRing(fieldError(errors, 'amount'))} />
                 </FormField>
               </>
@@ -1008,11 +1065,12 @@ export function ContributionDueForm() {
                 ))}
               </select>
             </FormField>
-            <FormField label="Due date" htmlFor={`${uid}-dd`}>
+            <FormField label="Pay by date" htmlFor={`${uid}-dd`}>
               <input id={`${uid}-dd`} type="date" value={form.dueDate} onChange={(e) => set({ dueDate: e.target.value })} className={controlClass} />
             </FormField>
           </div>
           {form.target === 'parties' && <AllocationTable rows={form.rows} setRows={(rows) => set({ rows })} errors={errors} ledger="due" parties={state.parties} />}
+          </FormSection>
           <NotesBlock form={form} set={set} errors={errors} descriptionRequired />
           <FormButtons busy={busy} onPost={() => go('Posted')} onPostAnother={() => go('Posted', true)} onDraft={() => go('Draft')} onPreview={() => setPreview(dryRun(build().operation, build().input))} onReset={() => { setErrors([]); reset(); }} onCancel={() => navigate('ledgers/contribution')} />
         </PanelBody>
@@ -1048,8 +1106,9 @@ export function GiveAdvanceForm() {
       <FormErrors errors={errors} />
       <Panel>
         <PanelHeader title="Give advance" description="Cash paid to a party that they are expected to return. It is tracked on the advance account, never mixed with contributions." />
-        <PanelBody className="space-y-6">
-          <VoucherHeader kindKey="cashPaid" form={form} set={set} errors={errors} idLabel="Advance ID" />
+        <PanelBody className="space-y-4">
+          <VoucherHeader kindKey="cashPaid" form={form} set={set} errors={errors} idLabel="Entry ID" />
+          <FormSection title="Who gets the advance and how much?">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <FormField label="Party" htmlFor={`${uid}-p`} required error={fieldError(errors, 'partyId')}>
               <PartySelect id={`${uid}-p`} value={form.partyId} onChange={(partyId) => set({ partyId })} parties={state.parties} error={fieldError(errors, 'partyId')} />
@@ -1065,19 +1124,20 @@ export function GiveAdvanceForm() {
                 ))}
               </select>
             </FormField>
-            <FormField label="Recoverable" htmlFor={`${uid}-r`}>
+            <FormField label="Will it be returned?" htmlFor={`${uid}-r`}>
               <select id={`${uid}-r`} value={form.recoverable} onChange={(e) => set({ recoverable: e.target.value })} className={controlClass}>
-                <option value="yes">Yes</option>
-                <option value="no">No — record as expense</option>
+                <option value="yes">Yes — to be returned</option>
+                <option value="no">No — it is an expense</option>
               </select>
             </FormField>
             {form.recoverable === 'yes' && (
-              <FormField label="Expected return date" htmlFor={`${uid}-e`}>
+              <FormField label="Return by" htmlFor={`${uid}-e`}>
                 <input id={`${uid}-e`} type="date" value={form.expectedReturnDate} onChange={(e) => set({ expectedReturnDate: e.target.value })} className={controlClass} />
               </FormField>
             )}
           </div>
           {limit && amountOf(form.amount) > limit && <Notice tone="warning">This advance is above the party's advance limit of ₹{limit}.</Notice>}
+          </FormSection>
           <NotesBlock form={form} set={set} errors={errors} />
           <FormButtons busy={busy} onPost={() => go('Posted')} onPostAnother={() => go('Posted', true)} onDraft={() => go('Draft')} onPreview={() => setPreview(dryRun(build().operation, build().input))} onReset={() => { setErrors([]); reset(); }} onCancel={() => navigate('advances/all')} />
         </PanelBody>
@@ -1110,13 +1170,14 @@ export function AdvanceReturnForm({ initialPartyId = '' }) {
       <FormErrors errors={errors} />
       <Panel>
         <PanelHeader title="Take advance back" description="Cash returned against an advance. It reduces the advance, not contributions. A return above the outstanding advance becomes a separate credit." />
-        <PanelBody className="space-y-6">
-          <VoucherHeader kindKey="cashReceived" form={form} set={set} errors={errors} idLabel="Return ID" />
+        <PanelBody className="space-y-4">
+          <VoucherHeader kindKey="cashReceived" form={form} set={set} errors={errors} idLabel="Entry ID" />
+          <FormSection title="Who returned it and how much?">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <FormField label="Party" htmlFor={`${uid}-p`} required error={fieldError(errors, 'partyId')} hint="Parties whose advance is not yet returned are listed.">
               <PartySelect id={`${uid}-p`} value={form.partyId} onChange={(partyId) => set({ partyId, advanceRef: '' })} parties={withParties.length ? withParties : state.parties} error={fieldError(errors, 'partyId')} />
             </FormField>
-            <FormField label="Original advance reference" htmlFor={`${uid}-r`}>
+            <FormField label="Return against which advance?" htmlFor={`${uid}-r`}>
               <select id={`${uid}-r`} value={form.advanceRef} onChange={(e) => set({ advanceRef: e.target.value })} className={controlClass} disabled={!open.length}>
                 <option value="">Oldest first</option>
                 {open.map((a) => (
@@ -1131,7 +1192,7 @@ export function AdvanceReturnForm({ initialPartyId = '' }) {
             </FormField>
           </div>
           {s && (
-            <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E5E7EB] bg-[#F9FAFB] p-4 lg:grid-cols-6">
+            <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-4 lg:grid-cols-6">
               <Figure label="Original amount" value={<Money value={ref ? ref.given : add(s.advance.opening, s.advance.given)} />} />
               <Figure label="Previous returns" value={<Money value={ref ? ref.returned : s.advance.applied} />} />
               <Figure label="Balance left now" value={<Money value={ref ? ref.outstanding : outstanding} tone="out" />} />
@@ -1140,6 +1201,7 @@ export function AdvanceReturnForm({ initialPartyId = '' }) {
               <Figure label="Extra amount" value={<Money value={maxMoney(sub(amount, outstanding), 0)} tone="credit" />} hint="Kept as extra advance returned" />
             </div>
           )}
+          </FormSection>
           <NotesBlock form={form} set={set} errors={errors} />
           <FormButtons busy={busy} onPost={() => go('Posted')} onPostAnother={() => go('Posted', true)} onDraft={() => go('Draft')} onPreview={() => setPreview(dryRun(build().operation, build().input))} onReset={() => { setErrors([]); reset(); }} onCancel={() => navigate('advances/all')} />
         </PanelBody>

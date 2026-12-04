@@ -24,6 +24,7 @@ import {
   Table,
   Td,
   Th,
+  Tabs,
   buttonSecondary,
   controlClass,
 } from './kit.jsx';
@@ -130,13 +131,37 @@ export function AllLedgers() {
   );
 }
 
+/**
+ * Account Book: one page for the three party accounts. The tabs choose
+ * which account to read; the list below is the same list as before.
+ */
+export function AccountBookPage() {
+  const { navigate, route } = useFinance();
+  const tab = ['contribution', 'advance', 'credit'].includes(route.params.tab) ? route.params.tab : 'contribution';
+  return (
+    <PageStack>
+      <Tabs
+        value={tab}
+        onChange={(t) => navigate('ledgers/book', { tab: t })}
+        tabs={[
+          { id: 'contribution', label: 'Contribution' },
+          { id: 'advance', label: 'Advance' },
+          { id: 'credit', label: 'Money owed to party' },
+        ]}
+      />
+      <LedgerByType key={`${tab}-${route.params.id || ''}`} ledger={tab} />
+    </PageStack>
+  );
+}
+
 /** Ledger overview for one ledger type, then the selected party's ledger. */
-export function LedgerByType({ ledger }) {
+function LedgerByType({ ledger }) {
   const { fmt, navigate, route } = useFinance();
   const all = useSummaries();
   const id = route.params.id;
   const [q, setQ] = useState('');
-  const path = `ledgers/${ledger}`;
+  const path = 'ledgers/book';
+  const open = (extra = {}) => navigate(path, { tab: ledger, ...extra });
   const config = {
     contribution: {
       title: 'Contribution account',
@@ -161,8 +186,8 @@ export function LedgerByType({ ledger }) {
     return (
       <PageStack>
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <PartyPicker label="Party" value={id} onPick={(pid) => navigate(path, { id: pid })} compact />
-          <button type="button" className={buttonSecondary} onClick={() => navigate(path)}>
+          <PartyPicker label="Party" value={id} onPick={(pid) => open({ id: pid })} compact />
+          <button type="button" className={buttonSecondary} onClick={() => open()}>
             All parties
           </button>
         </div>
@@ -201,7 +226,7 @@ export function LedgerByType({ ledger }) {
             <EmptyRow colSpan={config.cols.length + 1}>No entries in this account yet.</EmptyRow>
           ) : (
             list.map((s) => (
-              <tr key={s.party.id} className="cursor-pointer hover:bg-[#F9FAFB]" onClick={() => navigate(path, { id: s.party.id })}>
+              <tr key={s.party.id} className="cursor-pointer hover:bg-[#F9FAFB]" onClick={() => open({ id: s.party.id })}>
                 <Td>
                   <div className="font-medium text-[#111827]">{s.party.name}</div>
                   <div className="font-mono text-[12px] text-[#6B7280]">{s.party.code}</div>
@@ -251,8 +276,9 @@ function allAdvances(books) {
   return out.sort((a, b) => (a.date < b.date ? 1 : -1));
 }
 
-export function AdvancesPage({ view = 'all' }) {
-  const { books, fmt, navigate, can } = useFinance();
+export function AdvancesPage() {
+  const { books, fmt, navigate, can, route } = useFinance();
+  const view = route.params.view || 'all';
   const today = todayIso();
   const [q, setQ] = useState('');
   const [status, setStatus] = useState(view === 'pending' ? 'open' : '');
@@ -279,7 +305,7 @@ export function AdvancesPage({ view = 'all' }) {
     <PageStack>
       <FigureGrid>
         <FigureCard label="Advances not yet returned" value={fmt.money(t.outstandingAdvances)} tone="pending" onClick={() => setStatus('open')} />
-        <FigureCard label="Extra advance returned" value={fmt.money(t.advanceReturnCredits)} tone="credit" hint="Returned more than the advance" onClick={() => navigate('ledgers/credit')} />
+        <FigureCard label="Extra advance returned" value={fmt.money(t.advanceReturnCredits)} tone="credit" hint="Returned more than the advance" onClick={() => navigate('ledgers/book', { tab: 'credit' })} />
         <FigureCard label="Late for return" value={String(overdue.length)} hint={fmt.money(sum(overdue, (a) => a.outstanding))} tone={overdue.length ? 'out' : undefined} onClick={() => setStatus('overdue')} />
         <FigureCard label="Recovered" value={String(allAdvances(books).filter((a) => a.outstanding <= 0).length)} tone="in" onClick={() => setStatus('recovered')} />
       </FigureGrid>
@@ -317,7 +343,7 @@ export function AdvancesPage({ view = 'all' }) {
             <EmptyRow colSpan={9}>No advances match.</EmptyRow>
           ) : (
             list.map((a) => (
-              <tr key={a.id} className="cursor-pointer hover:bg-[#F9FAFB]" onClick={() => navigate('ledgers/advance', { id: a.party.id })}>
+              <tr key={a.id} className="cursor-pointer hover:bg-[#F9FAFB]" onClick={() => navigate('ledgers/book', { tab: 'advance', id: a.party.id })}>
                 <Td className="whitespace-nowrap">
                   <div className="font-mono text-[12px]">{a.voucherNo}</div>
                   <div className="text-[12px] text-[#6B7280]">{fmt.date(a.date)}</div>

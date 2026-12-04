@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { computeBooks } from './engine.js';
 import { FinanceError, actorName } from './service.js';
+import { resolveRoute } from '../data/adminNavigation.js';
 import { loadBooks, saveBooks, probeSync, pushBooks, pullBooks, revisionOf, normalizeBooks } from './store.js';
 import { makeFormatters } from './format.js';
 import { loadSettings, saveSettings as persistSettings } from '../utils/settingsStorage.js';
@@ -17,7 +18,7 @@ function parseHash() {
   const raw = (window.location.hash || '').replace(/^#\/?/, '');
   const [path, query = ''] = raw.split('?');
   const params = Object.fromEntries(new URLSearchParams(query));
-  return { path: path || 'dashboard/overview', params };
+  return resolveRoute({ path: path || 'dashboard/overview', params });
 }
 
 export function buildHref(path, params = {}) {

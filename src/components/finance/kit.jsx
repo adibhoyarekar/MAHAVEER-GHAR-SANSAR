@@ -397,6 +397,52 @@ export function ConfirmDialog({ title, message, confirmLabel = 'Confirm', danger
 
 /* ---- small layout helpers ---- */
 
+/** A titled box that keeps one part of a form visibly apart from the next. */
+export function FormSection({ title, hint, children }) {
+  return (
+    <section className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white">
+      <div className="border-b border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3 sm:px-5">
+        <h3 className="font-display text-[13.5px] font-semibold text-[#111827]">{title}</h3>
+        {hint && <p className="mt-0.5 text-[12px] leading-relaxed text-[#6B7280]">{hint}</p>}
+      </div>
+      <div className="space-y-4 px-4 py-4 sm:px-5 sm:py-5">{children}</div>
+    </section>
+  );
+}
+
+/** Pick one of a few big options. Disabled options explain themselves. */
+export function ChoiceGroup({ label, options, value, onChange }) {
+  const tones = {
+    in: 'border-[#047857] bg-[#ECFDF5] ring-[#047857]/20',
+    out: 'border-[#B91C1C] bg-[#FEF2F2] ring-[#B91C1C]/20',
+    neutral: 'border-[#0F3D2E] bg-[#0F3D2E]/5 ring-[#0F3D2E]/20',
+  };
+  return (
+    <div role="radiogroup" aria-label={label}>
+      <div className="mb-2 text-[12px] font-medium text-[#4B5563]">{label}</div>
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        {options.map((o) => {
+          const on = value === o.id;
+          return (
+            <button
+              key={o.id}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              disabled={o.disabled}
+              onClick={() => onChange(o.id)}
+              className={`rounded-xl border px-4 py-3 text-left transition focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-45 ${on ? `ring-2 ${tones[o.tone || 'neutral']}` : 'border-[#D1D5DB] bg-white hover:border-[#9CA3AF]'}`}
+            >
+              <span className="block text-[14px] font-semibold text-[#111827]">{o.label}</span>
+              <span className="mt-0.5 block text-[12px] leading-snug text-[#4B5563]">{o.disabled ? 'Ask the Admin for access.' : o.hint}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function Tabs({ tabs, value, onChange }) {
   return (
     <div className="flex gap-1 overflow-x-auto rounded-xl bg-[#F3F4F6] p-1 [scrollbar-width:none] sm:flex-wrap" role="tablist">
