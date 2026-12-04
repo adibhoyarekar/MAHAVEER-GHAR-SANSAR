@@ -20,7 +20,7 @@ import { PartySettlementPage, PendingMoneyPage, SettlementDashboard, SettlementH
 import { CashBookPage, CompanyCashPage, DayClosingPage } from './CashPages.jsx';
 import { AnalyticsOverview, ContributionVisualPage, CustomGroupPage, MoneyFlowPage, PartyVisualPage, SettlementVisualPage, TimelinePage } from './AnalyticsPages.jsx';
 import { ReportPage } from './ReportsPage.jsx';
-import { AuditPage, BackupPage, CategoriesPage, CompanySettingsPage, DataManagementPage, ImportExportPage, UsersPage, VoucherSettingsPage } from './AdminPages.jsx';
+import { AuditPage, BackupPage, DataManagementPage, ImportExportPage, UsersPage, VoucherSettingsPage } from './AdminPages.jsx';
 
 const PAGES = {
   'dashboard/overview': (r) => <Dashboard key={r.params.period || 'overview'} period={r.params.period} />,
@@ -49,9 +49,7 @@ const PAGES = {
   'visual/settlement': () => <SettlementVisualPage />,
   ...Object.fromEntries(Object.keys(REPORTS).map((id) => [`reports/${id}`, () => <ReportPage key={id} report={id} />])),
   'admin/users': () => <UsersPage />,
-  'admin/company': () => <CompanySettingsPage />,
   'admin/vouchers': () => <VoucherSettingsPage />,
-  'admin/categories': () => <CategoriesPage />,
   'admin/import-export': () => <ImportExportPage />,
   'admin/backup': () => <BackupPage />,
   'admin/audit': () => <AuditPage />,
