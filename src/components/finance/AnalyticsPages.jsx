@@ -375,7 +375,7 @@ export function CustomGroupPage() {
             <legend className="mb-1.5 text-[12px] font-medium text-[#4B5563]">Include</legend>
             {[
               ['contribution', 'Contribution account'],
-              ['credit', 'Money owed account'],
+              ['credit', 'To pay back account'],
               ['cash', 'Cash transactions'],
               ['settlement', 'Settle-ups'],
             ].map(([k, l]) => (
@@ -458,7 +458,7 @@ function GroupResult({ sel, onParty }) {
   const show = (t) => type === 'all' || type === t;
   const memberTable = {
     title: `Members — ${title}`,
-    columns: [{ label: 'Party' }, { label: 'Amount due', align: 'right' }, { label: 'Paid', align: 'right' }, { label: 'Balance left', align: 'right' }, { label: 'Money owed', align: 'right' }],
+    columns: [{ label: 'Party' }, { label: 'Amount due', align: 'right' }, { label: 'Paid', align: 'right' }, { label: 'Balance left', align: 'right' }, { label: 'To pay back', align: 'right' }],
     rows: data.members.map((m) => [m.name, fmt.money(m.contributionDue), fmt.money(m.paid), fmt.money(m.outstanding), fmt.money(m.credit)]),
     totalRow: ['Total', fmt.money(sum(data.members, (m) => m.contributionDue)), fmt.money(sum(data.members, (m) => m.paid)), fmt.money(s.memberOutstanding), fmt.money(s.totalCredits)],
   };
@@ -477,7 +477,7 @@ function GroupResult({ sel, onParty }) {
         <FigureCard label="Contribution charges" value={fmt.money(s.contributionCharges)} />
         <FigureCard label="Contributions received" value={fmt.money(s.contributionsReceived)} tone="in" />
         <FigureCard label="Total contribution still unpaid" value={fmt.money(s.grossOutstanding)} tone="out" hint={s.groupPool ? `After ${fmt.money(s.groupPool)} not yet split group receipt` : undefined} />
-        <FigureCard label="Money owed to parties" value={fmt.money(s.totalCredits)} tone="credit" />
+        <FigureCard label="To pay back to parties" value={fmt.money(s.totalCredits)} tone="credit" />
         <FigureCard label="Cash received" value={fmt.money(s.cashReceived)} tone="in" />
         <FigureCard label="Cash paid" value={fmt.money(s.cashPaid)} tone="out" />
       </div>
@@ -488,7 +488,7 @@ function GroupResult({ sel, onParty }) {
       )}
       <Panel>
         <PanelHeader title="Individual members" description="Each party separately. Click a party to open its own diagrams." actions={<ExportMenu title={`Group visualization — ${title}`} getTables={() => [memberTable, flowTable(data.flow, fmt, 'Group money flow')]} filterLine={fl} />} />
-        <Table head={<><Th mobile="wide">Party</Th>{sel.contribution && <><Th align="right">Amount due</Th><Th align="right">Paid</Th><Th align="right">Balance left</Th></>}{sel.credit && <Th align="right">Money owed</Th>}{sel.settlement && <><Th align="right">To collect</Th><Th align="right">To pay back</Th></>}</>}>
+        <Table head={<><Th mobile="wide">Party</Th>{sel.contribution && <><Th align="right">Amount due</Th><Th align="right">Paid</Th><Th align="right">Balance left</Th></>}{sel.credit && <Th align="right">Total to pay back</Th>}{sel.settlement && <><Th align="right">To collect</Th><Th align="right">To pay back</Th></>}</>}>
           {data.members.map((m) => (
             <tr key={m.partyId} className="cursor-pointer hover:bg-[#F9FAFB]" onClick={() => onParty(m.partyId)}>
               <Td className="font-medium">{m.name}</Td>
@@ -610,7 +610,7 @@ export function ContributionVisualPage() {
         }
         chart={<HBarChart rows={rows.map((s) => ({ key: s.party.id, label: s.party.name, paid: s.contribution.applied, outstanding: maxMoney(s.contribution.outstanding, 0) }))} parts={[{ key: 'paid', label: 'Applied', color: SERIES.in }, { key: 'outstanding', label: 'Balance left', color: SERIES.out }]} onSelect={(r) => navigate('ledgers/contribution', { id: r.key })} />}
         table={
-          <Table head={<><Th mobile="wide">Party</Th><Th align="right">Due</Th><Th align="right">Received</Th><Th align="right">Balance left</Th><Th align="right">Money owed</Th></>}>
+          <Table head={<><Th mobile="wide">Party</Th><Th align="right">Due</Th><Th align="right">Received</Th><Th align="right">Balance left</Th><Th align="right">To pay back</Th></>}>
             {rows.map((s) => (
               <tr key={s.party.id} className="cursor-pointer hover:bg-[#F9FAFB]" onClick={() => navigate('ledgers/contribution', { id: s.party.id })}>
                 <Td>{s.party.name}</Td>
