@@ -20,7 +20,7 @@ export const NAV_SECTIONS = [
     label: 'Dashboard',
     icon: LayoutDashboard,
     pages: [
-      { id: 'overview', label: 'Overview', perm: 'viewDashboard' },
+      { id: 'overview', label: 'Dashboard Overview', perm: 'viewDashboard' },
     ],
   },
   {
@@ -29,7 +29,6 @@ export const NAV_SECTIONS = [
     icon: Users,
     pages: [
       { id: 'all', label: 'All Parties', perm: 'viewParties' },
-      { id: 'add', label: 'Add Party', perm: 'addParty' },
       { id: 'groups', label: 'Party Groups', perm: 'viewParties' },
       { id: 'details', label: 'Party Details', perm: 'viewParties' },
       { id: 'import', label: 'Party Import', perm: 'importRecords' },

@@ -24,7 +24,6 @@ import { AuditPage, BackupPage, CategoriesPage, CompanySettingsPage, DataManagem
 const PAGES = {
   'dashboard/overview': (r) => <Dashboard key={r.params.period || 'overview'} period={r.params.period} />,
   'parties/all': () => <PartiesList />,
-  'parties/add': () => <PartyForm key="new" />,
   'parties/groups': () => <GroupsPage />,
   'parties/details': () => <PartyDetails />,
   'parties/import': () => <ImportExportPage />,
@@ -61,6 +60,7 @@ const PAGES = {
 
 /** Pages reached by link only (not in the sidebar). */
 const HIDDEN = {
+  'parties/add': { title: 'Add party', section: 'Party Management', perm: 'addParty', render: () => <PartyForm key="new" /> },
   'parties/edit': { title: 'Edit party', section: 'Party Management', perm: 'editParty', render: (r) => <PartyForm key={r.params.id} partyId={r.params.id} /> },
 };
 
@@ -147,6 +147,22 @@ function Sidebar({ mobileOpen, onClose, onSignOut, user, access }) {
             const Icon = s.icon;
             const isOpen = open.has(s.id);
             const active = current === s.id;
+            if (s.pages.length === 1) {
+              const path = `${s.id}/${s.pages[0].id}`;
+              return (
+                <div key={s.id} className="mb-0.5">
+                  <a
+                    href={`#/${path}`}
+                    onClick={(e) => { e.preventDefault(); go(path); }}
+                    aria-current={route.path === path ? 'page' : undefined}
+                    className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-semibold transition ${route.path === path ? 'bg-[#0F3D2E] text-white' : 'text-[#374151] hover:bg-[#F3F4F6]'}`}
+                  >
+                    <Icon className={`h-4 w-4 shrink-0 ${route.path === path ? 'text-white' : 'text-[#6B7280]'}`} />
+                    <span className="flex-1 truncate">{s.pages[0].label}</span>
+                  </a>
+                </div>
+              );
+            }
             return (
               <div key={s.id} className="mb-0.5">
                 <button
