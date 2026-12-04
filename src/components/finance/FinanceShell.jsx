@@ -5,7 +5,6 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight, BookOpen, ChevronDown, Cloud, CloudOff, Download, HandCoins, HardDrive, LayoutGrid, LogOut, Menu, Plus, ReceiptText, Search, Undo2, Users, Wallet, X } from 'lucide-react';
-import { BrandHeader } from '../BrandHeader';
 import { NAV_SECTIONS, allowed, findPage } from '../../data/adminNavigation.js';
 import { useFinance } from '../../finance/FinanceContext.jsx';
 import { REPORTS } from './ReportsPage.jsx';
@@ -152,45 +151,60 @@ function Sidebar({ mobileOpen, onClose, onSignOut, user, access }) {
     onClose();
   };
   const initials = (user.name || user.email).split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
+  // A hairline before these sections groups the menu: daily work, then
+  // cash and insight, then administration.
+  const startsGroup = new Set(['cashmgmt', 'admin']);
   return (
     <>
-      {mobileOpen && <div className="fixed inset-0 z-30 bg-black/30 lg:hidden" onClick={onClose} aria-hidden="true" />}
-      <aside aria-label="Main navigation" className={`fixed inset-y-0 left-0 z-40 flex w-[264px] shrink-0 flex-col border-r border-[#E5E7EB] bg-white transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-        <div className="flex items-center justify-between px-5 py-5">
-          <BrandHeader />
-          <button type="button" onClick={onClose} aria-label="Close navigation menu" className="rounded-lg p-1.5 text-[#6B7280] hover:bg-[#F3F4F6] lg:hidden">
-            <X className="h-4 w-4" />
+      {mobileOpen && <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={onClose} aria-hidden="true" />}
+      <aside aria-label="Main navigation" className={`fixed inset-y-0 left-0 z-40 flex w-[288px] max-w-[86vw] shrink-0 flex-col bg-[#0F3D2E] text-white transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:w-[264px] lg:max-w-none lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+        <div className="flex items-center justify-between px-5 pb-4 pt-5">
+          <div className="flex items-center gap-3">
+            <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#0F3D2E]" aria-hidden="true">
+              <span className="font-display text-lg font-extrabold tracking-tight">L</span>
+              <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+            </div>
+            <div className="leading-tight">
+              <div className="font-display text-[17px] font-bold tracking-tight">LedgerFlow</div>
+              <div className="text-[11.5px] text-white/60">Cash books</div>
+            </div>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close navigation menu" className="rounded-lg p-1.5 text-white/60 hover:bg-white/10 hover:text-white lg:hidden">
+            <X className="h-5 w-5" />
           </button>
         </div>
-        <nav className="flex-1 overflow-y-auto px-3 pb-4">
+        <nav className="flex-1 overflow-y-auto px-3 pb-4 [scrollbar-color:rgba(255,255,255,0.2)_transparent] [scrollbar-width:thin]">
           {sections.map((s) => {
             const Icon = s.icon;
             const isOpen = open.has(s.id);
             const active = current === s.id;
             return (
-              <div key={s.id} className="mb-0.5">
+              <div key={s.id} className={startsGroup.has(s.id) ? 'mt-2 border-t border-white/10 pt-2' : ''}>
                 <button
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => setOpen((x) => { const n = new Set(x); if (n.has(s.id)) n.delete(s.id); else n.add(s.id); return n; })}
-                  className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-semibold transition ${active ? 'text-[#0F3D2E]' : 'text-[#374151] hover:bg-[#F3F4F6]'}`}
+                  className={`group flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-[13.5px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${active ? 'text-white' : 'text-white/75 hover:bg-white/[0.06] hover:text-white'}`}
                 >
-                  <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-[#0F3D2E]' : 'text-[#6B7280]'}`} />
+                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition ${active ? 'bg-white text-[#0F3D2E]' : 'bg-white/[0.08] text-white/80 group-hover:bg-white/[0.12]'}`}>
+                    <Icon className="h-[17px] w-[17px]" />
+                  </span>
                   <span className="flex-1 truncate">{s.label}</span>
-                  <ChevronDown className={`h-3.5 w-3.5 text-[#9CA3AF] transition ${isOpen ? 'rotate-180' : ''}`} />
+                  <ChevronDown className={`h-4 w-4 text-white/40 transition ${isOpen ? 'rotate-180' : ''}`} />
                 </button>
                 {isOpen && (
-                  <ul className="mb-2 ml-[18px] border-l border-[#E5E7EB] pl-2">
+                  <ul className="mb-1.5 ml-[23px] mt-0.5 border-l border-white/15 pl-3">
                     {s.pages.map((p) => {
                       const path = `${s.id}/${p.id}`;
                       const on = route.path === path;
                       return (
-                        <li key={p.id}>
+                        <li key={p.id} className="relative">
+                          {on && <span className="absolute -left-[16.5px] top-1/2 h-2 w-2 -translate-y-1/2 rounded-full bg-[#34D399] ring-4 ring-[#0F3D2E]" aria-hidden="true" />}
                           <a
                             href={`#/${path}`}
                             onClick={(e) => { e.preventDefault(); go(path); }}
                             aria-current={on ? 'page' : undefined}
-                            className={`block rounded-md px-2.5 py-1.5 text-[13px] transition ${on ? 'bg-[#0F3D2E] font-semibold text-white' : 'text-[#4B5563] hover:bg-[#F3F4F6] hover:text-[#111827]'}`}
+                            className={`block rounded-lg px-2.5 py-1.5 text-[13px] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${on ? 'bg-white/[0.12] font-semibold text-white' : 'text-white/65 hover:bg-white/[0.06] hover:text-white'}`}
                           >
                             {p.label}
                           </a>
@@ -203,16 +217,16 @@ function Sidebar({ mobileOpen, onClose, onSignOut, user, access }) {
             );
           })}
         </nav>
-        <div className="border-t border-[#E5E7EB] p-4">
-          <div className="flex items-center justify-between gap-2 rounded-xl bg-[#F9FAFB] px-2.5 py-2">
+        <div className="border-t border-white/10 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-white/[0.07] px-2.5 py-2">
             <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0F3D2E] text-xs font-bold text-white">{initials}</div>
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-xs font-bold text-[#0F3D2E]">{initials}</div>
               <div className="min-w-0 leading-tight">
-                <div className="truncate text-xs font-semibold text-[#111827]">{user.name}</div>
-                <div className="truncate text-[11px] text-[#6B7280]">{access.isAdmin ? 'Admin' : access.user?.role || 'User'}</div>
+                <div className="truncate text-[13px] font-semibold">{user.name}</div>
+                <div className="truncate text-[11.5px] text-white/60">{access.isAdmin ? 'Admin' : access.user?.role || 'User'}</div>
               </div>
             </div>
-            <button type="button" onClick={onSignOut} title="Sign out" aria-label="Sign out" className="rounded-lg p-1.5 text-[#6B7280] hover:bg-white hover:text-red-600">
+            <button type="button" onClick={onSignOut} title="Sign out" aria-label="Sign out" className="rounded-lg p-2 text-white/60 hover:bg-white/10 hover:text-white">
               <LogOut className="h-4 w-4" />
             </button>
           </div>
