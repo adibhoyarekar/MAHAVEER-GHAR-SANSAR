@@ -28,7 +28,6 @@ const PAGES = {
   'parties/details': () => <PartyDetails />,
   'parties/import': () => <ImportExportPage />,
   'cash/all': () => <TransactionsPage key="all" />,
-  'cash/new': (r) => <CashEntryPage key={`${r.params.type || ''}-${r.params.who || ''}`} />,
   'cash/due': () => <ContributionDueForm />,
   'ledgers/all': () => <AllLedgers />,
   'ledgers/book': (r) => <AccountBookPage key={`${r.params.tab || 'contribution'}-${r.params.id || ''}`} />,
@@ -60,6 +59,7 @@ const PAGES = {
 
 /** Pages reached by link only (not in the sidebar). */
 const HIDDEN = {
+  'cash/new': { title: 'New Cash Entry', section: 'Cash Transactions', perm: ['createCashReceipt', 'createCashPayment', 'createCombinedReceipt', 'createCombinedPayment'], render: (r) => <CashEntryPage key={`${r.params.type || ''}-${r.params.who || ''}`} /> },
   'parties/add': { title: 'Add party', section: 'Party Management', perm: 'addParty', render: () => <PartyForm key="new" /> },
   'parties/edit': { title: 'Edit party', section: 'Party Management', perm: 'editParty', render: (r) => <PartyForm key={r.params.id} partyId={r.params.id} /> },
 };
@@ -97,7 +97,7 @@ export function FinanceShell({ onSignOut, installPrompt, onInstallClick }) {
   } else if (hidden) {
     title = hidden.title;
     sectionLabel = hidden.section;
-    body = can(hidden.perm) ? hidden.render(route) : <NoAccess />;
+    body = [].concat(hidden.perm).some((p) => can(p)) ? hidden.render(route) : <NoAccess />;
   }
 
   useEffect(() => {

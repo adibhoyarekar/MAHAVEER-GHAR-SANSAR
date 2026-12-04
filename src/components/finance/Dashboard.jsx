@@ -4,7 +4,7 @@
  * are as on today; cash flows follow the date filter.
  */
 import { useMemo, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { Plus, RefreshCw } from 'lucide-react';
 import { useFinance } from '../../finance/FinanceContext.jsx';
 import { cashForPeriod, dailyCashSummary } from '../../finance/engine.js';
 import { cashBalanceSeries, cashPieces, monthlyCash } from '../../finance/viz.js';
@@ -19,7 +19,8 @@ const chip = (on) =>
   `shrink-0 rounded-full border px-3.5 py-1.5 text-[12.5px] font-semibold transition ${on ? 'border-[#0F3D2E] bg-[#0F3D2E] text-white' : 'border-[#D1D5DB] bg-white text-[#374151] hover:border-[#9CA3AF]'}`;
 
 export function Dashboard({ period: startPeriod }) {
-  const { state, books, fmt, navigate, reload, isAdmin, actor, replaceState } = useFinance();
+  const { state, books, fmt, navigate, reload, isAdmin, actor, replaceState, can } = useFinance();
+  const canEnterCash = ['createCashReceipt', 'createCashPayment', 'createCombinedReceipt', 'createCombinedPayment'].some((p) => can(p));
   const booksEmpty = state.parties.length === 0 && state.transactions.length === 0;
   const loadDemo = () => {
     const { state: demo } = buildDemoState(actor, { date: todayIso() });
@@ -85,6 +86,13 @@ export function Dashboard({ period: startPeriod }) {
 
   return (
     <PageStack>
+      {canEnterCash && (
+        <div className="flex justify-end">
+          <button type="button" className={`${buttonPrimary} whitespace-nowrap`} onClick={() => navigate('cash/new')}>
+            <Plus className="h-4 w-4" /> New cash entry
+          </button>
+        </div>
+      )}
       <TermsHelp />
       {booksEmpty && isAdmin && (
         <Notice title="The books are empty">
