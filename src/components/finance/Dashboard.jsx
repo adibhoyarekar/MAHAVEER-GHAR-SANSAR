@@ -188,8 +188,8 @@ export function Dashboard({ view = 'overview' }) {
         <ChartPanel title="Party outstanding balances" description="Contribution unpaid today">
           <HBarChart rows={charts.outstanding} parts={[{ key: 'contribution', label: 'Amount due', color: SERIES.out }]} onSelect={openParty} />
         </ChartPanel>
-        <ChartPanel title="Money owed to parties, by party" description="Money to pay back to parties today">
-          <DonutChart slices={charts.credits} centerLabel="Money owed" onSelect={(s) => navigate('ledgers/credit', { id: s.key })} />
+        <ChartPanel title="Due to parties, by party" description="Money due to parties today">
+          <DonutChart slices={charts.credits} centerLabel="Due to party" onSelect={(s) => navigate('ledgers/credit', { id: s.key })} />
         </ChartPanel>
         <ChartPanel title="Group-wise contribution performance" description="Due, received (including not yet split group receipts) and outstanding">
           <BarChart data={charts.groups} series={[{ key: 'due', label: 'Due', color: SERIES.neutral }, { key: 'received', label: 'Received', color: SERIES.in }, { key: 'outstanding', label: 'Balance left', color: SERIES.out }]} onSelect={(d) => navigate('visual/custom', { group: d.key })} />

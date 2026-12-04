@@ -91,7 +91,7 @@ export function PartyProfile({ partyId, initialTab = 'statement' }) {
         tabs={[
           { id: 'statement', label: 'Complete statement' },
           { id: 'contribution', label: 'Contribution account' },
-          { id: 'credit', label: 'Money owed account' },
+          { id: 'credit', label: 'Due to party account' },
           { id: 'visual', label: 'Diagrams' },
           { id: 'settlement', label: 'Settle-up' },
         ]}
@@ -169,7 +169,7 @@ export function PartyStatement({ partyId }) {
         ['Contribution unpaid at end', fmt.money(maxMoney(contributionPeriod.closing, 0))],
         ['Money available', fmt.money(s.totalCredit)],
       ],
-      columns: [{ label: 'Date' }, { label: 'Entry' }, { label: 'Account' }, { label: 'Category' }, { label: 'Description' }, { label: 'Cash in', align: 'right' }, { label: 'Cash out', align: 'right' }, { label: 'Non-cash', align: 'right' }, { label: 'Contribution unpaid after', align: 'right' }, { label: 'Money owed' }, { label: 'Status' }],
+      columns: [{ label: 'Date' }, { label: 'Entry' }, { label: 'Account' }, { label: 'Category' }, { label: 'Description' }, { label: 'Cash in', align: 'right' }, { label: 'Cash out', align: 'right' }, { label: 'Non-cash', align: 'right' }, { label: 'Contribution unpaid after', align: 'right' }, { label: 'Due to party' }, { label: 'Status' }],
       rows: rows.map((r) => [fmt.date(r.t.date), r.t.voucherNo, r.ledger, CATEGORY_LABELS[r.t.category] || r.t.category, r.t.description, r.cashIn ? fmt.money(r.cashIn) : '', r.cashOut ? fmt.money(r.cashOut) : '', !r.t.direction ? fmt.money(r.amount) : '', r.contributionAfter !== null ? fmt.money(maxMoney(r.contributionAfter, 0)) : '', r.creditNote, txStatus(r.t)]),
     },
     {
@@ -179,7 +179,7 @@ export function PartyStatement({ partyId }) {
       totalRow: ['', 'Closing', '', '', '', '', fmt.money(maxMoney(contributionPeriod.closing, 0))],
     },
     {
-      title: 'Money owed to parties',
+      title: 'Due to parties',
       columns: [{ label: 'Created' }, { label: 'Type' }, { label: 'Source' }, { label: 'Original', align: 'right' }, { label: 'Used', align: 'right' }, { label: 'Refunded', align: 'right' }, { label: 'Available', align: 'right' }, { label: 'Status' }],
       rows: s.credits.map((c) => [fmt.date(c.date), CREDIT_LABELS[c.type], c.sourceLabel, fmt.money(c.original), fmt.money(c.used), fmt.money(c.refunded), fmt.money(c.available), c.status]),
     },
@@ -208,7 +208,7 @@ export function PartyStatement({ partyId }) {
           <select id={`${uid}-l`} value={f.ledger} onChange={(e) => set({ ledger: e.target.value })} className={controlClass}>
             <option value="">All accounts</option>
             <option value="contribution">Contribution</option>
-            <option value="credit">Money owed</option>
+            <option value="credit">Due to party</option>
             <option value="cash">Other cash</option>
           </select>
         </FormField>
@@ -248,7 +248,7 @@ export function PartyStatement({ partyId }) {
               <Th align="right">Cash in</Th>
               <Th align="right">Cash out</Th>
               <Th align="right">Amount due</Th>
-              <Th>Money owed</Th>
+              <Th>Due to party</Th>
             </>
           }
         >
@@ -400,7 +400,7 @@ export function CreditLedger({ partyId }) {
       {msg && <Notice tone="success" title={msg} onClose={() => setMsg('')} />}
       <Panel>
         <PanelHeader
-          title="Money owed to parties"
+          title="Due to parties"
           description="Money the company owes this party, kept by type. A credit can be retained, refunded in cash, or (with Admin approval) used against this same party's own balance. It is never moved to another party."
           actions={
             isAdmin && (
@@ -413,7 +413,7 @@ export function CreditLedger({ partyId }) {
         <Table
           head={
             <>
-              <Th>Money owed</Th>
+              <Th>Due to party</Th>
               <Th>Type</Th>
               <Th>Source</Th>
               <Th align="right">Original</Th>

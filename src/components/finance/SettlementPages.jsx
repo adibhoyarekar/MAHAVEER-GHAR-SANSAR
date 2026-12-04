@@ -59,7 +59,7 @@ export function SettlementDashboard() {
     <PageStack>
       <FigureGrid>
         <FigureCard label="Total contribution to collect" value={fmt.money(t.grossContributionReceivable)} tone="out" onClick={() => navigate('settlement/collections')} />
-        <FigureCard label="Total money owed to parties" value={fmt.money(t.totalCredits)} tone="credit" onClick={() => navigate('settlement/credits')} />
+        <FigureCard label="Total due to parties" value={fmt.money(t.totalCredits)} tone="credit" onClick={() => navigate('settlement/credits')} />
         <FigureCard label="Total money to pay back" value={fmt.money(sum(toRefund, (x) => x.pos.amountToPay))} tone="credit" onClick={() => navigate('settlement/credits')} />
         <FigureCard label="Parties to collect from" value={String(toCollect.length)} onClick={() => navigate('settlement/collections')} />
         <FigureCard label="Parties to pay back" value={String(toRefund.length)} onClick={() => navigate('settlement/credits')} />
@@ -107,7 +107,7 @@ function PositionsTable({ title, list, columns = 'all' }) {
           <>
             <Th mobile="wide">Party</Th>
             {show('contribution') && <Th align="right">Contribution to collect</Th>}
-            {show('credit') && <Th align="right">Money owed</Th>}
+            {show('credit') && <Th align="right">Due to party</Th>}
             <Th align="right">To collect</Th>
             {show('credit') && <Th align="right">To pay back</Th>}
             <Th>Settle-up</Th>
@@ -178,7 +178,7 @@ export function PendingMoneyPage() {
         onChange={(t) => navigate('settlement/open', { tab: t })}
         tabs={[
           { id: 'collect', label: 'To collect' },
-          { id: 'owed', label: 'Money owed to parties' },
+          { id: 'owed', label: 'Due to parties' },
           { id: 'split', label: 'Not yet split' },
         ]}
       />
@@ -217,7 +217,7 @@ function PositionFields({ pos, adjustment = 0 }) {
       <ReadOnlyField label="Contribution to collect" value={fmt.money(pos.contributionReceivable)} />
       <ReadOnlyField label="Extra contribution paid" value={fmt.money(pos.contributionCredit)} />
       <ReadOnlyField label="Other amount" value={fmt.money(pos.otherCredit)} />
-      <ReadOnlyField label="Approved adjustment" value={fmt.money(adjustment)} hint="Credit used against this party’s own balance, approved by Admin from the money owed account." />
+      <ReadOnlyField label="Approved adjustment" value={fmt.money(adjustment)} hint="Credit used against this party’s own balance, approved by Admin from the due-to-party account." />
       <ReadOnlyField label="Amount to collect" value={fmt.money(pos.amountToCollect)} />
       <ReadOnlyField label="Amount to pay" value={fmt.money(pos.amountToPay)} />
     </div>

@@ -55,7 +55,7 @@ export function PartiesList() {
   const tables = () => [
     {
       title: 'Parties',
-      columns: [{ label: 'Code' }, { label: 'Name' }, { label: 'Type' }, { label: 'Group' }, { label: 'Mobile' }, { label: 'City' }, { label: 'Amount due', align: 'right' }, { label: 'Money owed', align: 'right' }, { label: 'Status' }],
+      columns: [{ label: 'Code' }, { label: 'Name' }, { label: 'Type' }, { label: 'Group' }, { label: 'Mobile' }, { label: 'City' }, { label: 'Amount due', align: 'right' }, { label: 'Due to party', align: 'right' }, { label: 'Status' }],
       rows: list.map((p) => {
         const x = figures(p);
         return [p.code, p.name, p.type, groups.get(p.groupId)?.name || '', p.mobile, p.city, fmt.money(x.due), fmt.money(x.credit), p.status];
@@ -117,7 +117,7 @@ export function PartiesList() {
               <Th>Type</Th>
               <Th>Group</Th>
               <Th align="right">Amount due</Th>
-              <Th align="right">Money owed</Th>
+              <Th align="right">Due to party</Th>
               <Th>Status</Th>
             </>
           }

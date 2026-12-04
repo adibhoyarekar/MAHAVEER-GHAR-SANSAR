@@ -120,7 +120,7 @@ function PreviewDialog({ preview, onClose, onPost, busy }) {
   const rows = [
     ['Company cash', before.totals.currentCash, after.totals.currentCash],
     ['Total contribution to collect', before.totals.grossContributionReceivable, after.totals.grossContributionReceivable],
-    ['Money owed to parties', before.totals.totalCredits, after.totals.totalCredits],
+    ['Due to parties', before.totals.totalCredits, after.totals.totalCredits],
     ['Receipts not yet split', before.totals.unallocatedReceipts, after.totals.unallocatedReceipts],
   ];
   const partyIds = [...new Set((record.allocations || []).map((a) => a.partyId))];
@@ -173,7 +173,7 @@ function PreviewDialog({ preview, onClose, onPost, busy }) {
                 <tr>
                   <th className="px-4 py-2 text-left font-semibold">Party</th>
                   <th className="px-4 py-2 text-right font-semibold">Amount due</th>
-                  <th className="px-4 py-2 text-right font-semibold">Money owed</th>
+                  <th className="px-4 py-2 text-right font-semibold">Due to party</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F3F4F6]">
@@ -360,7 +360,7 @@ function QuickCashEntry({ fixedDirection, onSeveral }) {
         ? 'Contribution account'
         : 'Company cash only'
     : form.paymentCategory === 'refund' || form.paymentCategory === 'settlement'
-      ? 'Money owed to party'
+      ? 'Due to party'
       : 'Company cash only (expense)';
 
   if (!permitted) {
