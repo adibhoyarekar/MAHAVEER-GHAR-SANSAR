@@ -35,6 +35,17 @@ export const CREDIT_TYPES = [
   { id: 'other_approved', label: 'Other approved credit' },
 ];
 
+/**
+ * What the screens offer. The company does not give advances, so advance
+ * choices are not shown in any form. The full lists above stay as they are
+ * because the accounting engine and old records still use them.
+ */
+export const FORM_RECEIPT_CATEGORIES = RECEIPT_CATEGORIES.filter((c) => c.id !== 'advance_return');
+export const FORM_PAYMENT_CATEGORIES = PAYMENT_CATEGORIES.filter((c) => c.id !== 'advance').map((c) =>
+  c.id === 'refund' ? { ...c, label: 'Pay back money owed to party' } : c.id === 'settlement' ? { ...c, label: 'Settle-up payment' } : c,
+);
+export const FORM_CREDIT_TYPES = CREDIT_TYPES.filter((c) => c.id !== 'excess_advance_return');
+
 export const SETTLEMENT_STATUSES = [
   'Draft',
   'Pending Approval',

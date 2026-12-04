@@ -15,12 +15,12 @@ import { DEFAULT_PREFIXES } from '../../finance/constants.js';
 import { DATE_FORMATS, DECIMAL_OPTIONS, FINANCIAL_YEAR_STARTS } from '../../utils/settingsStorage.js';
 import { readSpreadsheetFile } from '../../utils/importExcel.js';
 import { buildMultiSheetXlsx, downloadBytes } from '../../utils/exportExcel.js';
-import { IMPORT_TARGETS, applyImport, autoMap, templateHeaders, validateImport } from '../../finance/importer.js';
+import { IMPORT_TARGETS as ALL_IMPORT_TARGETS, applyImport, autoMap, templateHeaders, validateImport } from '../../finance/importer.js';
 import { backupFileName, buildBackup, downloadJson, loadSafetySnapshot, readBackup, saveSafetySnapshot } from '../../finance/backup.js';
 import { applyMigration, markMigrationDone, migrationRecord, previewMigration, VOUCHER_MAPPING } from '../../finance/migration.js';
-import { buildCustomerDemoState, buildDemoState, buildSampleState } from '../../finance/sample.js';
+import { buildCustomerDemoState } from '../../finance/sample.js';
 import { saveOwnerEmail } from '../../finance/permissions.js';
-import { CATEGORY_LABELS, CREDIT_LABELS, todayIso } from '../../finance/format.js';
+import { CATEGORY_LABELS, VISIBLE_CATEGORY_LABELS, CREDIT_LABELS, todayIso } from '../../finance/format.js';
 import { maxMoney } from '../../finance/money.js';
 import {
   ConfirmDialog,
@@ -51,6 +51,13 @@ import {
   txStatus,
   usePartyMaps,
 } from './kit.jsx';
+
+// The company does not give advances, so advance permissions and advance imports are not offered.
+const SHOWN_PERMISSIONS = PERMISSIONS.filter((p) => !['giveAdvance', 'recordAdvanceReturn'].includes(p.id));
+const IMPORT_TARGETS = ALL_IMPORT_TARGETS.filter((t) => !['advances', 'returns'].includes(t.id)).map((t) => ({
+  ...t,
+  fields: t.fields.filter((f) => !/Advance/.test(f.key)),
+}));
 
 /* ------------------------------------------------------------------ */
 /* Users                                                               */
@@ -165,7 +172,7 @@ export function UsersPage() {
 function UserDialog({ user: u, setUser, errors, onSave, onClose }) {
   const { fmt } = useFinance();
   const set = (patch) => setUser({ ...u, ...patch });
-  const groups = useMemo(() => [...new Set(PERMISSIONS.map((p) => p.group))], []);
+  const groups = useMemo(() => [...new Set(SHOWN_PERMISSIONS.map((p) => p.group))], []);
   const toggle = (id) => set({ accessMode: 'Custom', permissions: u.permissions.includes(id) ? u.permissions.filter((x) => x !== id) : [...u.permissions, id] });
   return (
     <Dialog
@@ -257,7 +264,7 @@ function UserDialog({ user: u, setUser, errors, onSave, onClose }) {
               {groups.map((g) => (
                 <fieldset key={g} className="rounded-xl border border-[#E5E7EB] p-3">
                   <legend className="px-1 text-[12px] font-semibold text-[#4B5563]">{g}</legend>
-                  {PERMISSIONS.filter((p) => p.group === g).map((p) => {
+                  {SHOWN_PERMISSIONS.filter((p) => p.group === g).map((p) => {
                     const adminOnly = ADMIN_ONLY.includes(p.id);
                     return (
                       <label key={p.id} className={`flex items-center gap-2 py-0.5 text-[13px] ${adminOnly ? 'text-[#9CA3AF]' : 'text-[#374151]'}`}>
@@ -441,13 +448,12 @@ export function CategoriesPage() {
   const { settings, saveSettings } = useFinance();
   const lists = [
     ['expenseCategories', 'Expense categories', 'Used for company cash payments that are not to a party.'],
-    ['advancePurposes', 'Advance purposes', 'Offered when giving an advance.'],
     ['contributionCategories', 'Contribution categories', 'Offered when recording contribution dues.'],
   ];
   return (
     <PageStack>
       <Notice tone="info" title="Fixed accounting categories">
-        Receipts are always Contribution, Advance return or Other. Payments are Advance, Expense, Pay back to party, Settle-up or Other. Those drive the accounts and cannot be renamed. The lists below are descriptive labels you can change.
+        Receipts are always Contribution or Other. Payments are Expense, Pay back to party, Settle-up or Other. Those drive the accounts and cannot be renamed. The lists below are descriptive labels you can change.
       </Notice>
       {lists.map(([key, title, hint]) => (
         <ListEditor key={key} title={title} hint={hint} values={settings[key] || []} onSave={(values) => saveSettings({ ...settings, [key]: values }, `Changed ${title.toLowerCase()}.`)} />
@@ -455,10 +461,10 @@ export function CategoriesPage() {
       <Panel>
         <PanelHeader title="Built-in categories" />
         <PanelBody className="flex flex-wrap gap-2">
-          {Object.values(CATEGORY_LABELS).map((l) => (
+          {Object.values(VISIBLE_CATEGORY_LABELS).map((l) => (
             <Pill key={l}>{l}</Pill>
           ))}
-          {Object.values(CREDIT_LABELS).map((l) => (
+          {Object.entries(CREDIT_LABELS).filter(([k]) => k !== 'excess_advance_return').map(([, l]) => (
             <Pill key={l} tone="purple">
               {l}
             </Pill>
@@ -548,10 +554,9 @@ export function ImportExportPage() {
   };
   const workbook = () => {
     const sheets = [
-      { name: 'Summary', rows: [['Item', 'Amount'], ['Current cash', books.totals.currentCash], ['Total contribution to collect', books.totals.grossContributionReceivable], ['Extra contribution paid', books.totals.contributionCredits], ['Advances not yet returned', books.totals.outstandingAdvances], ['Extra advance returned', books.totals.advanceReturnCredits], ['Receipts not yet split', books.totals.unallocatedReceipts]] },
-      { name: 'Parties', rows: [['Code', 'Name', 'Type', 'Mobile', 'Email', 'City', 'Group', 'Status', 'Old unpaid amount', 'Old advance not yet returned'], ...state.parties.map((p) => [p.code, p.name, p.type, p.mobile, p.email, p.city, groups.get(p.groupId)?.name || '', p.status, p.openingContributionDue || 0, p.openingAdvanceReceivable || 0])] },
+      { name: 'Summary', rows: [['Item', 'Amount'], ['Current cash', books.totals.currentCash], ['Total contribution to collect', books.totals.grossContributionReceivable], ['Extra contribution paid', books.totals.contributionCredits], ['Receipts not yet split', books.totals.unallocatedReceipts]] },
+      { name: 'Parties', rows: [['Code', 'Name', 'Type', 'Mobile', 'Email', 'City', 'Group', 'Status', 'Old unpaid amount'], ...state.parties.map((p) => [p.code, p.name, p.type, p.mobile, p.email, p.city, groups.get(p.groupId)?.name || '', p.status, p.openingContributionDue || 0])] },
       { name: 'Contribution Account', rows: [['Party', 'Date', 'Entry', 'Charge', 'Received', 'Correction', 'Balance created', 'Remaining'], ...[...books.parties.values()].flatMap((s) => s.entries.contribution.map((e) => [s.party.name, e.date, e.voucherNo, e.charge, e.received, e.adjustment, e.creditCreated, maxMoney(e.remaining, 0)]))] },
-      { name: 'Advance Account', rows: [['Party', 'Date', 'Entry', 'Given', 'Returned', 'Applied', 'Extra returned', 'Balance left'], ...[...books.parties.values()].flatMap((s) => s.entries.advance.map((e) => [s.party.name, e.date, e.voucherNo, e.given, e.returned, e.applied, e.excessCredit, maxMoney(e.outstanding, 0)]))] },
       { name: 'Party Credits', rows: [['Party', 'Date', 'Type', 'Source', 'Original', 'Used', 'Refunded', 'Available', 'Status'], ...[...books.parties.values()].flatMap((s) => s.credits.map((c) => [s.party.name, c.date, CREDIT_LABELS[c.type], c.sourceLabel, c.original, c.used, c.refunded, c.available, c.status]))] },
       { name: 'Transactions', rows: [['Date', 'Entry', 'Transaction ID', 'Kind', 'Category', 'Party', 'Amount', 'Description', 'Entered by', 'Status'], ...state.transactions.map((t) => [t.date, t.voucherNo, t.id, t.kind, CATEGORY_LABELS[t.category] || t.category, partyNames(t, parties, groups), t.amount, t.description, t.createdBy, txStatus(t)])] },
       { name: 'Cash Book', rows: [['Date', 'Entry', 'Party', 'Cash in', 'Cash out', 'Balance'], ...books.cashBook.map((e) => [e.tx.date, e.tx.voucherNo, partyNames(e.tx, parties, groups), e.cashIn, e.cashOut, e.balance])] },
@@ -568,7 +573,7 @@ export function ImportExportPage() {
   return (
     <PageStack>
       <Panel>
-        <PanelHeader title="Export all books" description="One Excel workbook with separate sheets: Summary, Parties, Contribution Account, Advance Account, Money Owed to Parties, Transactions, Cash Book, Settle-ups and End-of-Day Closing." actions={<button type="button" className={buttonPrimary} onClick={workbook}>Download workbook</button>} />
+        <PanelHeader title="Export all books" description="One Excel workbook with separate sheets: Summary, Parties, Contribution Account, Money Owed to Parties, Transactions, Cash Book, Settle-ups and End-of-Day Closing." actions={<button type="button" className={buttonPrimary} onClick={workbook}>Download workbook</button>} />
       </Panel>
       {can('importRecords') && (
         <Panel>
@@ -727,7 +732,7 @@ export function BackupPage() {
       {error && <Notice tone="error" title={error} onClose={() => setError('')} />}
       {msg && <Notice tone="success" title={msg} onClose={() => setMsg('')} />}
       <Panel>
-        <PanelHeader title="Backup" description="A version 2 JSON file with parties, groups, transactions (with allocations), settle-ups, cash verifications, day closings, audit events, settings and users. Ledgers, advances, credits and the cash book are recalculated from these." actions={<button type="button" className={buttonPrimary} onClick={backup}>Download backup</button>} />
+        <PanelHeader title="Backup" description="A version 2 JSON file with parties, groups, transactions (with allocations), settle-ups, cash verifications, day closings, audit events, settings and users. Ledgers, credits and the cash book are recalculated from these." actions={<button type="button" className={buttonPrimary} onClick={backup}>Download backup</button>} />
       </Panel>
       {isAdmin && (
         <Panel>
@@ -961,25 +966,9 @@ export function DataManagementPage() {
             disabled={!empty || !isAdmin}
             onClick={() => {
               try {
-                const { state: demo } = buildDemoState(actor, { date: todayIso() });
-                replaceState({ ...demo, audit: [...(state.audit || []), ...(demo.audit || [])] });
-                setMsg('Demo data loaded: 2 parties and 6 transactions.');
-              } catch (e) {
-                setError(e.message);
-              }
-            }}
-          >
-            Load demo data (2 parties)
-          </button>
-          <button
-            type="button"
-            className={buttonPrimary}
-            disabled={!empty || !isAdmin}
-            onClick={() => {
-              try {
                 const { state: demo } = buildCustomerDemoState(actor, { date: todayIso() });
                 replaceState({ ...demo, audit: [...(state.audit || []), ...(demo.audit || [])] });
-                setMsg('Demo data loaded: 10 parties and 11 transactions.');
+                setMsg('Demo data loaded: 10 parties and 12 transactions.');
               } catch (e) {
                 setError(e.errors ? e.errors[0].message : e.message);
               }
@@ -987,24 +976,8 @@ export function DataManagementPage() {
           >
             Load demo data (10 parties)
           </button>
-          <button
-            type="button"
-            className={buttonSecondary}
-            disabled={!empty || !isAdmin}
-            onClick={() => {
-              try {
-                const { state: sample } = buildSampleState(actor, { date: todayIso() });
-                replaceState({ ...sample, audit: [...(state.audit || []), ...(sample.audit || [])] });
-                setMsg('Sample data loaded.');
-              } catch (e) {
-                setError(e.message);
-              }
-            }}
-          >
-            Load accounting test sample
-          </button>
           </div>
-          <p className="text-[12px] text-[#6B7280]">Demo data (2 parties): Demo Party One and Demo Party Two, ₹5,000 opening cash, contributions, an advance and its part return, one expense and a monthly due, dated over the past week. The 10-party demo has ten named parties, ₹1,00,000 opening cash, receipts, advances and returns, expenses and a monthly charge over the past 9 days. The test sample is the small scenario the accounting checks use.</p>
+          <p className="text-[12px] text-[#6B7280]">The 10-party demo has ten named parties, ₹1,00,000 opening cash, contributions received (one group receipt not yet split), one extra payment paid back in cash, two expenses and a monthly charge, over the past 9 days.</p>
           {!empty && <p className="mt-2 text-[12px] text-[#6B7280]">The books already have records, so sample data cannot be loaded. To load it, first use Delete all financial data below (download a backup first if you need the old records).</p>}
           {empty && !isAdmin && <p className="mt-2 text-[12px] text-[#6B7280]">Only the Admin can load sample data.</p>}
         </PanelBody>

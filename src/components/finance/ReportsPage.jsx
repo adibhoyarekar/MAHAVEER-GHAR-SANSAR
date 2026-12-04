@@ -16,7 +16,6 @@ export const REPORTS = {
   party: { title: 'Party report', needs: ['range', 'party'] },
   group: { title: 'Group report', needs: ['group'] },
   contribution: { title: 'Contribution report', needs: ['range'] },
-  advance: { title: 'Advance report', needs: ['range'] },
   receipts: { title: 'Cash received report', needs: ['range', 'party'] },
   payments: { title: 'Cash paid report', needs: ['range', 'party'] },
   outstanding: { title: 'Balance left report', needs: [] },
@@ -74,12 +73,10 @@ function buildReport(id, ctx) {
       if (!f.partyId) return [];
       const s = books.parties.get(f.partyId);
       const c = ledgerForPeriod(s, 'contribution', f.from, f.to);
-      const a = ledgerForPeriod(s, 'advance', f.from, f.to);
       const pos = calculateSettlement(books, f.partyId);
       return [
-        { title: `${s.party.name} (${s.party.code})`, columns: [L('Item'), R('Amount')], rows: [['Contribution unpaid at start of period', fmt.money(c.opening)], ['Contribution unpaid at end of period', fmt.money(maxMoney(c.closing, 0))], ['Advance at start of period', fmt.money(a.opening)], ['Advance at end of period', fmt.money(maxMoney(a.closing, 0))], ['Extra contribution paid', fmt.money(pos.contributionCredit)], ['Extra advance returned', fmt.money(pos.advanceReturnCredit)], ['Other amount', fmt.money(pos.otherCredit)], ['To collect', fmt.money(pos.amountToCollect)], ['To pay back', fmt.money(pos.amountToPay)]] },
+        { title: `${s.party.name} (${s.party.code})`, columns: [L('Item'), R('Amount')], rows: [['Contribution unpaid at start of period', fmt.money(c.opening)], ['Contribution unpaid at end of period', fmt.money(maxMoney(c.closing, 0))], ['Extra contribution paid', fmt.money(pos.contributionCredit)], ['Other amount', fmt.money(pos.otherCredit)], ['To collect', fmt.money(pos.amountToCollect)], ['To pay back', fmt.money(pos.amountToPay)]] },
         { title: 'Contribution account', columns: [L('Date'), L('Entry'), R('Charge'), R('Received'), R('Adjustment'), R('Balance created'), R('Remaining')], rows: c.rows.map((e) => [fmt.date(e.date), e.voucherNo, fmt.money(e.charge), fmt.money(e.received), fmt.money(e.adjustment), fmt.money(e.creditCreated), fmt.money(maxMoney(e.remaining, 0))]) },
-        { title: 'Advance account', columns: [L('Date'), L('Entry'), R('Given'), R('Returned'), R('Applied'), R('Extra returned'), R('Outstanding')], rows: a.rows.map((e) => [fmt.date(e.date), e.voucherNo, fmt.money(e.given), fmt.money(e.returned), fmt.money(e.applied), fmt.money(e.excessCredit), fmt.money(maxMoney(e.outstanding, 0))]) },
         { title: 'Money owed', columns: [L('Date'), L('Type'), L('Source'), R('Original'), R('Used'), R('Refunded'), R('Available')], rows: s.credits.map((x) => [fmt.date(x.date), CREDIT_LABELS[x.type], x.sourceLabel, fmt.money(x.original), fmt.money(x.used), fmt.money(x.refunded), fmt.money(x.available)]) },
       ];
     }
@@ -88,12 +85,12 @@ function buildReport(id, ctx) {
       return list.map((g) => ({
         title: `${g.group.name} — ${g.group.type === 'financial' ? 'financial contribution group' : 'reporting group'}`,
         summary: [['Members', String(g.memberIds.length)], ['Group opening due', fmt.money(g.openingDue)], ['Group charges', fmt.money(g.charges)], ['Member outstanding', fmt.money(g.memberOutstanding)], ['Group receipts not yet split', fmt.money(g.unallocatedPool)], ['Group outstanding', fmt.money(g.outstanding)]],
-        columns: [L('Code'), L('Member'), R('Contribution due'), R('Paid'), R('Outstanding'), R('Advance not yet returned'), R('Credit')],
+        columns: [L('Code'), L('Member'), R('Contribution due'), R('Paid'), R('Outstanding'), R('Credit')],
         rows: g.memberIds.map((id) => {
           const s = books.parties.get(id);
-          return [s.party.code, s.party.name, fmt.money(add(s.contribution.opening, s.contribution.charges)), fmt.money(s.contribution.received), fmt.money(maxMoney(s.contribution.outstanding, 0)), fmt.money(maxMoney(s.advance.outstanding, 0)), fmt.money(s.totalCredit)];
+          return [s.party.code, s.party.name, fmt.money(add(s.contribution.opening, s.contribution.charges)), fmt.money(s.contribution.received), fmt.money(maxMoney(s.contribution.outstanding, 0)), fmt.money(s.totalCredit)];
         }),
-        totalRow: ['', 'Group outstanding', '', '', fmt.money(g.outstanding), '', ''],
+        totalRow: ['', 'Group outstanding', '', '', fmt.money(g.outstanding), ''],
       }));
     }
     case 'contribution': {
@@ -107,14 +104,6 @@ function buildReport(id, ctx) {
         { title: 'By party', columns: [L('Code'), L('Party'), R('Opening'), R('Charges'), R('Received'), R('Still unpaid at end'), R('Credit')], rows: rows.map((r) => [r.s.party.code, r.s.party.name, fmt.money(r.p.opening), fmt.money(r.charges), fmt.money(r.received), fmt.money(maxMoney(r.p.closing, 0)), fmt.money(r.s.creditTotals.excess_contribution)]), totalRow: ['', 'Total', fmt.money(sum(rows, (r) => r.p.opening)), fmt.money(sum(rows, (r) => r.charges)), fmt.money(sum(rows, (r) => r.received)), fmt.money(sum(rows, (r) => maxMoney(r.p.closing, 0))), fmt.money(t.contributionCredits)] },
       ];
     }
-    case 'advance': {
-      const list = [];
-      for (const s of books.parties.values()) for (const a of s.advances) if ((!f.from || a.date >= f.from) && (!f.to || a.date <= f.to)) list.push({ ...a, party: s.party });
-      return [
-        { title: 'Totals', columns: [L('Item'), R('Amount')], rows: [['Advances not yet returned', fmt.money(t.outstandingAdvances)], ['Extra advance returned', fmt.money(t.advanceReturnCredits)]] },
-        { title: 'Advances', columns: [L('Entry'), L('Date'), L('Party'), L('Purpose'), L('Expected return'), R('Given'), R('Returned'), R('Outstanding'), L('Status')], rows: list.map((a) => [a.voucherNo, fmt.date(a.date), a.party.name, a.purpose || '', a.expectedReturnDate ? fmt.date(a.expectedReturnDate) : '', fmt.money(a.given), fmt.money(a.returned), fmt.money(maxMoney(a.outstanding, 0)), a.status]), totalRow: ['', '', 'Total', '', '', fmt.money(sum(list, (a) => a.given)), fmt.money(sum(list, (a) => a.returned)), fmt.money(sum(list, (a) => maxMoney(a.outstanding, 0))), ''] },
-      ];
-    }
     case 'receipts':
     case 'payments': {
       const dir = id === 'receipts' ? 'in' : 'out';
@@ -122,10 +111,10 @@ function buildReport(id, ctx) {
       return [{ title: id === 'receipts' ? 'Cash received' : 'Cash paid', columns: cashColumns(dir), rows: r.rows, totalRow: ['', '', '', '', `Total (${r.list.length})`, fmt.money(r.total), '', ''] }];
     }
     case 'outstanding': {
-      const list = [...books.parties.values()].filter((s) => s.contribution.outstanding > 0 || s.advance.outstanding > 0);
+      const list = [...books.parties.values()].filter((s) => s.contribution.outstanding > 0);
       const gs = [...books.groups.values()].filter((g) => g.group.type === 'financial' && g.outstanding > 0);
       return [
-        { title: 'Party outstanding', columns: [L('Code'), L('Party'), L('Group'), R('Contribution due'), R('Advance not yet returned'), R('Total to collect')], rows: list.map((s) => [s.party.code, s.party.name, state.groups.find((g) => g.id === s.groupId)?.name || '', fmt.money(maxMoney(s.contribution.outstanding, 0)), fmt.money(maxMoney(s.advance.outstanding, 0)), fmt.money(add(maxMoney(s.contribution.outstanding, 0), maxMoney(s.advance.outstanding, 0)))]), totalRow: ['', 'Total', '', fmt.money(sum(list, (s) => maxMoney(s.contribution.outstanding, 0))), fmt.money(sum(list, (s) => maxMoney(s.advance.outstanding, 0))), ''] },
+        { title: 'Party outstanding', columns: [L('Code'), L('Party'), L('Group'), R('Contribution due'), R('Total to collect')], rows: list.map((s) => [s.party.code, s.party.name, state.groups.find((g) => g.id === s.groupId)?.name || '', fmt.money(maxMoney(s.contribution.outstanding, 0)), fmt.money(maxMoney(s.contribution.outstanding, 0))]), totalRow: ['', 'Total', '', fmt.money(sum(list, (s) => maxMoney(s.contribution.outstanding, 0))), fmt.money(sum(list, (s) => maxMoney(s.contribution.outstanding, 0)))] },
         { title: 'Shared-money groups (after receipts not yet split)', columns: [L('Group'), R('Member outstanding'), R('Unallocated receipts'), R('Group outstanding')], rows: gs.map((g) => [g.group.name, fmt.money(g.memberOutstanding), fmt.money(g.unallocatedPool), fmt.money(g.outstanding)]) },
       ];
     }
@@ -138,7 +127,7 @@ function buildReport(id, ctx) {
       const list = (state.settlements || []).filter((s) => (!f.from || s.date >= f.from) && (!f.to || s.date <= f.to));
       const positions = [...books.parties.values()].map((s) => ({ s, pos: calculateSettlement(books, s.party.id) })).filter((x) => !x.pos.isSettled);
       return [
-        { title: 'Current positions', columns: [L('Party'), R('Contribution to collect'), R('Advance to get back'), R('Money owed'), R('To collect'), R('To pay back')], rows: positions.map((x) => [x.s.party.name, fmt.money(x.pos.contributionReceivable), fmt.money(x.pos.advanceReceivable), fmt.money(x.pos.amountToPay), fmt.money(x.pos.amountToCollect), fmt.money(x.pos.amountToPay)]), totalRow: ['Total', '', '', '', fmt.money(sum(positions, (x) => x.pos.amountToCollect)), fmt.money(sum(positions, (x) => x.pos.amountToPay))] },
+        { title: 'Current positions', columns: [L('Party'), R('Contribution to collect'), R('Money owed'), R('To collect'), R('To pay back')], rows: positions.map((x) => [x.s.party.name, fmt.money(x.pos.contributionReceivable), fmt.money(x.pos.amountToPay), fmt.money(x.pos.amountToCollect), fmt.money(x.pos.amountToPay)]), totalRow: ['Total', '', '', fmt.money(sum(positions, (x) => x.pos.amountToCollect)), fmt.money(sum(positions, (x) => x.pos.amountToPay))] },
         { title: 'Settle-ups', columns: [L('Number'), L('Date'), L('Party'), R('To collect'), R('To pay'), L('Prepared by'), L('Approved by'), L('Status')], rows: list.map((s) => [s.number, fmt.date(s.date), parties.get(s.partyId)?.name || '', fmt.money(s.position.amountToCollect), fmt.money(s.position.amountToPay), s.preparedBy, s.approvedBy || '', s.status]) },
       ];
     }

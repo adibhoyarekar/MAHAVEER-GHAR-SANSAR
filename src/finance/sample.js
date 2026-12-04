@@ -171,22 +171,12 @@ export function buildCustomerDemoState(actor, { date = '2026-04-10' } = {}) {
   step(createCashReceipt, { date: day(6), time: '14:00', partyId: ids['P-09'], amount: 12000, category: 'contribution', description: 'Part contribution from Arjun Trading Co' });
   step(createCashReceipt, { date: day(6), time: '15:00', partyId: ids['P-04'], amount: 5000, category: 'contribution', description: 'Full contribution from Deepa Patel' });
 
-  // Advances to four parties in one payment.
-  step(createCombinedPayment, {
-    date: day(5),
-    time: '10:30',
-    amount: 45000,
-    category: 'advance',
-    allocations: [
-      { partyId: ids['P-06'], amount: 8000 },
-      { partyId: ids['P-08'], amount: 12000 },
-      { partyId: ids['P-10'], amount: 20000 },
-      { partyId: ids['P-04'], amount: 5000 },
-    ],
-    description: 'Advances to Neha, Maya, Zara and Deepa',
-  });
-  step(createAdvanceReturn, { date: day(4), time: '15:00', partyId: ids['P-06'], amount: 4000, description: 'Part advance return from Neha Sharma' });
-  step(createAdvanceReturn, { date: day(3), time: '15:30', partyId: ids['P-08'], amount: 12000, description: 'Full advance return from Maya Reddy' });
+  // Three more parties pay; Neha pays 1,000 more than she owed, and that
+  // extra is paid back to her in cash.
+  step(createCashReceipt, { date: day(5), time: '10:30', partyId: ids['P-06'], amount: 7000, category: 'contribution', description: 'Contribution from Neha Sharma (1,000 more than due)' });
+  step(createCashReceipt, { date: day(4), time: '15:00', partyId: ids['P-08'], amount: 3000, category: 'contribution', description: 'Full contribution from Maya Reddy' });
+  step(createCashReceipt, { date: day(4), time: '16:00', partyId: ids['P-10'], amount: 15000, category: 'contribution', description: 'Part contribution from Zara Imports' });
+  step(createCashPayment, { date: day(3), time: '12:00', partyId: ids['P-06'], amount: 1000, category: 'refund', creditType: 'excess_contribution', description: 'Extra paid by Neha Sharma returned in cash' });
 
   step(createCashPayment, { date: day(3), time: '09:00', amount: 2500, category: 'expense', expenseCategory: 'Office expense', payeeName: 'Office Supplies Ltd', description: 'Monthly office supplies' });
   step(createCashPayment, { date: day(2), time: '14:00', amount: 5000, category: 'expense', expenseCategory: 'Office expense', payeeName: 'Electric Supply', description: 'Electricity bill' });

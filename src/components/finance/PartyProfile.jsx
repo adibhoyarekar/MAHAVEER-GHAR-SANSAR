@@ -1,6 +1,6 @@
 /**
  * One party's complete financial profile: summary figures, separate
- * contribution / advance / credit ledgers, a combined statement, the
+ * contribution and credit ledgers, a combined statement, the
  * party's diagrams and its settlement position.
  */
 import { useId, useMemo, useState } from 'react';
@@ -8,9 +8,9 @@ import { useFinance } from '../../finance/FinanceContext.jsx';
 import * as svc from '../../finance/service.js';
 import { ledgerForPeriod, isLedgerEffective } from '../../finance/engine.js';
 import { generatePartyVisualizationData } from '../../finance/viz.js';
-import { CATEGORY_LABELS, CREDIT_LABELS, KIND_LABELS, monthLabel, todayIso } from '../../finance/format.js';
+import { CATEGORY_LABELS, VISIBLE_CATEGORY_LABELS, CREDIT_LABELS, KIND_LABELS, monthLabel, todayIso } from '../../finance/format.js';
 import { add, maxMoney, parseAmount, sum } from '../../finance/money.js';
-import { CREDIT_TYPES } from '../../finance/constants.js';
+import { FORM_CREDIT_TYPES } from '../../finance/constants.js';
 import {
   ConfirmDialog,
   Dialog,
@@ -82,11 +82,7 @@ export function PartyProfile({ partyId, initialTab = 'statement' }) {
         <FigureCard label="Old unpaid contribution (at start)" value={fmt.money(sum1.openingContributionDue)} hint={sum1.contributionCharges ? `+ ${fmt.money(sum1.contributionCharges)} new charges` : 'No new charges'} />
         <FigureCard label="Contribution paid" value={fmt.money(sum1.contributionPaid)} tone="in" />
         <FigureCard label="Contribution still unpaid" value={fmt.money(sum1.contributionOutstanding)} tone="out" onClick={() => setTab('contribution')} />
-        <FigureCard label="Advance received" value={fmt.money(add(sum1.openingAdvance, sum1.advanceReceived))} hint="From the company" onClick={() => setTab('advance')} />
-        <FigureCard label="Advance returned" value={fmt.money(sum1.advanceReturned)} tone="in" />
-        <FigureCard label="Advance not yet returned" value={fmt.money(sum1.advanceOutstanding)} tone="pending" onClick={() => setTab('advance')} />
         <FigureCard label="Extra contribution paid" value={fmt.money(sum1.contributionCredit)} tone="credit" onClick={() => setTab('credit')} />
-        <FigureCard label="Extra advance returned" value={fmt.money(sum1.advanceReturnCredit)} tone="credit" onClick={() => setTab('credit')} />
         <FigureCard label="Total money to pay back" value={fmt.money(sum1.totalCredit)} tone="credit" hint={sum1.otherCredit ? `incl. ${fmt.money(sum1.otherCredit)} other approved` : undefined} onClick={() => setTab('credit')} />
       </FigureGrid>
       <Tabs
@@ -95,7 +91,6 @@ export function PartyProfile({ partyId, initialTab = 'statement' }) {
         tabs={[
           { id: 'statement', label: 'Complete statement' },
           { id: 'contribution', label: 'Contribution account' },
-          { id: 'advance', label: 'Advance account' },
           { id: 'credit', label: 'Money owed account' },
           { id: 'visual', label: 'Diagrams' },
           { id: 'settlement', label: 'Settle-up' },
@@ -103,7 +98,6 @@ export function PartyProfile({ partyId, initialTab = 'statement' }) {
       />
       {tab === 'statement' && <PartyStatement partyId={partyId} />}
       {tab === 'contribution' && <LedgerTable partyId={partyId} ledger="contribution" />}
-      {tab === 'advance' && <AdvanceLedger partyId={partyId} />}
       {tab === 'credit' && <CreditLedger partyId={partyId} />}
       {tab === 'visual' && <PartyDiagrams partyId={partyId} viz={viz} />}
       {tab === 'settlement' && <SettlementBreakdown partyId={partyId} onOpen={() => navigate('settlement/party', { id: partyId })} />}
@@ -166,7 +160,6 @@ export function PartyStatement({ partyId }) {
   }, [state.transactions, s, partyId, f, fmt]);
 
   const contributionPeriod = ledgerForPeriod(s, 'contribution', f.from, f.to);
-  const advancePeriod = ledgerForPeriod(s, 'advance', f.from, f.to);
   const filterLine = [`${s.party.name} (${s.party.code})`, f.from && `From ${fmt.date(f.from)}`, f.to && `To ${fmt.date(f.to)}`, f.ledger && `${f.ledger} ledger`, f.category && CATEGORY_LABELS[f.category]].filter(Boolean).join(' · ');
   const tables = () => [
     {
@@ -174,24 +167,16 @@ export function PartyStatement({ partyId }) {
       summary: [
         ['Contribution unpaid at start', fmt.money(contributionPeriod.opening)],
         ['Contribution unpaid at end', fmt.money(maxMoney(contributionPeriod.closing, 0))],
-        ['Advance at start', fmt.money(advancePeriod.opening)],
-        ['Advance at end', fmt.money(maxMoney(advancePeriod.closing, 0))],
         ['Money available', fmt.money(s.totalCredit)],
       ],
-      columns: [{ label: 'Date' }, { label: 'Entry' }, { label: 'Account' }, { label: 'Category' }, { label: 'Description' }, { label: 'Cash in', align: 'right' }, { label: 'Cash out', align: 'right' }, { label: 'Non-cash', align: 'right' }, { label: 'Contribution unpaid after', align: 'right' }, { label: 'Advance after', align: 'right' }, { label: 'Money owed' }, { label: 'Status' }],
-      rows: rows.map((r) => [fmt.date(r.t.date), r.t.voucherNo, r.ledger, CATEGORY_LABELS[r.t.category] || r.t.category, r.t.description, r.cashIn ? fmt.money(r.cashIn) : '', r.cashOut ? fmt.money(r.cashOut) : '', !r.t.direction ? fmt.money(r.amount) : '', r.contributionAfter !== null ? fmt.money(maxMoney(r.contributionAfter, 0)) : '', r.advanceAfter !== null ? fmt.money(maxMoney(r.advanceAfter, 0)) : '', r.creditNote, txStatus(r.t)]),
+      columns: [{ label: 'Date' }, { label: 'Entry' }, { label: 'Account' }, { label: 'Category' }, { label: 'Description' }, { label: 'Cash in', align: 'right' }, { label: 'Cash out', align: 'right' }, { label: 'Non-cash', align: 'right' }, { label: 'Contribution unpaid after', align: 'right' }, { label: 'Money owed' }, { label: 'Status' }],
+      rows: rows.map((r) => [fmt.date(r.t.date), r.t.voucherNo, r.ledger, CATEGORY_LABELS[r.t.category] || r.t.category, r.t.description, r.cashIn ? fmt.money(r.cashIn) : '', r.cashOut ? fmt.money(r.cashOut) : '', !r.t.direction ? fmt.money(r.amount) : '', r.contributionAfter !== null ? fmt.money(maxMoney(r.contributionAfter, 0)) : '', r.creditNote, txStatus(r.t)]),
     },
     {
       title: 'Contribution account',
       columns: [{ label: 'Date' }, { label: 'Entry' }, { label: 'Charge', align: 'right' }, { label: 'Received', align: 'right' }, { label: 'Correction', align: 'right' }, { label: 'Balance created', align: 'right' }, { label: 'Remaining', align: 'right' }],
       rows: [['', 'At start', '', '', '', '', fmt.money(contributionPeriod.opening)], ...contributionPeriod.rows.map((e) => [fmt.date(e.date), e.voucherNo, e.charge ? fmt.money(e.charge) : '', e.received ? fmt.money(e.received) : '', e.adjustment ? fmt.money(e.adjustment) : '', e.creditCreated ? fmt.money(e.creditCreated) : '', fmt.money(maxMoney(e.remaining, 0))])],
       totalRow: ['', 'Closing', '', '', '', '', fmt.money(maxMoney(contributionPeriod.closing, 0))],
-    },
-    {
-      title: 'Advance account',
-      columns: [{ label: 'Date' }, { label: 'Entry' }, { label: 'Given', align: 'right' }, { label: 'Returned', align: 'right' }, { label: 'Applied', align: 'right' }, { label: 'Extra returned', align: 'right' }, { label: 'Balance left', align: 'right' }],
-      rows: [['', 'At start', '', '', '', '', fmt.money(advancePeriod.opening)], ...advancePeriod.rows.map((e) => [fmt.date(e.date), e.voucherNo, e.given ? fmt.money(e.given) : '', e.returned ? fmt.money(e.returned) : '', e.applied ? fmt.money(e.applied) : '', e.excessCredit ? fmt.money(e.excessCredit) : '', fmt.money(maxMoney(e.outstanding, 0))])],
-      totalRow: ['', 'Closing', '', '', '', '', fmt.money(maxMoney(advancePeriod.closing, 0))],
     },
     {
       title: 'Money owed to parties',
@@ -212,7 +197,7 @@ export function PartyStatement({ partyId }) {
         <FormField label="Transaction category" htmlFor={`${uid}-c`}>
           <select id={`${uid}-c`} value={f.category} onChange={(e) => set({ category: e.target.value })} className={controlClass}>
             <option value="">All</option>
-            {Object.entries(CATEGORY_LABELS).map(([id, l]) => (
+            {Object.entries(VISIBLE_CATEGORY_LABELS).map(([id, l]) => (
               <option key={id} value={id}>
                 {l}
               </option>
@@ -223,7 +208,6 @@ export function PartyStatement({ partyId }) {
           <select id={`${uid}-l`} value={f.ledger} onChange={(e) => set({ ledger: e.target.value })} className={controlClass}>
             <option value="">All accounts</option>
             <option value="contribution">Contribution</option>
-            <option value="advance">Advance</option>
             <option value="credit">Money owed</option>
             <option value="cash">Other cash</option>
           </select>
@@ -264,7 +248,6 @@ export function PartyStatement({ partyId }) {
               <Th align="right">Cash in</Th>
               <Th align="right">Cash out</Th>
               <Th align="right">Contribution charged</Th>
-              <Th align="right">Advance out</Th>
               <Th>Money owed</Th>
             </>
           }
@@ -277,11 +260,10 @@ export function PartyStatement({ partyId }) {
             <Td align="right" />
             <Td align="right" />
             <Td align="right">{fmt.money(contributionPeriod.opening)}</Td>
-            <Td align="right">{fmt.money(advancePeriod.opening)}</Td>
             <Td />
           </tr>
           {rows.length === 0 ? (
-            <EmptyRow colSpan={9}>No records for these filters.</EmptyRow>
+            <EmptyRow colSpan={8}>No records for these filters.</EmptyRow>
           ) : (
             rows.map((r) => (
               <tr key={r.t.id} className={`cursor-pointer hover:bg-[#F9FAFB] ${r.t.reversedBy || r.t.reversalOf ? 'opacity-60' : ''}`} onClick={() => navigate('cash/all', { tx: r.t.id })}>
@@ -295,7 +277,6 @@ export function PartyStatement({ partyId }) {
                 <Td align="right">{r.cashIn ? <Money value={r.cashIn} tone="in" /> : ''}</Td>
                 <Td align="right">{r.cashOut ? <Money value={r.cashOut} tone="out" /> : !r.t.direction ? <span className="text-[12px] text-[#1D4ED8]">{fmt.money(r.amount)} {r.t.kind === 'contribution_due' ? 'due' : 'adj'}</span> : ''}</Td>
                 <Td align="right">{r.contributionAfter !== null ? fmt.money(maxMoney(r.contributionAfter, 0)) : ''}</Td>
-                <Td align="right">{r.advanceAfter !== null ? fmt.money(maxMoney(r.advanceAfter, 0)) : ''}</Td>
                 <Td className="text-[12px] text-[#6D28D9]">{r.creditNote}</Td>
               </tr>
             ))
@@ -312,7 +293,6 @@ export function PartyStatement({ partyId }) {
               <Money value={sum(rows, (r) => r.cashOut)} tone="out" />
             </Td>
             <Td align="right">{fmt.money(maxMoney(contributionPeriod.closing, 0))}</Td>
-            <Td align="right">{fmt.money(maxMoney(advancePeriod.closing, 0))}</Td>
             <Td className="text-[#6D28D9]">{fmt.money(s.totalCredit)}</Td>
           </tr>
         </Table>
@@ -409,117 +389,6 @@ export function LedgerTable({ partyId }) {
     </Panel>
   );
 }
-
-export function AdvanceLedger({ partyId }) {
-  const { books, fmt, navigate, can } = useFinance();
-  const s = books.parties.get(partyId);
-  const p = ledgerForPeriod(s, 'advance', '', '');
-  return (
-    <PageStack>
-      <Panel>
-        <PanelHeader
-          title="Advances"
-          description="Each advance with what has come back. A return above the outstanding advance never shows as a negative advance; it becomes a separate credit."
-          actions={
-            can('recordAdvanceReturn') && s.advance.outstanding > 0 ? (
-              <button type="button" className={buttonPrimary} onClick={() => navigate('advances/return', { partyId })}>
-                Receive return
-              </button>
-            ) : null
-          }
-        />
-        <PanelBody className="space-y-4">
-          <Progress label="Advance recovered" done={s.advance.applied + s.advance.writtenOff} total={add(s.advance.opening, s.advance.given)} color={SERIES.info} detail={`Outstanding ${fmt.money(maxMoney(s.advance.outstanding, 0))}${s.advance.excessCredit ? ` · ${fmt.money(s.advance.excessCredit)} returned above the advance, kept as credit` : ''}`} />
-        </PanelBody>
-        <Table
-          head={
-            <>
-              <Th>Advance</Th>
-              <Th>Date</Th>
-              <Th>Purpose</Th>
-              <Th>Expected return</Th>
-              <Th align="right">Given</Th>
-              <Th align="right">Returned</Th>
-              <Th align="right">Balance left</Th>
-              <Th>Status</Th>
-            </>
-          }
-        >
-          {s.advances.length === 0 ? (
-            <EmptyRow colSpan={8}>No advances for this party.</EmptyRow>
-          ) : (
-            s.advances.map((a) => (
-              <tr key={a.id} className={a.txId ? 'cursor-pointer hover:bg-[#F9FAFB]' : ''} onClick={() => a.txId && navigate('cash/all', { tx: a.txId })}>
-                <Td className="font-mono text-[12px]">{a.voucherNo}</Td>
-                <Td>{fmt.date(a.date)}</Td>
-                <Td>{a.purpose || '—'}</Td>
-                <Td>{a.expectedReturnDate ? fmt.date(a.expectedReturnDate) : '—'}</Td>
-                <Td align="right">{fmt.money(a.given)}</Td>
-                <Td align="right">{fmt.money(a.returned)}</Td>
-                <Td align="right">
-                  <Money value={a.outstanding} tone={a.outstanding > 0 ? 'pending' : undefined} />
-                </Td>
-                <Td>
-                  <StatusPill status={a.status} />
-                </Td>
-              </tr>
-            ))
-          )}
-        </Table>
-      </Panel>
-      <Panel>
-        <PanelHeader title="Advance account" description="Old advance not yet returned + advances given − returns applied − approved write-offs = recoverable outstanding." />
-        <Table
-          head={
-            <>
-              <Th>Date</Th>
-              <Th>Entry</Th>
-              <Th align="right">Given</Th>
-              <Th align="right">Returned</Th>
-              <Th align="right">Applied</Th>
-              <Th align="right">Extra returned</Th>
-              <Th align="right">Balance left</Th>
-            </>
-          }
-        >
-          <tr className="bg-[#F9FAFB]">
-            <Td>{fmt.date(s.party.effectiveDate)}</Td>
-            <Td>At start</Td>
-            <Td align="right">{fmt.money(p.opening)}</Td>
-            <Td align="right" />
-            <Td align="right" />
-            <Td align="right" />
-            <Td align="right">{fmt.money(p.opening)}</Td>
-          </tr>
-          {p.rows.map((e, i) => (
-            <tr key={`${e.txId}-${i}`} className="cursor-pointer hover:bg-[#F9FAFB]" onClick={() => navigate('cash/all', { tx: e.txId })}>
-              <Td>{fmt.date(e.date)}</Td>
-              <Td className="font-mono text-[12px]">{e.voucherNo}</Td>
-              <Td align="right">{e.given ? <Money value={e.given} tone="out" /> : ''}</Td>
-              <Td align="right">{e.returned ? <Money value={e.returned} tone="in" /> : ''}</Td>
-              <Td align="right">{e.applied ? fmt.money(e.applied) : ''}</Td>
-              <Td align="right">{e.excessCredit ? <Money value={e.excessCredit} tone="credit" /> : ''}</Td>
-              <Td align="right">{fmt.money(maxMoney(e.outstanding, 0))}</Td>
-            </tr>
-          ))}
-          <tr className="border-t-2 border-[#E5E7EB] bg-[#F9FAFB] font-semibold">
-            <Td>At end</Td>
-            <Td />
-            <Td align="right" />
-            <Td align="right" />
-            <Td align="right" />
-            <Td align="right" />
-            <Td align="right">{fmt.money(maxMoney(p.closing, 0))}</Td>
-          </tr>
-        </Table>
-      </Panel>
-    </PageStack>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Credit ledger with actions                                          */
-/* ------------------------------------------------------------------ */
 
 export function CreditLedger({ partyId }) {
   const { books, fmt, can, navigate, run, logEvent, isAdmin } = useFinance();
@@ -624,7 +493,7 @@ function CreditActionDialog({ partyId, action, onClose, onDone, run }) {
     if (!result.ok) return setErrors(result.errors);
     onDone(`${result.record.voucherNo} posted.`);
   };
-  const target = form.toLedger === 'advance' ? maxMoney(s.advance.outstanding, 0) : maxMoney(s.contribution.outstanding, 0);
+  const target = maxMoney(s.contribution.outstanding, 0);
   return (
     <Dialog
       title={titles[action.type]}
@@ -655,7 +524,7 @@ function CreditActionDialog({ partyId, action, onClose, onDone, run }) {
           {action.type !== 'new' && (
             <FormField label="What to do with the money" htmlFor="ca-type">
               <select id="ca-type" value={form.creditType} onChange={(e) => setForm({ ...form, creditType: e.target.value })} className={controlClass}>
-                {CREDIT_TYPES.map((c) => (
+                {FORM_CREDIT_TYPES.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.label} ({fmt.money(s.creditTotals[c.id])})
                   </option>
@@ -667,7 +536,6 @@ function CreditActionDialog({ partyId, action, onClose, onDone, run }) {
             <FormField label="Against" htmlFor="ca-led">
               <select id="ca-led" value={form.toLedger} onChange={(e) => setForm({ ...form, toLedger: e.target.value })} className={controlClass}>
                 <option value="contribution">Contribution charged</option>
-                <option value="advance">Advance not yet returned</option>
               </select>
             </FormField>
           )}
@@ -694,16 +562,6 @@ export function contributionSteps(sum1, txIdsFor) {
   ];
 }
 
-export function advanceSteps(sum1) {
-  return [
-    { label: 'Old advance not yet returned', amount: sum1.openingAdvance, op: 'start', tone: 'neutral' },
-    { label: 'Advance given', amount: sum1.advanceReceived, op: 'add', tone: 'out' },
-    { label: 'Returns applied', amount: sum1.advanceApplied, op: 'sub', tone: 'in' },
-    { label: 'Written off', amount: sum1.advanceWrittenOff, op: 'sub', tone: 'neutral' },
-    { label: 'Remaining advance', amount: sum1.advanceOutstanding, op: 'total', tone: 'pending' },
-  ];
-}
-
 export function PartyDiagrams({ partyId, viz }) {
   const { books, fmt, navigate } = useFinance();
   const s = books.parties.get(partyId);
@@ -713,7 +571,6 @@ export function PartyDiagrams({ partyId, viz }) {
   const steps = contributionSteps(sum1, idsOf);
   const credits = [];
   if (sum1.contributionCredit > 0 || s.contribution.creditCreated > 0) credits.push({ label: 'Extra contribution paid', amount: sum1.contributionCredit, tone: 'credit', from: 2, note: `${fmt.money(s.contribution.creditCreated)} paid above what was due` });
-  const advCredits = sum1.advanceReturnCredit > 0 || s.advance.excessCredit > 0 ? [{ label: 'Extra advance returned', amount: sum1.advanceReturnCredit, tone: 'credit', from: 2, note: `${fmt.money(s.advance.excessCredit)} returned above the advance` }] : [];
   return (
     <PageStack>
       <Panel>
@@ -729,19 +586,12 @@ export function PartyDiagrams({ partyId, viz }) {
             <StepFlowDiagram title={`Contribution flow — ${s.party.name}`} steps={steps} branch={credits} onStepClick={(st) => openIds(st.txIds)} caption="Old unpaid amount + new charges − contributions applied − adjustments = outstanding. Excess payments branch off as credit." />
           </PanelBody>
         </Panel>
-        <Panel>
-          <PanelHeader title="Advance given vs returned" />
-          <PanelBody>
-            <StepFlowDiagram title={`Advance flow — ${s.party.name}`} steps={advanceSteps(sum1)} branch={advCredits} caption="Excess returns are shown as a separate credit, never as a negative advance." />
-          </PanelBody>
-        </Panel>
       </div>
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <Panel>
           <PanelHeader title="Progress" />
           <PanelBody className="space-y-5">
             <Progress label="Contribution payment progress" done={add(sum1.contributionApplied, sum1.contributionAdjusted)} total={add(sum1.openingContributionDue, sum1.contributionCharges)} />
-            <Progress label="Advance recovery progress" done={add(sum1.advanceApplied, sum1.advanceWrittenOff)} total={add(sum1.openingAdvance, sum1.advanceReceived)} color={SERIES.info} />
           </PanelBody>
         </Panel>
         <Panel>
@@ -775,12 +625,10 @@ export function SettlementBreakdown({ partyId, onOpen }) {
   const pos = useMemo(() => {
     const st = {
       contributionReceivable: maxMoney(s.contribution.outstanding, 0),
-      advanceReceivable: maxMoney(s.advance.outstanding, 0),
       contributionCredit: s.creditTotals.excess_contribution,
-      advanceReturnCredit: s.creditTotals.excess_advance_return,
       otherCredit: s.creditTotals.other_approved,
     };
-    return { ...st, collect: add(st.contributionReceivable, st.advanceReceivable), pay: add(st.contributionCredit, st.advanceReturnCredit, st.otherCredit) };
+    return { ...st, collect: st.contributionReceivable, pay: add(st.contributionCredit, st.otherCredit) };
   }, [s]);
   return (
     <Panel>
@@ -790,12 +638,10 @@ export function SettlementBreakdown({ partyId, onOpen }) {
           title={`Settle-up — ${s.party.name}`}
           steps={[
             { label: 'Contribution to collect', amount: pos.contributionReceivable, op: 'start', tone: 'out' },
-            { label: 'Advance to get back', amount: pos.advanceReceivable, op: 'add', tone: 'pending' },
             { label: 'Amount to collect', amount: pos.collect, op: 'total', tone: 'out' },
           ]}
           branch={[
             { label: 'Extra contribution paid', amount: pos.contributionCredit, tone: 'credit', from: 0 },
-            { label: 'Extra advance returned', amount: pos.advanceReturnCredit, tone: 'credit', from: 0 },
             { label: 'Other amount', amount: pos.otherCredit, tone: 'credit', from: 0 },
             { label: 'Amount to pay back', amount: pos.pay, tone: 'credit', from: 0 },
           ]}

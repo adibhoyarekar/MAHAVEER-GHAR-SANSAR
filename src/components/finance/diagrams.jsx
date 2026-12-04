@@ -271,7 +271,7 @@ function AmountLabel({ x, y, text, color }) {
 }
 
 export function FlowLegend({ keys }) {
-  const list = (keys || Object.keys(FLOW_STYLES)).map((k) => ({ key: k, ...FLOW_STYLES[k] }));
+  const list = (keys || Object.keys(FLOW_STYLES).filter((k) => !k.startsWith('advance'))).map((k) => ({ key: k, ...FLOW_STYLES[k] }));
   return (
     <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-[12px] text-[#4B5563]">
       {list.map((s) => (
@@ -391,7 +391,6 @@ function MoneyFlowPicture({ flow, title = 'Money flow', centerLabel = 'Company C
         const dim = hover && hover !== n.id && !(edgesByNode.get(n.id) || []).some((e) => e.id === hover);
         const badges = [];
         if (n.contributionOutstanding > 0) badges.push({ t: `Unpaid ${fmt.money(n.contributionOutstanding)}`, c: '#B91C1C' });
-        if (n.advanceOutstanding > 0) badges.push({ t: `Advance ${fmt.money(n.advanceOutstanding)}`, c: '#C2410C' });
         if (n.credit > 0) badges.push({ t: `Owed ${fmt.money(n.credit)}`, c: '#6D28D9' });
         if (n.pending) badges.push({ t: 'Split pending', c: '#C2410C' });
         return (
@@ -437,7 +436,6 @@ export function RelationshipDiagram({ flow, books, parties, title = 'Party relat
       cashIn: n?.cashIn || 0,
       cashOut: n?.cashOut || 0,
       due: Math.max(s?.contribution.outstanding || 0, 0),
-      adv: Math.max(s?.advance.outstanding || 0, 0),
       credit: s?.totalCredit || 0,
     };
   });
@@ -451,7 +449,7 @@ export function RelationshipDiagram({ flow, books, parties, title = 'Party relat
   const R = Math.min(W, H) / 2 - 80;
   const maxFlow = Math.max(...all.map((n) => n.cashIn + n.cashOut), 1);
   return (
-    <DiagramFrame title={title} width={W} height={H} filterLine={filterLine} caption="Line colour: green = money mostly received from the party, red = money mostly paid to the party, grey = no cash yet. Ring: red = owes contribution, orange = advance outstanding, purple = holds credit.">
+    <DiagramFrame title={title} width={W} height={H} filterLine={filterLine} caption="Line colour: green = money mostly received from the party, red = money mostly paid to the party, grey = no cash yet. Ring: red = owes contribution, purple = holds credit.">
       <ArrowDefs />
       {all.map((n, i) => {
         const a = (i / all.length) * Math.PI * 2 - Math.PI / 2;
@@ -459,7 +457,7 @@ export function RelationshipDiagram({ flow, books, parties, title = 'Party relat
         const y = cy + R * Math.sin(a);
         const total = n.cashIn + n.cashOut;
         const color = total === 0 ? '#9CA3AF' : n.cashIn >= n.cashOut ? FLOW_STYLES.contribution.color : FLOW_STYLES.advance.color;
-        const ring = n.due > 0 ? '#B91C1C' : n.adv > 0 ? '#C2410C' : n.credit > 0 ? '#6D28D9' : n.pool ? '#C2410C' : '#D1D5DB';
+        const ring = n.due > 0 ? '#B91C1C' : n.credit > 0 ? '#6D28D9' : n.pool ? '#C2410C' : '#D1D5DB';
         const r = 16 + (total / maxFlow) * 10;
         return (
           <g key={n.id}>
@@ -469,7 +467,7 @@ export function RelationshipDiagram({ flow, books, parties, title = 'Party relat
               <line x1={cx} y1={cy} x2={x} y2={y} stroke={color} strokeWidth={1 + (total / maxFlow) * 5} opacity="0.7" strokeDasharray={n.pool ? '5 4' : ''} />
             </g>
             <g data-clickable className="cursor-pointer" onClick={() => onNodeClick && onNodeClick(n)}>
-              <title>{`${n.label}\nContribution due ${fmt.money(n.due || 0)}\nAdvance outstanding ${fmt.money(n.adv || 0)}\nCredit ${fmt.money(n.credit || 0)}`}</title>
+              <title>{`${n.label}\nContribution due ${fmt.money(n.due || 0)}\nCredit ${fmt.money(n.credit || 0)}`}</title>
               <circle cx={x} cy={y} r={r} fill="white" stroke={ring} strokeWidth="3" />
               <text x={x} y={y + 4} textAnchor="middle" fontSize="10" fontWeight="700" fill="#111827">
                 {trunc(n.label, 3).toUpperCase()}
@@ -629,7 +627,7 @@ export function WaterfallDiagram({ data, title = 'Cash balance waterfall', onBar
 }
 
 /* ------------------------------------------------------------------ */
-/* Step flows: contribution, advance, settlement                       */
+/* Step flows: contribution, settlement                               */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -998,7 +996,7 @@ const STEP_HELP = {
 };
 const OP_WORD = { add: 'plus', sub: 'minus', total: 'gives' };
 
-/** Step-by-step flowchart for contribution, advance and settle-up. */
+/** Step-by-step flowchart for contribution and settle-up. */
 function StepFlowChart({ title, steps, branch, onStepClick, filterLine, caption }) {
   const { fmt } = useFinance();
   const nodes = steps.map((s, i) => ({ id: `s${i}`, col: 0, title: s.label, amount: fmt.money(s.amount), sub: s.note || STEP_HELP[s.op] || '', tone: s.tone === 'brand' ? 'brand' : s.tone || 'neutral', solid: s.op === 'total', raw: s.txIds?.length ? s : null }));

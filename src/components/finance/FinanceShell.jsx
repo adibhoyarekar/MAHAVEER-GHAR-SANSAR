@@ -14,10 +14,10 @@ import { Dashboard } from './Dashboard.jsx';
 import { GroupsPage, PartiesList, PartyDetails, PartyForm } from './PartiesPage.jsx';
 import { TransactionsPage } from './TransactionsPage.jsx';
 import { CashEntryPage, ContributionDueForm } from './TxForms.jsx';
-import { AccountBookPage, AdvanceReturnPage, AdvancesPage, AllLedgers, GiveAdvancePage, StatementPage } from './LedgerPages.jsx';
+import { AccountBookPage, AllLedgers, StatementPage } from './LedgerPages.jsx';
 import { PartySettlementPage, PendingMoneyPage, SettlementDashboard, SettlementHistory } from './SettlementPages.jsx';
 import { CashAdjustmentsPage, CashBookPage, CompanyCashPage, DayClosingPage, DenominationCounter, VerificationPage } from './CashPages.jsx';
-import { AdvanceVisualPage, AnalyticsOverview, ContributionVisualPage, CustomGroupPage, MoneyFlowPage, PartyVisualPage, SettlementVisualPage, TimelinePage } from './AnalyticsPages.jsx';
+import { AnalyticsOverview, ContributionVisualPage, CustomGroupPage, MoneyFlowPage, PartyVisualPage, SettlementVisualPage, TimelinePage } from './AnalyticsPages.jsx';
 import { ReportPage } from './ReportsPage.jsx';
 import { AuditPage, BackupPage, CategoriesPage, CompanySettingsPage, DataManagementPage, ImportExportPage, UsersPage, VoucherSettingsPage } from './AdminPages.jsx';
 
@@ -36,9 +36,6 @@ const PAGES = {
   'ledgers/all': () => <AllLedgers />,
   'ledgers/book': (r) => <AccountBookPage key={`${r.params.tab || 'contribution'}-${r.params.id || ''}`} />,
   'ledgers/statement': () => <StatementPage />,
-  'advances/all': (r) => <AdvancesPage key={r.params.view || 'all'} />,
-  'advances/give': () => <GiveAdvancePage />,
-  'advances/return': () => <AdvanceReturnPage />,
   'settlement/dashboard': () => <SettlementDashboard />,
   'settlement/party': (r) => <PartySettlementPage key={`${r.params.id || ''}-${r.params.settlement || ''}-${r.params.done || ''}`} />,
   'settlement/open': (r) => <PendingMoneyPage key={r.params.tab || 'collect'} />,
@@ -54,7 +51,6 @@ const PAGES = {
   'visual/party': () => <PartyVisualPage />,
   'visual/custom': (r) => <CustomGroupPage key={r.params.group || 'custom'} />,
   'visual/contribution': () => <ContributionVisualPage />,
-  'visual/advance': () => <AdvanceVisualPage />,
   'visual/timeline': () => <TimelinePage />,
   'visual/settlement': () => <SettlementVisualPage />,
   ...Object.fromEntries(Object.keys(REPORTS).map((id) => [`reports/${id}`, () => <ReportPage key={id} report={id} />])),
@@ -308,7 +304,7 @@ function GlobalSearch() {
             </div>
             <div className="max-h-[60vh] overflow-y-auto py-2">
               {q.trim().length < 1 ? (
-                <p className="px-4 py-6 text-center text-[13px] text-[#6B7280]">Type to search parties, groups, entries, advances, settle-ups and reports.</p>
+                <p className="px-4 py-6 text-center text-[13px] text-[#6B7280]">Type to search parties, groups, entries, settle-ups and reports.</p>
               ) : total === 0 ? (
                 <p className="px-4 py-6 text-center text-[13px] text-[#6B7280]">Nothing matches “{q}”.</p>
               ) : (
@@ -344,7 +340,7 @@ export function searchAll(query, state, books, fmt, can) {
   if (!q) return [];
   const has = (...v) => v.filter(Boolean).join(' ').toLowerCase().includes(q);
   const pname = new Map(state.parties.map((p) => [p.id, p.name]));
-  const groups = { Parties: [], Transactions: [], Groups: [], Advances: [], Settlements: [], Reports: [] };
+  const groups = { Parties: [], Transactions: [], Groups: [], Settlements: [], Reports: [] };
   if (can('viewParties')) {
     for (const p of state.parties) if (has(p.name, p.code, p.mobile, p.email, p.city)) groups.Parties.push({ key: p.id, title: `${p.name} (${p.code})`, sub: [p.type, p.city, p.status].filter(Boolean).join(' · '), path: 'parties/details', params: { id: p.id } });
     for (const g of state.groups) if (has(g.name, g.code, g.description)) groups.Groups.push({ key: g.id, title: g.name, sub: g.type === 'financial' ? 'Financial contribution group' : 'Reporting group', path: 'visual/custom', params: { group: g.id } });
@@ -354,9 +350,6 @@ export function searchAll(query, state, books, fmt, can) {
       const names = (t.allocations || []).map((a) => pname.get(a.partyId)).join(' ');
       if (has(t.voucherNo, t.id, t.description, t.remarks, t.reference, t.payeeName, names)) groups.Transactions.push({ key: t.id, title: `${t.voucherNo} · ${t.description || t.category}`, sub: `${fmt.date(t.date)} · ${names || t.payeeName || '—'}`, right: fmt.money(t.amount), path: 'cash/all', params: { tx: t.id } });
     }
-    for (const s of books.parties.values())
-      for (const a of s.advances)
-        if (has(a.voucherNo, a.purpose, s.party.name)) groups.Advances.push({ key: a.id, title: `${a.voucherNo} · ${s.party.name}`, sub: `${a.purpose || 'Advance'} · ${a.status}`, right: fmt.money(a.outstanding), path: 'ledgers/advance', params: { id: s.party.id } });
   }
   if (can('viewSettlement')) {
     for (const s of state.settlements || []) if (has(s.number, s.id, pname.get(s.partyId), s.notes)) groups.Settlements.push({ key: s.id, title: `${s.number} · ${pname.get(s.partyId) || ''}`, sub: s.status, path: 'settlement/party', params: { settlement: s.id } });
@@ -381,8 +374,6 @@ const TABS = [
 const NEW_ENTRIES = [
   { path: 'cash/new', params: { type: 'in', who: 'one' }, perm: 'createCashReceipt', label: 'Money in', hint: 'Cash from a party', icon: ArrowDownLeft, tone: 'text-[#047857] bg-[#ECFDF5]' },
   { path: 'cash/new', params: { type: 'out', who: 'one' }, perm: 'createCashPayment', label: 'Money out', hint: 'To a party or an expense', icon: ArrowUpRight, tone: 'text-[#B91C1C] bg-[#FEF2F2]' },
-  { path: 'advances/give', perm: 'giveAdvance', label: 'Give advance', hint: 'Cash out, to be returned', icon: HandCoins, tone: 'text-[#C2410C] bg-[#FFF7ED]' },
-  { path: 'advances/return', perm: 'recordAdvanceReturn', label: 'Take advance back', hint: 'Cash back from a party', icon: Undo2, tone: 'text-[#047857] bg-[#ECFDF5]' },
   { path: 'cash/new', params: { type: 'in', who: 'several' }, perm: 'createCombinedReceipt', label: 'Several parties paid', hint: 'One amount from many parties', icon: Wallet, tone: 'text-[#0F3D2E] bg-[#0F3D2E]/8' },
   { path: 'cash/due', perm: 'createContributionDue', label: 'Add contribution charge', hint: 'Record what parties owe', icon: ReceiptText, tone: 'text-[#6D28D9] bg-[#F5F3FF]' },
 ];
