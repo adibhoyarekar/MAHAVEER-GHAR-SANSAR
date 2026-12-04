@@ -239,7 +239,7 @@ function UserDialog({ user: u, setUser, errors, onSave, onClose }) {
           <ReadOnlyField label="Created date" value={u.createdAt ? fmt.dateTime(u.createdAt) : 'Now'} />
         </div>
         {u.role === 'Admin' ? (
-          <Notice tone="warning" title="Admin role gives every permission">Including users, settings, restore, reset, approvals and reversals. Only grant it to someone who should run the books.</Notice>
+          <Notice tone="warning" title="Admin role gives every permission">Including users, settings, restore, reset, approvals and cancelling entries. Only grant it to someone who should run the books.</Notice>
         ) : (
           <div>
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -383,14 +383,14 @@ export function VoucherSettingsPage() {
   const [opening, setOpening] = useState({ amount: String(state.config.openingCash ?? 0), date: state.config.openingCashDate || todayIso(), reason: '' });
   const [errors, setErrors] = useState([]);
   const [msg, setMsg] = useState('');
-  const labels = { cashReceived: 'Cash received', cashPaid: 'Cash paid', contributionDue: 'Contribution due', adjustment: 'Adjustment / credit', reversal: 'Reversal', settlement: 'Settlement' };
+  const labels = { cashReceived: 'Cash received', cashPaid: 'Cash paid', contributionDue: 'Contribution due', adjustment: 'Adjustment / extra amount', reversal: 'Reversal', settlement: 'Settlement' };
   const hasCash = books.cashBook.length > 0;
   return (
     <PageStack>
       <FormErrors errors={errors} />
       {msg && <Notice tone="success" title={msg} onClose={() => setMsg('')} />}
       <Panel>
-        <PanelHeader title="Voucher numbering" description="Prefixes for new vouchers. Existing voucher numbers never change." />
+        <PanelHeader title="Entry numbering" description="Prefixes for new entries. Existing entry numbers never change." />
         <PanelBody className="space-y-4">
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
             {Object.keys(DEFAULT_PREFIXES).map((k) => (
@@ -401,7 +401,7 @@ export function VoucherSettingsPage() {
           </div>
           {isAdmin && (
             <div className="flex justify-end">
-              <button type="button" className={buttonPrimary} onClick={() => { const r = run(svc.setVoucherPrefixes, prefixes); if (!r.ok) return setErrors(r.errors); setErrors([]); setMsg('Voucher prefixes saved.'); }}>
+              <button type="button" className={buttonPrimary} onClick={() => { const r = run(svc.setVoucherPrefixes, prefixes); if (!r.ok) return setErrors(r.errors); setErrors([]); setMsg('Entry prefixes saved.'); }}>
                 Save prefixes
               </button>
             </div>
@@ -409,10 +409,10 @@ export function VoucherSettingsPage() {
         </PanelBody>
       </Panel>
       <Panel>
-        <PanelHeader title="Opening cash" description={`Company Cash in Hand at the start of the books. Current cash: ${fmt.money(books.totals.currentCash)}.`} />
+        <PanelHeader title="Cash at start" description={`Company Cash in Hand at the start of the books. Current cash: ${fmt.money(books.totals.currentCash)}.`} />
         <PanelBody className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <FormField label="Opening cash (₹)" htmlFor="oc-amt">
+            <FormField label="Cash at start (₹)" htmlFor="oc-amt">
               <input id="oc-amt" inputMode="decimal" value={opening.amount} onChange={(e) => setOpening({ ...opening, amount: e.target.value })} className={controlClass} disabled={!isAdmin} />
             </FormField>
             <FormField label="As on" htmlFor="oc-date">
@@ -426,7 +426,7 @@ export function VoucherSettingsPage() {
           </div>
           {isAdmin && (
             <div className="flex justify-end">
-              <button type="button" className={buttonPrimary} onClick={() => { const r = run(svc.setOpeningCash, opening); if (!r.ok) return setErrors(r.errors); setErrors([]); setMsg('Opening cash saved. All balances were recalculated.'); }}>
+              <button type="button" className={buttonPrimary} onClick={() => { const r = run(svc.setOpeningCash, opening); if (!r.ok) return setErrors(r.errors); setErrors([]); setMsg('Cash at start saved. All balances were recalculated.'); }}>
                 Save opening cash
               </button>
             </div>
@@ -447,7 +447,7 @@ export function CategoriesPage() {
   return (
     <PageStack>
       <Notice tone="info" title="Fixed accounting categories">
-        Receipts are always Contribution, Advance return or Other. Payments are Advance, Expense, Credit refund, Settlement or Other. Those drive the ledgers and cannot be renamed. The lists below are descriptive labels you can change.
+        Receipts are always Contribution, Advance return or Other. Payments are Advance, Expense, Pay back to party, Settle-up or Other. Those drive the accounts and cannot be renamed. The lists below are descriptive labels you can change.
       </Notice>
       {lists.map(([key, title, hint]) => (
         <ListEditor key={key} title={title} hint={hint} values={settings[key] || []} onSave={(values) => saveSettings({ ...settings, [key]: values }, `Changed ${title.toLowerCase()}.`)} />
@@ -548,15 +548,15 @@ export function ImportExportPage() {
   };
   const workbook = () => {
     const sheets = [
-      { name: 'Summary', rows: [['Item', 'Amount'], ['Current cash', books.totals.currentCash], ['Gross contribution receivable', books.totals.grossContributionReceivable], ['Contribution credits', books.totals.contributionCredits], ['Outstanding advances', books.totals.outstandingAdvances], ['Advance return credits', books.totals.advanceReturnCredits], ['Unallocated receipts', books.totals.unallocatedReceipts]] },
-      { name: 'Parties', rows: [['Code', 'Name', 'Type', 'Mobile', 'Email', 'City', 'Group', 'Status', 'Opening due', 'Opening advance'], ...state.parties.map((p) => [p.code, p.name, p.type, p.mobile, p.email, p.city, groups.get(p.groupId)?.name || '', p.status, p.openingContributionDue || 0, p.openingAdvanceReceivable || 0])] },
-      { name: 'Contribution Ledger', rows: [['Party', 'Date', 'Voucher', 'Charge', 'Received', 'Adjustment', 'Credit created', 'Remaining'], ...[...books.parties.values()].flatMap((s) => s.entries.contribution.map((e) => [s.party.name, e.date, e.voucherNo, e.charge, e.received, e.adjustment, e.creditCreated, maxMoney(e.remaining, 0)]))] },
-      { name: 'Advance Ledger', rows: [['Party', 'Date', 'Voucher', 'Given', 'Returned', 'Applied', 'Excess credit', 'Outstanding'], ...[...books.parties.values()].flatMap((s) => s.entries.advance.map((e) => [s.party.name, e.date, e.voucherNo, e.given, e.returned, e.applied, e.excessCredit, maxMoney(e.outstanding, 0)]))] },
+      { name: 'Summary', rows: [['Item', 'Amount'], ['Current cash', books.totals.currentCash], ['Total contribution to collect', books.totals.grossContributionReceivable], ['Extra contribution paid', books.totals.contributionCredits], ['Advances not yet returned', books.totals.outstandingAdvances], ['Extra advance returned', books.totals.advanceReturnCredits], ['Receipts not yet split', books.totals.unallocatedReceipts]] },
+      { name: 'Parties', rows: [['Code', 'Name', 'Type', 'Mobile', 'Email', 'City', 'Group', 'Status', 'Old unpaid amount', 'Old advance not yet returned'], ...state.parties.map((p) => [p.code, p.name, p.type, p.mobile, p.email, p.city, groups.get(p.groupId)?.name || '', p.status, p.openingContributionDue || 0, p.openingAdvanceReceivable || 0])] },
+      { name: 'Contribution Account', rows: [['Party', 'Date', 'Entry', 'Charge', 'Received', 'Correction', 'Balance created', 'Remaining'], ...[...books.parties.values()].flatMap((s) => s.entries.contribution.map((e) => [s.party.name, e.date, e.voucherNo, e.charge, e.received, e.adjustment, e.creditCreated, maxMoney(e.remaining, 0)]))] },
+      { name: 'Advance Account', rows: [['Party', 'Date', 'Entry', 'Given', 'Returned', 'Applied', 'Extra returned', 'Balance left'], ...[...books.parties.values()].flatMap((s) => s.entries.advance.map((e) => [s.party.name, e.date, e.voucherNo, e.given, e.returned, e.applied, e.excessCredit, maxMoney(e.outstanding, 0)]))] },
       { name: 'Party Credits', rows: [['Party', 'Date', 'Type', 'Source', 'Original', 'Used', 'Refunded', 'Available', 'Status'], ...[...books.parties.values()].flatMap((s) => s.credits.map((c) => [s.party.name, c.date, CREDIT_LABELS[c.type], c.sourceLabel, c.original, c.used, c.refunded, c.available, c.status]))] },
-      { name: 'Transactions', rows: [['Date', 'Voucher', 'Transaction ID', 'Kind', 'Category', 'Party', 'Amount', 'Description', 'Entered by', 'Status'], ...state.transactions.map((t) => [t.date, t.voucherNo, t.id, t.kind, CATEGORY_LABELS[t.category] || t.category, partyNames(t, parties, groups), t.amount, t.description, t.createdBy, txStatus(t)])] },
-      { name: 'Cash Book', rows: [['Date', 'Voucher', 'Party', 'Cash in', 'Cash out', 'Balance'], ...books.cashBook.map((e) => [e.tx.date, e.tx.voucherNo, partyNames(e.tx, parties, groups), e.cashIn, e.cashOut, e.balance])] },
-      { name: 'Settlements', rows: [['Number', 'Date', 'Party', 'To collect', 'To pay', 'Status'], ...(state.settlements || []).map((s) => [s.number, s.date, parties.get(s.partyId)?.name || '', s.position.amountToCollect, s.position.amountToPay, s.status])] },
-      { name: 'Cash Closing', rows: [['Date', 'Opening', 'Received', 'Paid', 'Closing', 'Counted', 'Difference', 'Status', 'Closed by'], ...(state.dayClosings || []).map((d) => [d.date, d.opening, d.received, d.paid, d.closing, d.counted ?? '', d.difference ?? '', d.status, d.closedBy])] },
+      { name: 'Transactions', rows: [['Date', 'Entry', 'Transaction ID', 'Kind', 'Category', 'Party', 'Amount', 'Description', 'Entered by', 'Status'], ...state.transactions.map((t) => [t.date, t.voucherNo, t.id, t.kind, CATEGORY_LABELS[t.category] || t.category, partyNames(t, parties, groups), t.amount, t.description, t.createdBy, txStatus(t)])] },
+      { name: 'Cash Book', rows: [['Date', 'Entry', 'Party', 'Cash in', 'Cash out', 'Balance'], ...books.cashBook.map((e) => [e.tx.date, e.tx.voucherNo, partyNames(e.tx, parties, groups), e.cashIn, e.cashOut, e.balance])] },
+      { name: 'Settle-ups', rows: [['Number', 'Date', 'Party', 'To collect', 'To pay', 'Status'], ...(state.settlements || []).map((s) => [s.number, s.date, parties.get(s.partyId)?.name || '', s.position.amountToCollect, s.position.amountToPay, s.status])] },
+      { name: 'End-of-Day Closing', rows: [['Date', 'At start', 'Received', 'Paid', 'At end', 'Counted', 'Difference', 'Status', 'Closed by'], ...(state.dayClosings || []).map((d) => [d.date, d.opening, d.received, d.paid, d.closing, d.counted ?? '', d.difference ?? '', d.status, d.closedBy])] },
     ].map((s) => ({ ...s, rows: [[settings.businessName], ...s.rows] }));
     downloadBytes(buildMultiSheetXlsx(sheets), `ledgerflow-books-${todayIso()}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     logEvent({ module: 'Export', action: 'Workbook exported', recordId: 'All books', description: 'Exported the full books workbook (9 sheets).' });
@@ -568,11 +568,11 @@ export function ImportExportPage() {
   return (
     <PageStack>
       <Panel>
-        <PanelHeader title="Export all books" description="One Excel workbook with separate sheets: Summary, Parties, Contribution Ledger, Advance Ledger, Party Credits, Transactions, Cash Book, Settlements and Cash Closing." actions={<button type="button" className={buttonPrimary} onClick={workbook}>Download workbook</button>} />
+        <PanelHeader title="Export all books" description="One Excel workbook with separate sheets: Summary, Parties, Contribution Account, Advance Account, Money Owed to Parties, Transactions, Cash Book, Settle-ups and End-of-Day Closing." actions={<button type="button" className={buttonPrimary} onClick={workbook}>Download workbook</button>} />
       </Panel>
       {can('importRecords') && (
         <Panel>
-          <PanelHeader title="Import" description="Choose a type and an Excel (.xlsx) or CSV file, map the columns, check the preview, then confirm. Nothing is posted until you confirm, and nothing is ever posted twice." />
+          <PanelHeader title="Import" description="Choose a type and an Excel (.xlsx) or CSV file, map the columns, check the preview, then confirm. Nothing is saved until you confirm, and nothing is ever saved twice." />
           <PanelBody className="space-y-4">
             {error && <Notice tone="error" title={error} onClose={() => setError('')} />}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -727,7 +727,7 @@ export function BackupPage() {
       {error && <Notice tone="error" title={error} onClose={() => setError('')} />}
       {msg && <Notice tone="success" title={msg} onClose={() => setMsg('')} />}
       <Panel>
-        <PanelHeader title="Backup" description="A version 2 JSON file with parties, groups, transactions (with allocations), settlements, cash verifications, day closings, audit events, settings and users. Ledgers, advances, credits and the cash book are recalculated from these." actions={<button type="button" className={buttonPrimary} onClick={backup}>Download backup</button>} />
+        <PanelHeader title="Backup" description="A version 2 JSON file with parties, groups, transactions (with allocations), settle-ups, cash verifications, day closings, audit events, settings and users. Ledgers, advances, credits and the cash book are recalculated from these." actions={<button type="button" className={buttonPrimary} onClick={backup}>Download backup</button>} />
       </Panel>
       {isAdmin && (
         <Panel>
@@ -888,9 +888,9 @@ export function DataManagementPage() {
       const next = applyMigration(state, preview, actor.name);
       replaceState(next);
       markMigrationDone({ at: new Date().toISOString(), by: actor.name, parties: preview.counts.partiesToCreate, vouchers: preview.counts.vouchers, ledgerLines: preview.counts.standaloneLines });
-      logEvent({ module: 'Administration', action: 'Old data migrated', recordId: 'Migration v2', description: `Copied ${preview.counts.partiesToCreate} parties from the old app and archived ${preview.counts.vouchers} vouchers for review. The old data is unchanged.` });
+      logEvent({ module: 'Administration', action: 'Old data migrated', recordId: 'Migration v2', description: `Copied ${preview.counts.partiesToCreate} parties from the old app and archived ${preview.counts.vouchers} entries for review. The old data is unchanged.` });
       setPreview(null);
-      setMsg('Migration done. Old balances are marked for review on each party; old vouchers are in the legacy review list below. Nothing old was deleted.');
+      setMsg('Migration done. Old balances are marked for review on each party; old entries are in the legacy review list below. Nothing old was deleted.');
     } catch (e) {
       setError(e.errors ? e.errors[0].message : e.message);
     }
@@ -901,9 +901,9 @@ export function DataManagementPage() {
       {error && <Notice tone="error" title={error} onClose={() => setError('')} />}
       {msg && <Notice tone="success" title={msg} onClose={() => setMsg('')} />}
       <Panel>
-        <PanelHeader title="Move data from the old LedgerFlow" description="Reads the old parties, ledger lines and vouchers without changing them. You see a preview before anything is written." />
+        <PanelHeader title="Bring in data from the old LedgerFlow" description="Reads the old parties, account lines and entries without changing them. You see a preview before anything is written." />
         <PanelBody className="space-y-4">
-          {record && <Notice tone="info" title={`Migrated on ${fmt.dateTime(record.at)}`}>{`${record.parties ?? 0} parties copied, ${record.vouchers ?? 0} vouchers archived for review.`}</Notice>}
+          {record && <Notice tone="info" title={`Migrated on ${fmt.dateTime(record.at)}`}>{`${record.parties ?? 0} parties copied, ${record.vouchers ?? 0} entries archived for review.`}</Notice>}
           <button type="button" className={buttonSecondary} onClick={() => setPreview(previewMigration(state))}>
             Preview migration
           </button>
@@ -914,7 +914,7 @@ export function DataManagementPage() {
               ) : (
                 <>
                   <p>
-                    {preview.counts.partiesToCreate} of {preview.counts.parties} parties will be created ({preview.counts.legacyBalances} with an old balance to review). {preview.counts.vouchers} old vouchers and {preview.counts.standaloneLines} standalone ledger lines will be kept for review (not posted). Old balances are kept as “legacy review” notes, never as opening balances.
+                    {preview.counts.partiesToCreate} of {preview.counts.parties} parties will be created ({preview.counts.legacyBalances} with an old balance to review). {preview.counts.vouchers} old entries and {preview.counts.standaloneLines} standalone account lines will be kept for review (not saved as cash). Old balances are kept as “legacy review” notes, never as opening balances.
                   </p>
                   {preview.warnings.map((w) => (
                     <Notice key={w} tone="warning" title={w} />
@@ -929,7 +929,7 @@ export function DataManagementPage() {
                       </tr>
                     ))}
                   </Table>
-                  <Table head={<><Th>Old voucher type</Th><Th>Suggested handling</Th></>}>
+                  <Table head={<><Th>Old entry type</Th><Th>Suggested handling</Th></>}>
                     {Object.entries(VOUCHER_MAPPING).map(([k, v]) => (
                       <tr key={k}>
                         <Td>{k}</Td>
@@ -994,7 +994,7 @@ export function DataManagementPage() {
       </Panel>
       {isAdmin && (
         <Panel>
-          <PanelHeader title="Delete all financial data" description="Removes parties, groups, transactions, settlements, verifications and day closings. The audit log is kept and records the deletion. Download a backup first." />
+          <PanelHeader title="Delete all financial data" description="Removes parties, groups, transactions, settle-ups, verifications and day closings. The audit log is kept and records the deletion. Download a backup first." />
           <PanelBody>
             <button type="button" className={buttonDanger} onClick={() => setConfirm(true)}>
               Delete all financial data
@@ -1032,8 +1032,8 @@ function LegacyReview() {
   };
   return (
     <Panel>
-      <PanelHeader title={`Legacy review (${legacy.filter((x) => x.reviewStatus === 'Pending review').length} pending)`} description="Old vouchers kept for reference. They are not in the cash books. Re-enter any that belong in the books with the cash forms, then mark them reviewed." />
-      <Table head={<><Th>Old voucher</Th><Th>Date</Th><Th>Type</Th><Th align="right">Amount</Th><Th>Suggestion</Th><Th>Status</Th><Th /></>}>
+      <PanelHeader title={`Legacy review (${legacy.filter((x) => x.reviewStatus === 'Pending review').length} pending)`} description="Old entries kept for reference. They are not in the cash books. Re-enter any that belong in the books with the cash forms, then mark them reviewed." />
+      <Table head={<><Th>Old entry</Th><Th>Date</Th><Th>Type</Th><Th align="right">Amount</Th><Th>Suggestion</Th><Th>Status</Th><Th /></>}>
         {legacy.slice(0, 300).map((x) => (
           <tr key={x.id}>
             <Td className="font-mono text-[12px]">{x.oldNumber || '—'}</Td>

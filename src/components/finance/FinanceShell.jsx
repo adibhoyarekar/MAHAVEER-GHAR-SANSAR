@@ -312,14 +312,14 @@ function GlobalSearch() {
           <div className="w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Search everything">
             <div className="flex items-center gap-2 border-b border-[#E5E7EB] px-4">
               <Search className="h-4 w-4 text-[#6B7280]" />
-              <input ref={ref} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Party, code, group, voucher, transaction ID, settlement, description…" aria-label="Search everything" className="w-full py-3.5 text-[14px] outline-none" />
+              <input ref={ref} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Party, code, group, entry, transaction ID, settle-up, description…" aria-label="Search everything" className="w-full py-3.5 text-[14px] outline-none" />
               <button type="button" aria-label="Close search" onClick={() => setOpen(false)} className="text-[#6B7280]">
                 <X className="h-4 w-4" />
               </button>
             </div>
             <div className="max-h-[60vh] overflow-y-auto py-2">
               {q.trim().length < 1 ? (
-                <p className="px-4 py-6 text-center text-[13px] text-[#6B7280]">Type to search parties, groups, vouchers, advances, settlements and reports.</p>
+                <p className="px-4 py-6 text-center text-[13px] text-[#6B7280]">Type to search parties, groups, entries, advances, settle-ups and reports.</p>
               ) : total === 0 ? (
                 <p className="px-4 py-6 text-center text-[13px] text-[#6B7280]">Nothing matches “{q}”.</p>
               ) : (
@@ -395,7 +395,7 @@ const NEW_ENTRIES = [
   { path: 'advances/give', label: 'Give advance', hint: 'Cash out, to be returned', icon: HandCoins, tone: 'text-[#C2410C] bg-[#FFF7ED]' },
   { path: 'advances/return', label: 'Advance return', hint: 'Cash back from a party', icon: Undo2, tone: 'text-[#047857] bg-[#ECFDF5]' },
   { path: 'cash/combined-receipt', label: 'Combined receipt', hint: 'One amount from several parties', icon: Wallet, tone: 'text-[#0F3D2E] bg-[#0F3D2E]/8' },
-  { path: 'cash/due', label: 'Contribution due', hint: 'Record what parties owe', icon: ReceiptText, tone: 'text-[#6D28D9] bg-[#F5F3FF]' },
+  { path: 'cash/due', label: 'Add contribution charge', hint: 'Record what parties owe', icon: ReceiptText, tone: 'text-[#6D28D9] bg-[#F5F3FF]' },
 ];
 
 function TabBar({ current, onMore }) {

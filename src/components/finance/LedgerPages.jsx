@@ -61,18 +61,18 @@ export function AllLedgers() {
   const t = books.totals;
   const tables = () => [
     {
-      title: 'Party ledgers',
-      columns: [{ label: 'Code' }, { label: 'Party' }, { label: 'Contribution due', align: 'right' }, { label: 'Paid', align: 'right' }, { label: 'Outstanding', align: 'right' }, { label: 'Advance outstanding', align: 'right' }, { label: 'Contribution credit', align: 'right' }, { label: 'Advance return credit', align: 'right' }, { label: 'Other credit', align: 'right' }],
+      title: 'Party accounts',
+      columns: [{ label: 'Code' }, { label: 'Party' }, { label: 'Contribution charged', align: 'right' }, { label: 'Paid', align: 'right' }, { label: 'Balance left', align: 'right' }, { label: 'Advance not yet returned', align: 'right' }, { label: 'Extra contribution paid', align: 'right' }, { label: 'Extra advance returned', align: 'right' }, { label: 'Other amount', align: 'right' }],
       rows: list.map((s) => [s.party.code, s.party.name, fmt.money(add(s.contribution.opening, s.contribution.charges)), fmt.money(s.contribution.received), fmt.money(maxMoney(s.contribution.outstanding, 0)), fmt.money(maxMoney(s.advance.outstanding, 0)), fmt.money(s.creditTotals.excess_contribution), fmt.money(s.creditTotals.excess_advance_return), fmt.money(s.creditTotals.other_approved)]),
     },
   ];
   return (
     <PageStack>
       <FigureGrid>
-        <FigureCard label="Gross contribution receivable" value={fmt.money(t.grossContributionReceivable)} tone="out" onClick={() => setOnly('due')} />
-        <FigureCard label="Outstanding advances" value={fmt.money(t.outstandingAdvances)} tone="pending" onClick={() => setOnly('advance')} />
-        <FigureCard label="Party credits" value={fmt.money(t.totalCredits)} tone="credit" onClick={() => setOnly('credit')} />
-        <FigureCard label="Unallocated receipts" value={fmt.money(t.unallocatedReceipts)} hint="Held against groups, not parties" onClick={() => navigate('settlement/unallocated')} />
+        <FigureCard label="Total contribution to collect" value={fmt.money(t.grossContributionReceivable)} tone="out" onClick={() => setOnly('due')} />
+        <FigureCard label="Advances not yet returned" value={fmt.money(t.outstandingAdvances)} tone="pending" onClick={() => setOnly('advance')} />
+        <FigureCard label="Money owed to parties" value={fmt.money(t.totalCredits)} tone="credit" onClick={() => setOnly('credit')} />
+        <FigureCard label="Receipts not yet split" value={fmt.money(t.unallocatedReceipts)} hint="Held for groups, not parties" onClick={() => navigate('settlement/unallocated')} />
       </FigureGrid>
       <FilterPanel>
         <SearchBox id="al-q" value={q} onChange={setQ} />
@@ -86,16 +86,16 @@ export function AllLedgers() {
         </FormField>
       </FilterPanel>
       <Panel>
-        <PanelHeader title="All party ledgers" description="Contribution, advance and credit balances are separate ledgers. Click a party to open its full statement." actions={<ExportMenu title="Party ledgers" getTables={tables} />} />
+        <PanelHeader title="All party accounts" description="Contribution, advance and credit balances are separate accounts. Click a party to open its full statement." actions={<ExportMenu title="Party accounts" getTables={tables} />} />
         <Table
           head={
             <>
               <Th mobile="wide">Party</Th>
-              <Th align="right">Contribution due</Th>
+              <Th align="right">Contribution charged</Th>
               <Th align="right">Paid</Th>
-              <Th align="right">Outstanding</Th>
+              <Th align="right">Balance left</Th>
               <Th align="right">Advance out</Th>
-              <Th align="right">Credits</Th>
+              <Th align="right">Money owed</Th>
             </>
           }
         >
@@ -139,20 +139,20 @@ export function LedgerByType({ ledger }) {
   const path = `ledgers/${ledger}`;
   const config = {
     contribution: {
-      title: 'Contribution ledger',
-      cols: ['Opening due', 'New charges', 'Received', 'Outstanding', 'Credit created'],
+      title: 'Contribution account',
+      cols: ['Old unpaid amount', 'New charges', 'Received', 'Balance left', 'Balance created'],
       row: (s) => [s.contribution.opening, s.contribution.charges, s.contribution.received, maxMoney(s.contribution.outstanding, 0), s.contribution.creditCreated],
       filter: (s) => s.contribution.opening || s.contribution.charges || s.contribution.received,
     },
     advance: {
-      title: 'Advance ledger',
-      cols: ['Opening advance', 'Given', 'Returned', 'Outstanding', 'Excess credit'],
+      title: 'Advance account',
+      cols: ['Old advance not yet returned', 'Given', 'Returned', 'Balance left', 'Extra returned'],
       row: (s) => [s.advance.opening, s.advance.given, s.advance.returned, maxMoney(s.advance.outstanding, 0), s.advance.excessCredit],
       filter: (s) => s.advance.opening || s.advance.given || s.advance.returned,
     },
     credit: {
-      title: 'Party credit ledger',
-      cols: ['Contribution credit', 'Advance return credit', 'Other credit', 'Refunded', 'Available'],
+      title: 'Money owed to party account',
+      cols: ['Extra contribution paid', 'Extra advance returned', 'Other amount', 'Refunded', 'Available'],
       row: (s) => [s.creditTotals.excess_contribution, s.creditTotals.excess_advance_return, s.creditTotals.other_approved, sum(s.credits, (c) => c.refunded), s.totalCredit],
       filter: (s) => s.credits.length,
     },
@@ -182,7 +182,7 @@ export function LedgerByType({ ledger }) {
       <Panel>
         <PanelHeader
           title={config.title}
-          description="Click a party to open its ledger with every entry."
+          description="Click a party to open its account with every entry."
           actions={<ExportMenu title={config.title} getTables={() => [{ title: config.title, columns: [{ label: 'Code' }, { label: 'Party' }, ...config.cols.map((c) => ({ label: c, align: 'right' }))], rows: list.map((s) => [s.party.code, s.party.name, ...config.row(s).map((v) => fmt.money(v))]), totalRow: ['', 'Total', ...totals.map((v) => fmt.money(v))] }]} />}
         />
         <Table
@@ -198,7 +198,7 @@ export function LedgerByType({ ledger }) {
           }
         >
           {list.length === 0 ? (
-            <EmptyRow colSpan={config.cols.length + 1}>No entries in this ledger yet.</EmptyRow>
+            <EmptyRow colSpan={config.cols.length + 1}>No entries in this account yet.</EmptyRow>
           ) : (
             list.map((s) => (
               <tr key={s.party.id} className="cursor-pointer hover:bg-[#F9FAFB]" onClick={() => navigate(path, { id: s.party.id })}>
@@ -236,7 +236,7 @@ export function StatementPage() {
   return (
     <PageStack>
       <PartyPicker label="Party" value={id} onPick={(pid) => navigate('ledgers/statement', { id: pid })} compact />
-      {id ? <PartyStatement key={id} partyId={id} /> : <EmptyState title="Choose a party">The statement lists every record with each ledger’s balance after it.</EmptyState>}
+      {id ? <PartyStatement key={id} partyId={id} /> : <EmptyState title="Choose a party">The statement lists every record with each account’s balance after it.</EmptyState>}
     </PageStack>
   );
 }
@@ -270,7 +270,7 @@ export function AdvancesPage({ view = 'all' }) {
   const tables = () => [
     {
       title: 'Advances',
-      columns: [{ label: 'Voucher' }, { label: 'Date' }, { label: 'Party' }, { label: 'Purpose' }, { label: 'Expected return' }, { label: 'Given', align: 'right' }, { label: 'Returned', align: 'right' }, { label: 'Outstanding', align: 'right' }, { label: 'Status' }],
+      columns: [{ label: 'Entry' }, { label: 'Date' }, { label: 'Party' }, { label: 'Purpose' }, { label: 'Expected return' }, { label: 'Given', align: 'right' }, { label: 'Returned', align: 'right' }, { label: 'Balance left', align: 'right' }, { label: 'Status' }],
       rows: list.map((a) => [a.voucherNo, fmt.date(a.date), a.party.name, a.purpose || '', a.expectedReturnDate ? fmt.date(a.expectedReturnDate) : '', fmt.money(a.given), fmt.money(a.returned), fmt.money(maxMoney(a.outstanding, 0)), a.status]),
       totalRow: ['', '', 'Total', '', '', fmt.money(given), fmt.money(returned), fmt.money(sum(list, (a) => maxMoney(a.outstanding, 0))), ''],
     },
@@ -278,36 +278,36 @@ export function AdvancesPage({ view = 'all' }) {
   return (
     <PageStack>
       <FigureGrid>
-        <FigureCard label="Outstanding advances" value={fmt.money(t.outstandingAdvances)} tone="pending" onClick={() => setStatus('open')} />
-        <FigureCard label="Advance return credit" value={fmt.money(t.advanceReturnCredits)} tone="credit" hint="Returned above the advance" onClick={() => navigate('ledgers/credit')} />
-        <FigureCard label="Overdue for return" value={String(overdue.length)} hint={fmt.money(sum(overdue, (a) => a.outstanding))} tone={overdue.length ? 'out' : undefined} onClick={() => setStatus('overdue')} />
+        <FigureCard label="Advances not yet returned" value={fmt.money(t.outstandingAdvances)} tone="pending" onClick={() => setStatus('open')} />
+        <FigureCard label="Extra advance returned" value={fmt.money(t.advanceReturnCredits)} tone="credit" hint="Returned more than the advance" onClick={() => navigate('ledgers/credit')} />
+        <FigureCard label="Late for return" value={String(overdue.length)} hint={fmt.money(sum(overdue, (a) => a.outstanding))} tone={overdue.length ? 'out' : undefined} onClick={() => setStatus('overdue')} />
         <FigureCard label="Recovered" value={String(allAdvances(books).filter((a) => a.outstanding <= 0).length)} tone="in" onClick={() => setStatus('recovered')} />
       </FigureGrid>
       <FilterPanel>
         <FormField label="Search" htmlFor="adv-q">
-          <input id="adv-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Party, voucher or purpose" className={controlClass} />
+          <input id="adv-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Party, entry or purpose" className={controlClass} />
         </FormField>
         <FormField label="Status" htmlFor="adv-s">
           <select id="adv-s" value={status} onChange={(e) => setStatus(e.target.value)} className={controlClass}>
             <option value="">All</option>
-            <option value="open">Outstanding</option>
+            <option value="open">Balance left</option>
             <option value="overdue">Overdue</option>
             <option value="recovered">Recovered</option>
           </select>
         </FormField>
       </FilterPanel>
       <Panel>
-        <PanelHeader title={view === 'history' ? 'Advance history' : view === 'pending' ? 'Pending advances' : 'All advances'} description="Click a row to open the party’s advance ledger." actions={<ExportMenu title="Advances" getTables={tables} />} />
+        <PanelHeader title={view === 'history' ? 'Advance history' : view === 'pending' ? 'Pending advances' : 'All advances'} description="Click a row to open the party’s advance account." actions={<ExportMenu title="Advances" getTables={tables} />} />
         <Table
           head={
             <>
-              <Th>Voucher</Th>
+              <Th>Entry</Th>
               <Th mobile="wide">Party</Th>
               <Th>Purpose</Th>
               <Th>Expected return</Th>
               <Th align="right">Given</Th>
               <Th align="right">Returned</Th>
-              <Th align="right">Outstanding</Th>
+              <Th align="right">Balance left</Th>
               <Th>Status</Th>
               <Th />
             </>
@@ -375,9 +375,9 @@ export function CreditList({ onlyAvailable = true }) {
   return (
     <Panel>
       <PanelHeader
-        title="Credits payable to parties"
-        description="Refund, retain or adjust a credit from the party’s credit ledger. Credits never move between parties."
-        actions={<ExportMenu title="Party credits" getTables={() => [{ title: 'Party credits', columns: [{ label: 'Date' }, { label: 'Party' }, { label: 'Type' }, { label: 'Source' }, { label: 'Original', align: 'right' }, { label: 'Used', align: 'right' }, { label: 'Refunded', align: 'right' }, { label: 'Available', align: 'right' }, { label: 'Status' }], rows: rows.map((c) => [fmt.date(c.date), c.party.name, CREDIT_LABELS[c.type], c.sourceLabel, fmt.money(c.original), fmt.money(c.used), fmt.money(c.refunded), fmt.money(c.available), c.status]) }]} />}
+        title="Money to pay back to parties"
+        description="Refund, retain or adjust a credit from the party’s money owed account. Money owed never move between parties."
+        actions={<ExportMenu title="Money owed to parties" getTables={() => [{ title: 'Money owed to parties', columns: [{ label: 'Date' }, { label: 'Party' }, { label: 'Type' }, { label: 'Source' }, { label: 'Original', align: 'right' }, { label: 'Used', align: 'right' }, { label: 'Refunded', align: 'right' }, { label: 'Available', align: 'right' }, { label: 'Status' }], rows: rows.map((c) => [fmt.date(c.date), c.party.name, CREDIT_LABELS[c.type], c.sourceLabel, fmt.money(c.original), fmt.money(c.used), fmt.money(c.refunded), fmt.money(c.available), c.status]) }]} />}
       />
       <Table
         head={

@@ -57,7 +57,7 @@ export function TxDetailDialog({ txId, onClose }) {
 
   const rows = [
     ['Transaction ID', <span className="font-mono text-[12px]">{t.id}</span>],
-    ['Voucher', t.voucherNo],
+    ['Entry', t.voucherNo],
     ['Type', KIND_LABELS[t.kind]],
     ['Category', CATEGORY_LABELS[t.category] || t.category],
     ['Date and time', `${fmt.date(t.date)}${t.time ? ` ${t.time}` : ''}`],
@@ -69,17 +69,17 @@ export function TxDetailDialog({ txId, onClose }) {
     t.expenseCategory && ['Expense category', t.expenseCategory],
     t.purpose && ['Purpose', t.purpose],
     t.expectedReturnDate && ['Expected return', fmt.date(t.expectedReturnDate)],
-    t.creditType && ['Credit type', CREDIT_LABELS[t.creditType]],
+    t.creditType && ['What to do with the money', CREDIT_LABELS[t.creditType]],
     t.contributionCategory && ['Contribution category', t.contributionCategory],
     t.dueDate && ['Due date', fmt.date(t.dueDate)],
     settlement && ['Settlement', settlement.number],
     t.payerDescription && ['Payer', t.payerDescription],
     t.description && ['Description', t.description],
     t.remarks && ['Remarks', t.remarks],
-    t.allocationNotes && ['Allocation notes', t.allocationNotes],
+    t.allocationNotes && ['Split notes', t.allocationNotes],
     t.attachment && ['Attachment', t.attachment],
     ['Entered by', `${t.createdBy} · ${fmt.dateTime(t.createdAt)}`],
-    t.approvedBy && ['Posted by', `${t.approvedBy} · ${fmt.dateTime(t.approvedAt)}`],
+    t.approvedBy && ['Recorded by', `${t.approvedBy} · ${fmt.dateTime(t.approvedAt)}`],
     t.source !== 'manual' && ['Source', t.source],
   ].filter(Boolean);
 
@@ -92,7 +92,7 @@ export function TxDetailDialog({ txId, onClose }) {
         <>
           {pending > 0 && can('allocateReceipts') && (
             <button type="button" className={buttonSecondary} onClick={() => { onClose(); navigate('settlement/unallocated', { tx: t.id }); }}>
-              Allocate {fmt.money(pending)}
+              Split {fmt.money(pending)}
             </button>
           )}
           {t.status === 'Draft' && can(createPerm) && (
@@ -101,13 +101,13 @@ export function TxDetailDialog({ txId, onClose }) {
                 <Trash2 className="h-4 w-4" /> Discard draft
               </button>
               <button type="button" className={buttonPrimary} onClick={() => act(svc.postDraft, t.id, (r) => `${r.voucherNo} posted.`)}>
-                <Send className="h-4 w-4" /> Post now
+                <Send className="h-4 w-4" /> Save now
               </button>
             </>
           )}
           {t.status === 'Posted' && !t.reversedBy && !t.reversalOf && isAdmin && (
             <button type="button" className={buttonDanger} onClick={() => setConfirm('reverse')}>
-              <Undo2 className="h-4 w-4" /> Reverse
+              <Undo2 className="h-4 w-4" /> Cancel entry
             </button>
           )}
           <button type="button" className={buttonSecondary} onClick={onClose}>
@@ -153,8 +153,8 @@ export function TxDetailDialog({ txId, onClose }) {
                 ))}
                 {pending > 0 && (
                   <tr className="bg-[#FFF7ED]">
-                    <td className="px-4 py-2 font-semibold text-[#9A3412]">{groups.get(t.groupId)?.name || 'No group'} — unallocated</td>
-                    <td className="px-4 py-2 text-[#9A3412]">Individual allocation pending</td>
+                    <td className="px-4 py-2 font-semibold text-[#9A3412]">{groups.get(t.groupId)?.name || 'No group'} — not yet split</td>
+                    <td className="px-4 py-2 text-[#9A3412]">Split among parties pending</td>
                     <td className="px-4 py-2 text-right tabular-nums text-[#9A3412]">{fmt.money(pending)}</td>
                   </tr>
                 )}
@@ -165,13 +165,13 @@ export function TxDetailDialog({ txId, onClose }) {
       </div>
       {confirm === 'reverse' && (
         <ConfirmDialog
-          title={`Reverse ${t.voucherNo}?`}
-          message={`A reversal entry is posted for ${fmt.money(t.amount)}${t.direction ? ` (${t.direction === 'in' ? 'cash out' : 'cash in'})` : ''}. The original stays in the books, marked reversed. Nothing is deleted.`}
-          confirmLabel="Post reversal"
+          title={`Cancel entry ${t.voucherNo}?`}
+          message={`A cancelling entry is recorded for ${fmt.money(t.amount)}${t.direction ? ` (${t.direction === 'in' ? 'cash out' : 'cash in'})` : ''}. The original stays in the books, marked reversed. Nothing is deleted.`}
+          confirmLabel="Cancel this entry"
           danger
           needReason
           onClose={() => setConfirm(null)}
-          onConfirm={(reason) => act(svc.reverseTransaction, { txId: t.id, reason }, (r) => `Reversed with ${r.voucherNo}.`)}
+          onConfirm={(reason) => act(svc.reverseTransaction, { txId: t.id, reason }, (r) => `Cancelled with ${r.voucherNo}.`)}
         />
       )}
       {confirm === 'discard' && (
@@ -240,12 +240,12 @@ export function TransactionsPage({ preset = {} }) {
   const tables = () => [
     {
       title: 'Transactions',
-      columns: [{ label: 'Date' }, { label: 'Voucher' }, { label: 'Transaction ID' }, { label: 'Type' }, { label: 'Category' }, { label: 'Party / payee' }, { label: 'Description' }, { label: 'Cash in', align: 'right' }, { label: 'Cash out', align: 'right' }, { label: 'Non-cash', align: 'right' }, { label: 'Status' }, { label: 'Entered by' }],
+      columns: [{ label: 'Date' }, { label: 'Entry' }, { label: 'Transaction ID' }, { label: 'Type' }, { label: 'Category' }, { label: 'Party / payee' }, { label: 'Description' }, { label: 'Cash in', align: 'right' }, { label: 'Cash out', align: 'right' }, { label: 'Non-cash', align: 'right' }, { label: 'Status' }, { label: 'Entered by' }],
       rows: list.map((t) => [fmt.date(t.date), t.voucherNo, t.id, KIND_LABELS[t.kind], CATEGORY_LABELS[t.category] || t.category, partyNames(t, parties, groups), t.description, t.direction === 'in' ? fmt.money(t.amount) : '', t.direction === 'out' ? fmt.money(t.amount) : '', !t.direction ? fmt.money(t.amount) : '', txStatus(t), t.createdBy]),
       summary: [
         ['Records', String(list.length)],
-        ['Posted cash in', fmt.money(cashIn)],
-        ['Posted cash out', fmt.money(cashOut)],
+        ['Recorded cash in', fmt.money(cashIn)],
+        ['Recorded cash out', fmt.money(cashOut)],
       ],
     },
   ];
@@ -263,7 +263,7 @@ export function TransactionsPage({ preset = {} }) {
         footer={
           <>
             <span className="text-[12px] text-[#6B7280]">
-              {list.length} records · in <Money value={cashIn} tone="in" /> · out <Money value={cashOut} tone="out" /> (posted)
+              {list.length} records · in <Money value={cashIn} tone="in" /> · out <Money value={cashOut} tone="out" /> (saved)
             </span>
             <button type="button" className="text-[12px] font-semibold text-[#0F3D2E]" onClick={() => setF({ from: '', to: '', partyId: '', category: '', direction: '', status: '', min: '', max: '', voucher: '', user: '', q: '' })}>
               Clear filters
@@ -303,7 +303,7 @@ export function TransactionsPage({ preset = {} }) {
           <select id="tx-status" value={f.status} onChange={(e) => set({ status: e.target.value })} className={controlClass}>
             <option value="">Any</option>
             {['Posted', 'Draft', 'Reversed', 'Reversal'].map((s) => (
-              <option key={s}>{s}</option>
+              <option key={s} value={s}>{{ Posted: 'Recorded', Reversed: 'Cancelled by another entry', Reversal: 'Cancelling entry' }[s] || s}</option>
             ))}
           </select>
         </FormField>
@@ -313,7 +313,7 @@ export function TransactionsPage({ preset = {} }) {
         <FormField label="Amount to" htmlFor="tx-max">
           <input id="tx-max" inputMode="decimal" value={f.max} onChange={(e) => set({ max: e.target.value })} className={controlClass} />
         </FormField>
-        <FormField label="Voucher number" htmlFor="tx-v">
+        <FormField label="Entry number" htmlFor="tx-v">
           <input id="tx-v" value={f.voucher} onChange={(e) => set({ voucher: e.target.value })} className={controlClass} />
         </FormField>
         <FormField label="Entered by" htmlFor="tx-user">
@@ -325,17 +325,17 @@ export function TransactionsPage({ preset = {} }) {
           </select>
         </FormField>
         <FormField label="Search" htmlFor="tx-q">
-          <input id="tx-q" value={f.q} onChange={(e) => set({ q: e.target.value })} placeholder="Voucher, party, description" className={controlClass} />
+          <input id="tx-q" value={f.q} onChange={(e) => set({ q: e.target.value })} placeholder="Entry, party, description" className={controlClass} />
         </FormField>
       </FilterPanel>
 
       <Panel>
-        <PanelHeader title="All transactions" description="Every receipt, payment, due and adjustment. Posted records cannot be deleted; reverse them instead." actions={<ExportMenu title="Transactions" getTables={tables} filterLine={filterLine} />} />
+        <PanelHeader title="All transactions" description="Every receipt, payment, due and adjustment. Saved records cannot be deleted. Cancel them with a cancelling entry instead." actions={<ExportMenu title="Transactions" getTables={tables} filterLine={filterLine} />} />
         <Table
           head={
             <>
               <Th>Date</Th>
-              <Th>Voucher</Th>
+              <Th>Entry</Th>
               <Th mobile="wide">Party / payee</Th>
               <Th>Category</Th>
               <Th align="right">Cash in</Th>
