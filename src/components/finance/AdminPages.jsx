@@ -94,6 +94,7 @@ export function UsersPage() {
     if (!u.name.trim()) errs.push({ field: 'name', message: 'Enter the full name.' });
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(u.email.trim())) errs.push({ field: 'email', message: 'Enter a valid email.' });
     const email = u.email.trim().toLowerCase();
+    if (!u.id && !requests.some((r) => (r.email || '').toLowerCase() === email)) errs.push({ field: 'email', message: 'People cannot be added directly. They must register first, then you accept their request.' });
     if (users.some((x) => x.email.toLowerCase() === email && x.id !== u.id)) errs.push({ field: 'email', message: 'This email already has access.' });
     if (email === ownerEmail) errs.push({ field: 'email', message: 'This is the Admin owner’s email.' });
     if (u.accessExpiry && u.accessStart && u.accessExpiry < u.accessStart) errs.push({ field: 'accessExpiry', message: 'Expiry must be after the start date.' });
@@ -114,10 +115,10 @@ export function UsersPage() {
         Users and permissions are stored in this browser only and checked in the page, not on a server. They organise the workflow but are not security. A production backend must enforce them.
       </Notice>
       {msg && <Notice tone="success" title={msg} onClose={() => setMsg('')} />}
-      {requests.length > 0 && (
-        <Panel>
-          <PanelHeader title="Access requests" description="People who asked for access from the sign-in page. Granting starts them at View Only." />
+      <Panel>
+          <PanelHeader title="Access requests" description="People who registered and are waiting. Accept a request, then choose what that person can see and do." />
           <Table head={<><Th>Name</Th><Th>Email</Th><Th>Requested</Th><Th /></>}>
+            {requests.length === 0 && <EmptyRow colSpan={4}>No requests waiting. New people appear here after they register.</EmptyRow>}
             {requests.map((r) => (
               <tr key={r.email}>
                 <Td>{r.name || r.fullName || '—'}</Td>
@@ -128,21 +129,20 @@ export function UsersPage() {
                     <button type="button" className="text-[#6B7280]" onClick={() => { saveRequests(requests.filter((x) => x.email !== r.email)); logEvent({ module: 'Users', action: 'Access request declined', recordId: r.email, description: `Declined the access request from ${r.email}.` }); }}>
                       Decline
                     </button>
-                    <button type="button" className="text-[#0F3D2E]" onClick={() => setEditing({ ...blankUser(actor), name: r.name || r.fullName || '', email: r.email, mobile: r.mobile || r.phone || '' })}>
-                      Grant
+                    <button type="button" className="text-[#0F3D2E]" onClick={() => setEditing({ ...blankUser(actor), name: r.name || r.fullName || (r.email.split('@')[0] || r.email).replace(/[._-]+/g, ' '), email: r.email, mobile: r.mobile || r.phone || '' })}>
+                      Accept
                     </button>
                   </div>
                 </Td>
               </tr>
             ))}
           </Table>
-        </Panel>
-      )}
+      </Panel>
       <Panel>
-        <PanelHeader title="Users" description={`Admin owner: ${ownerEmail || 'not set'}`} actions={<button type="button" className={buttonPrimary} onClick={() => open(null)}>Add user</button>} />
+        <PanelHeader title="Users" description={`Admin owner: ${ownerEmail || 'not set'}`} />
         <Table head={<><Th>Name</Th><Th>Email</Th><Th>Role</Th><Th>Access</Th><Th>Valid</Th><Th>Status</Th><Th /></>}>
           {users.length === 0 ? (
-            <EmptyRow colSpan={7}>No other users yet.</EmptyRow>
+            <EmptyRow colSpan={7}>No other users yet. Accept a request above to give someone access.</EmptyRow>
           ) : (
             users.map((u) => (
               <tr key={u.id}>
@@ -177,7 +177,7 @@ function UserDialog({ user: u, setUser, errors, onSave, onClose }) {
   return (
     <Dialog
       wide
-      title={u.id ? `Edit ${u.name}` : 'Add user / grant access'}
+      title={u.id ? `Edit ${u.name}` : `Accept request: ${u.name || u.email}`}
       onClose={onClose}
       footer={
         <>
@@ -185,7 +185,7 @@ function UserDialog({ user: u, setUser, errors, onSave, onClose }) {
             Cancel
           </button>
           <button type="button" className={buttonPrimary} onClick={onSave}>
-            Save user
+            {u.id ? 'Save user' : 'Accept and save'}
           </button>
         </>
       }
@@ -194,15 +194,9 @@ function UserDialog({ user: u, setUser, errors, onSave, onClose }) {
         <FormErrors errors={errors} />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <ReadOnlyField label="User ID" value={u.id || 'Assigned when saved'} />
-          <FormField label="Full name" htmlFor="u-name" required>
-            <input id="u-name" value={u.name} onChange={(e) => set({ name: e.target.value })} className={controlClass} />
-          </FormField>
-          <FormField label="Email" htmlFor="u-email" required>
-            <input id="u-email" type="email" value={u.email} onChange={(e) => set({ email: e.target.value })} className={controlClass} />
-          </FormField>
-          <FormField label="Mobile" htmlFor="u-mobile">
-            <input id="u-mobile" value={u.mobile} onChange={(e) => set({ mobile: e.target.value })} className={controlClass} />
-          </FormField>
+          <ReadOnlyField label="Full name" value={u.name || '—'} />
+          <ReadOnlyField label="Email" value={u.email} />
+          <ReadOnlyField label="Mobile" value={u.mobile || '—'} />
           <FormField label="Assigned role" htmlFor="u-role" required>
             <select id="u-role" value={u.role} onChange={(e) => set({ role: e.target.value })} className={controlClass}>
               {ROLES.map((r) => (
