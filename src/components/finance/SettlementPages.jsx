@@ -59,7 +59,7 @@ export function SettlementDashboard() {
     <PageStack>
       <FigureGrid>
         <FigureCard label="Total contribution to collect" value={fmt.money(t.grossContributionReceivable)} tone="out" onClick={() => navigate('settlement/collections')} />
-        <FigureCard label="Total due to parties" value={fmt.money(t.totalCredits)} tone="credit" onClick={() => navigate('settlement/credits')} />
+        <FigureCard label="Total to return" value={fmt.money(t.totalCredits)} tone="credit" onClick={() => navigate('settlement/credits')} />
         <FigureCard label="Total money to pay back" value={fmt.money(sum(toRefund, (x) => x.pos.amountToPay))} tone="credit" onClick={() => navigate('settlement/credits')} />
         <FigureCard label="Parties to collect from" value={String(toCollect.length)} onClick={() => navigate('settlement/collections')} />
         <FigureCard label="Parties to pay back" value={String(toRefund.length)} onClick={() => navigate('settlement/credits')} />
@@ -107,7 +107,7 @@ function PositionsTable({ title, list, columns = 'all' }) {
           <>
             <Th mobile="wide">Party</Th>
             {show('contribution') && <Th align="right">Contribution to collect</Th>}
-            {show('credit') && <Th align="right">Due to party</Th>}
+            {show('credit') && <Th align="right">To return</Th>}
             <Th align="right">To collect</Th>
             {show('credit') && <Th align="right">To pay back</Th>}
             <Th>Settle-up</Th>
@@ -178,7 +178,7 @@ export function PendingMoneyPage() {
         onChange={(t) => navigate('settlement/open', { tab: t })}
         tabs={[
           { id: 'collect', label: 'To collect' },
-          { id: 'owed', label: 'Due to parties' },
+          { id: 'owed', label: 'To return' },
           { id: 'split', label: 'Not yet split' },
         ]}
       />

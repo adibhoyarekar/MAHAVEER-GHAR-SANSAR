@@ -120,7 +120,7 @@ function PreviewDialog({ preview, onClose, onPost, busy }) {
   const rows = [
     ['Company cash', before.totals.currentCash, after.totals.currentCash],
     ['Total contribution to collect', before.totals.grossContributionReceivable, after.totals.grossContributionReceivable],
-    ['Due to parties', before.totals.totalCredits, after.totals.totalCredits],
+    ['To return', before.totals.totalCredits, after.totals.totalCredits],
     ['Receipts not yet split', before.totals.unallocatedReceipts, after.totals.unallocatedReceipts],
   ];
   const partyIds = [...new Set((record.allocations || []).map((a) => a.partyId))];
@@ -172,8 +172,8 @@ function PreviewDialog({ preview, onClose, onPost, busy }) {
               <thead className="bg-[#F9FAFB] text-[12px] text-[#4B5563]">
                 <tr>
                   <th className="px-4 py-2 text-left font-semibold">Party</th>
-                  <th className="px-4 py-2 text-right font-semibold">Amount due</th>
-                  <th className="px-4 py-2 text-right font-semibold">Due to party</th>
+                  <th className="px-4 py-2 text-right font-semibold">To collect</th>
+                  <th className="px-4 py-2 text-right font-semibold">To return</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F3F4F6]">
@@ -360,7 +360,7 @@ function QuickCashEntry({ fixedDirection, onSeveral }) {
         ? 'Contribution account'
         : 'Company cash only'
     : form.paymentCategory === 'refund' || form.paymentCategory === 'settlement'
-      ? 'Due to party'
+      ? 'To return'
       : 'Company cash only (expense)';
 
   if (!permitted) {

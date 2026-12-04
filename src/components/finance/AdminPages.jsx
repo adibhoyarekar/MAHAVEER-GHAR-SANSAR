@@ -573,7 +573,7 @@ export function ImportExportPage() {
   return (
     <PageStack>
       <Panel>
-        <PanelHeader title="Export all books" description="One Excel workbook with separate sheets: Summary, Parties, Contribution Account, Due to Parties, Transactions, Cash Register, Settle-ups and End-of-Day Closing." actions={<button type="button" className={buttonPrimary} onClick={workbook}>Download workbook</button>} />
+        <PanelHeader title="Export all books" description="One Excel workbook with separate sheets: Summary, Parties, Contribution Account, To Return, Transactions, Cash Register, Settle-ups and End-of-Day Closing." actions={<button type="button" className={buttonPrimary} onClick={workbook}>Download workbook</button>} />
       </Panel>
       {can('importRecords') && (
         <Panel>

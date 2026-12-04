@@ -105,7 +105,7 @@ export const NAV_SECTIONS = [
       { id: 'receipts', label: 'Cash Received Report', perm: 'viewReports' },
       { id: 'payments', label: 'Cash Paid Report', perm: 'viewReports' },
       { id: 'outstanding', label: 'Balance Left Report', perm: 'viewReports' },
-      { id: 'credit', label: 'Due to Party Report', perm: 'viewReports' },
+      { id: 'credit', label: 'To return report', perm: 'viewReports' },
       { id: 'settlement', label: 'Settle-up Report', perm: 'viewReports' },
       { id: 'audit', label: 'Activity Log Report', perm: 'viewAuditLogs' },
     ],
