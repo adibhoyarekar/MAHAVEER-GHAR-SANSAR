@@ -40,7 +40,6 @@ export const NAV_SECTIONS = [
     icon: ArrowLeftRight,
     pages: [
       { id: 'all', label: 'All Transactions', perm: 'viewTransactions' },
-      { id: 'new', label: 'New Cash Entry', perm: ['createCashReceipt', 'createCashPayment', 'createCombinedReceipt', 'createCombinedPayment'] },
       { id: 'due', label: 'Add Contribution Charge', perm: 'createContributionDue' },
     ],
   },
