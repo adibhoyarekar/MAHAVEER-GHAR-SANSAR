@@ -60,7 +60,7 @@ export function AllLedgers() {
   const tables = () => [
     {
       title: 'Party accounts',
-      columns: [{ label: 'Code' }, { label: 'Party' }, { label: 'Contribution charged', align: 'right' }, { label: 'Paid', align: 'right' }, { label: 'Balance left', align: 'right' }, { label: 'Extra contribution paid', align: 'right' }, { label: 'Other amount', align: 'right' }],
+      columns: [{ label: 'Code' }, { label: 'Party' }, { label: 'Amount due', align: 'right' }, { label: 'Paid', align: 'right' }, { label: 'Balance left', align: 'right' }, { label: 'Extra contribution paid', align: 'right' }, { label: 'Other amount', align: 'right' }],
       rows: list.map((s) => [s.party.code, s.party.name, fmt.money(add(s.contribution.opening, s.contribution.charges)), fmt.money(s.contribution.received), fmt.money(maxMoney(s.contribution.outstanding, 0)), fmt.money(s.creditTotals.excess_contribution), fmt.money(s.creditTotals.other_approved)]),
     },
   ];
@@ -87,7 +87,7 @@ export function AllLedgers() {
           head={
             <>
               <Th mobile="wide">Party</Th>
-              <Th align="right">Contribution charged</Th>
+              <Th align="right">Amount due</Th>
               <Th align="right">Paid</Th>
               <Th align="right">Balance left</Th>
               <Th align="right">Money owed</Th>
