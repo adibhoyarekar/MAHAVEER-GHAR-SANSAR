@@ -859,9 +859,9 @@ function AllocationTable({ rows, setRows, errors, ledger, parties }) {
           <thead className="bg-[#F9FAFB] text-[12px] text-[#4B5563]">
             <tr>
               <th className="px-3 py-2 text-left font-semibold">Party</th>
-              <th className="px-3 py-2 text-left font-semibold">Amount (₹)</th>
-              {ledger !== 'none' && <th className="px-3 py-2 text-right font-semibold">Balance before</th>}
-              {ledger !== 'none' && <th className="px-3 py-2 text-right font-semibold">Balance after</th>}
+              <th className="px-3 py-2 text-left font-semibold">{ledger === 'due' ? 'Extra to collect (₹)' : 'Amount (₹)'}</th>
+              {ledger !== 'none' && <th className="px-3 py-2 text-right font-semibold">{ledger === 'due' ? 'To collect' : 'Balance before'}</th>}
+              {ledger !== 'none' && <th className="px-3 py-2 text-right font-semibold">{ledger === 'due' ? 'Remaining to collect after this charge' : 'Balance after'}</th>}
               {ledger === 'contribution' && <th className="px-3 py-2 text-right font-semibold">Extra paid</th>}
               <th className="px-3 py-2" />
             </tr>
@@ -878,7 +878,7 @@ function AllocationTable({ rows, setRows, errors, ledger, parties }) {
               const s = r.partyId ? books.parties.get(r.partyId) : null;
               const amt = amountOf(r.amount);
               const before = s ? maxMoney(s.contribution.outstanding, 0) : 0;
-              const after = maxMoney(sub(before, amt), 0);
+              const after = ledger === 'due' ? add(before, amt) : maxMoney(sub(before, amt), 0);
               const credit = ledger === 'contribution' ? maxMoney(sub(amt, before), 0) : 0;
               const err = rowError(i);
               return (
