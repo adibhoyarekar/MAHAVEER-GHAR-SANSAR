@@ -1,17 +1,14 @@
 /**
- * Company Cash in Hand: overview, cash book, denomination count and
- * verification, day closing and Admin-approved adjustments. A counted
- * difference is recorded but never changes the books by itself.
+ * Company Cash in Hand: overview, cash book and day closing.
  */
 import { useMemo, useState } from 'react';
 import { useFinance } from '../../finance/FinanceContext.jsx';
 import * as svc from '../../finance/service.js';
 import { cashForPeriod, dailyCashSummary } from '../../finance/engine.js';
-import { CASH_ACCOUNT_NAME, DENOMINATIONS, FORM_PAYMENT_CATEGORIES, FORM_RECEIPT_CATEGORIES } from '../../finance/constants.js';
+import { CASH_ACCOUNT_NAME, FORM_PAYMENT_CATEGORIES, FORM_RECEIPT_CATEGORIES } from '../../finance/constants.js';
 import { CATEGORY_LABELS, todayIso } from '../../finance/format.js';
-import { parseAmount, sub, toPaise } from '../../finance/money.js';
+import { parseAmount, toPaise } from '../../finance/money.js';
 import {
-  ConfirmDialog,
   EmptyRow,
   ExportMenu,
   FigureCard,
@@ -46,7 +43,6 @@ export function CompanyCashPage() {
   const t = books.totals;
   const day = cashForPeriod(books, today, today);
   const latest = [...books.cashBook].slice(-8).reverse();
-  const lastVer = [...(state.verifications || [])].sort((a, b) => (a.verifiedAt < b.verifiedAt ? 1 : -1))[0];
   return (
     <PageStack>
       <Notice tone="info" title={`${CASH_ACCOUNT_NAME} is the only money account`}>
@@ -59,7 +55,6 @@ export function CompanyCashPage() {
         <FigureCard label="Cash at end" value={fmt.money(t.currentCash)} onClick={() => navigate('cashmgmt/book')} />
         <FigureCard label="Today’s receipts" value={fmt.money(day.received)} tone="in" onClick={() => navigate('cashmgmt/book', { from: today, to: today })} />
         <FigureCard label="Today’s payments" value={fmt.money(day.paid)} tone="out" onClick={() => navigate('cashmgmt/book', { from: today, to: today })} />
-        <FigureCard label="Cash count check" value={lastVer ? lastVer.status : 'Not checked'} hint={lastVer ? `${fmt.date(lastVer.date)} · difference ${fmt.money(lastVer.difference)}` : 'Count the cash to check it'} tone={lastVer && toPaise(lastVer.difference) !== 0 ? 'out' : lastVer ? 'in' : undefined} onClick={() => navigate('cashmgmt/verify')} />
         <FigureCard label="Days closed" value={String((state.dayClosings || []).filter((d) => d.status === 'Closed').length)} onClick={() => navigate('cashmgmt/closing')} />
       </FigureGrid>
       <Panel>
@@ -197,171 +192,6 @@ export function CashBookPage() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Denomination counter and verification                               */
-/* ------------------------------------------------------------------ */
-
-export function DenominationCounter({ record = true }) {
-  const { books, fmt, run, actor, can } = useFinance();
-  const [date, setDate] = useState(todayIso());
-  const [counts, setCounts] = useState({});
-  const [remarks, setRemarks] = useState('');
-  const [errors, setErrors] = useState([]);
-  const [saved, setSaved] = useState(null);
-  const physical = svc.denominationTotal(counts);
-  const system = useMemo(() => {
-    const p = cashForPeriod(books, '', date);
-    return p.closing;
-  }, [books, date]);
-  const diff = sub(physical, system);
-  const save = () => {
-    const r = run(svc.recordCashVerification, { date, counts, reason: remarks });
-    if (!r.ok) return setErrors(r.errors);
-    setErrors([]);
-    setSaved(r.record);
-    setCounts({});
-    setRemarks('');
-  };
-  return (
-    <Panel>
-      <PanelHeader title="Note & coin count" description="Count the notes and coins. The physical total is compared with the cash book. A difference is recorded but does not change the books." />
-      <PanelBody className="space-y-5">
-        <FormErrors errors={errors} />
-        {saved && <Notice tone={saved.status === 'Matched' ? 'success' : 'warning'} title={`Cash count saved: ${saved.status}`} onClose={() => setSaved(null)}>{saved.status !== 'Matched' && 'The difference waits for Admin approval in Cash corrections. The cash book is unchanged.'}</Notice>}
-        <div className="grid max-w-xs grid-cols-1">
-          <FormField label="Date" htmlFor="dn-date" required>
-            <input id="dn-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className={controlClass} />
-          </FormField>
-        </div>
-        <Table head={<><Th>Denomination</Th><Th align="right">Quantity</Th><Th align="right">Total</Th></>}>
-          {DENOMINATIONS.map((d) => (
-            <tr key={d}>
-              <Td className="font-semibold">₹{d}</Td>
-              <Td align="right">
-                <input aria-label={`Quantity of ₹${d}`} inputMode="numeric" value={counts[d] ?? ''} onChange={(e) => setCounts({ ...counts, [d]: e.target.value.replace(/[^\d]/g, '') })} className={`${controlClass} ml-auto w-24 text-right`} />
-              </Td>
-              <Td align="right">{fmt.money(d * (Number(counts[d]) || 0))}</Td>
-            </tr>
-          ))}
-        </Table>
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <ReadOnlyField label="System cash" value={fmt.money(system)} />
-          <ReadOnlyField label="Physical cash" value={fmt.money(physical)} />
-          <ReadOnlyField label="Difference" value={fmt.money(diff)} />
-          <ReadOnlyField label={diff < 0 ? 'Shortage' : 'Excess'} value={toPaise(diff) === 0 ? 'None' : fmt.money(Math.abs(diff))} />
-          <ReadOnlyField label="Checked by" value={actor.name} />
-          <ReadOnlyField label="Approval status" value={toPaise(diff) === 0 ? 'Not needed' : 'Admin approval needed to adjust'} />
-        </div>
-        {record && (
-          <>
-            <FormField label={toPaise(diff) === 0 ? 'Remarks' : 'Remarks (required: explain the difference)'} htmlFor="dn-rem">
-              <textarea id="dn-rem" rows={2} value={remarks} onChange={(e) => setRemarks(e.target.value)} className={controlClass} />
-            </FormField>
-            {can('cashVerification') && (
-              <div className="flex justify-end">
-                <button type="button" className={buttonPrimary} onClick={save}>
-                  Save cash count
-                </button>
-              </div>
-            )}
-          </>
-        )}
-      </PanelBody>
-    </Panel>
-  );
-}
-
-export function VerificationPage() {
-  const { state, fmt } = useFinance();
-  const list = [...(state.verifications || [])].sort((a, b) => (a.verifiedAt < b.verifiedAt ? 1 : -1));
-  return (
-    <PageStack>
-      <DenominationCounter />
-      <Panel>
-        <PanelHeader title="Cash count history" actions={<ExportMenu title="Cash count checks" getTables={() => [{ title: 'Cash count checks', columns: [{ label: 'Date' }, { label: 'System cash', align: 'right' }, { label: 'Physical cash', align: 'right' }, { label: 'Difference', align: 'right' }, { label: 'Status' }, { label: 'Checked by' }, { label: 'Remarks' }, { label: 'Correction' }], rows: list.map((v) => [fmt.date(v.date), fmt.money(v.expected), fmt.money(v.counted), fmt.money(v.difference), v.status, v.verifiedBy, v.reason, v.adjustmentStatus || '']) }]} />} />
-        <VerificationTable list={list} />
-      </Panel>
-    </PageStack>
-  );
-}
-
-function VerificationTable({ list, actions }) {
-  const { fmt } = useFinance();
-  return (
-    <Table head={<><Th>Date</Th><Th align="right">System</Th><Th align="right">Physical</Th><Th align="right">Difference</Th><Th>Status</Th><Th mobile="hide">Checked by</Th><Th mobile="wide">Remarks</Th><Th>Correction</Th>{actions && <Th />}</>}>
-      {list.length === 0 ? (
-        <EmptyRow colSpan={actions ? 9 : 8}>No verifications.</EmptyRow>
-      ) : (
-        list.map((v) => (
-          <tr key={v.id}>
-            <Td>{fmt.date(v.date)}</Td>
-            <Td align="right">{fmt.money(v.expected)}</Td>
-            <Td align="right">{fmt.money(v.counted)}</Td>
-            <Td align="right">
-              <Money value={v.difference} tone={toPaise(v.difference) === 0 ? undefined : v.difference < 0 ? 'out' : 'in'} />
-            </Td>
-            <Td>
-              <StatusPill status={v.status} />
-            </Td>
-            <Td>{v.verifiedBy}</Td>
-            <Td className="max-w-xs truncate">{v.reason || '—'}</Td>
-            <Td>{v.adjustmentStatus ? <StatusPill status={v.adjustmentStatus} /> : '—'}</Td>
-            {actions && <Td align="right">{actions(v)}</Td>}
-          </tr>
-        ))
-      )}
-    </Table>
-  );
-}
-
-export function CashAdjustmentsPage() {
-  const { state, isAdmin, run } = useFinance();
-  const [confirm, setConfirm] = useState(null);
-  const [errors, setErrors] = useState([]);
-  const [msg, setMsg] = useState('');
-  const list = (state.verifications || []).filter((v) => toPaise(v.difference) !== 0).sort((a, b) => (a.verifiedAt < b.verifiedAt ? 1 : -1));
-  const adjTx = state.transactions.filter((t) => t.voucherNo?.startsWith(state.config.prefixes.adjustment) && t.direction);
-  return (
-    <PageStack>
-      <Notice tone="info" title="Counted differences never change the books on their own">
-        An Admin can approve an adjustment for a recorded difference. The correction is saved as a normal cash record with its own entry, so it shows in the cash book and can be reversed.
-      </Notice>
-      <FormErrors errors={errors} />
-      {msg && <Notice tone="success" title={msg} onClose={() => setMsg('')} />}
-      <Panel>
-        <PanelHeader title="Differences awaiting a decision" />
-        <VerificationTable
-          list={list}
-          actions={(v) =>
-            isAdmin && v.adjustmentStatus !== 'Approved' ? (
-              <button type="button" className="text-[12px] font-semibold text-[#0F3D2E] hover:underline" onClick={() => setConfirm(v)}>
-                Approve adjustment
-              </button>
-            ) : null
-          }
-        />
-      </Panel>
-      <p className="text-[12px] text-[#6B7280]">{adjTx.length} correction record(s) saved so far.</p>
-      {confirm && (
-        <ConfirmDialog
-          title={`Save a cash correction for ${confirm.date}?`}
-          message={`This posts a ${confirm.difference > 0 ? 'cash-in' : 'cash-out'} adjustment of ₹${Math.abs(confirm.difference)} so the books match the count.`}
-          needReason
-          confirmLabel="Approve and save"
-          onClose={() => setConfirm(null)}
-          onConfirm={(reason) => {
-            const r = run(svc.approveCashAdjustment, { verificationId: confirm.id, reason });
-            setConfirm(null);
-            if (!r.ok) return setErrors(r.errors);
-            setErrors([]);
-            setMsg(`${r.record.voucherNo} posted.`);
-          }}
-        />
-      )}
-    </PageStack>
-  );
-}
-
-/* ------------------------------------------------------------------ */
 /* Day closing                                                         */
 /* ------------------------------------------------------------------ */
 
@@ -373,7 +203,6 @@ export function DayClosingPage() {
   const [msg, setMsg] = useState('');
   const [reopen, setReopen] = useState(null);
   const day = cashForPeriod(books, date, date);
-  const verification = [...(state.verifications || [])].reverse().find((v) => v.date === date);
   const closed = (state.dayClosings || []).find((d) => d.date === date && d.status === 'Closed');
   const history = [...(state.dayClosings || [])].sort((a, b) => (a.date < b.date ? 1 : -1));
   const days = dailyCashSummary(books);
@@ -398,15 +227,11 @@ export function DayClosingPage() {
             <ReadOnlyField label="Total received" value={fmt.money(day.received)} />
             <ReadOnlyField label="Total paid" value={fmt.money(day.paid)} />
             <ReadOnlyField label="Cash expected at end" value={fmt.money(day.closing)} />
-            <ReadOnlyField label="Physical cash" value={verification ? fmt.money(verification.counted) : 'Not counted'} hint={verification ? undefined : 'Count it in Cash count check first (optional).'} />
-            <ReadOnlyField label="Difference" value={verification ? fmt.money(verification.difference) : '—'} />
-            <ReadOnlyField label="Checked by" value={verification ? verification.verifiedBy : actor.name} />
             <ReadOnlyField label="Status" value={closed ? `Closed by ${closed.closedBy}` : 'Open'} />
           </div>
           <FormField label="Notes" htmlFor="dc-notes">
             <textarea id="dc-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className={controlClass} />
           </FormField>
-          {verification && toPaise(verification.difference) !== 0 && <Notice tone="warning" title="The count differs from the books">The day closes at the book figure. The difference stays recorded until an Admin approves an adjustment.</Notice>}
           <div className="flex justify-end gap-2">
             {closed ? (
               isAdmin && (
