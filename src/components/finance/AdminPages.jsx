@@ -874,7 +874,7 @@ export function AuditPage() {
 /* ------------------------------------------------------------------ */
 
 export function DataManagementPage() {
-  const { state, run, replaceState, actor, isAdmin, fmt, logEvent } = useFinance();
+  const { state, run, replaceState, actor, isAdmin, fmt, logEvent, requests, saveRequests } = useFinance();
   const [preview, setPreview] = useState(null);
   const [confirm, setConfirm] = useState(null);
   const [msg, setMsg] = useState('');
@@ -969,6 +969,20 @@ export function DataManagementPage() {
             }}
           >
             Load demo data (10 parties)
+          </button>
+          <button
+            type="button"
+            className={buttonSecondary}
+            disabled={!isAdmin}
+            onClick={() => {
+              const demoEmail = 'demo.request@example.com';
+              if ((requests || []).some((r) => (r.email || '').toLowerCase() === demoEmail)) return setMsg('The demo request is already waiting in Users & Access.');
+              saveRequests([{ fullName: 'Demo Person', name: 'Demo Person', email: demoEmail, requestedAt: new Date().toISOString() }, ...(requests || [])]);
+              logEvent({ module: 'Users', action: 'Demo access request added', recordId: demoEmail, description: 'Added a sample access request for demonstration. It gives no access until accepted.' });
+              setMsg('Demo request added. Open Administration → Users & Access to accept it.');
+            }}
+          >
+            Add demo access request
           </button>
           </div>
           <p className="text-[12px] text-[#6B7280]">The 10-party demo has ten named parties, ₹1,00,000 opening cash, contributions received (one group receipt not yet split), one extra payment paid back in cash, two expenses and a monthly charge, over the past 9 days.</p>
