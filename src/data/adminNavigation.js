@@ -21,8 +21,6 @@ export const NAV_SECTIONS = [
     icon: LayoutDashboard,
     pages: [
       { id: 'overview', label: 'Overview', perm: 'viewDashboard' },
-      { id: 'summary', label: 'Financial Summary', perm: 'viewDashboard' },
-      { id: 'today', label: "Today's Activity", perm: 'viewDashboard' },
     ],
   },
   {
@@ -134,6 +132,8 @@ export const NAV_SECTIONS = [
  * id) are kept.
  */
 export const ROUTE_ALIASES = {
+  'dashboard/summary': { path: 'dashboard/overview' },
+  'dashboard/today': { path: 'dashboard/overview', params: { period: 'today' } },
   'cashmgmt/verify': { path: 'cashmgmt/company' },
   'cashmgmt/counter': { path: 'cashmgmt/company' },
   'cashmgmt/adjustments': { path: 'cashmgmt/company' },

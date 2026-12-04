@@ -22,9 +22,7 @@ import { ReportPage } from './ReportsPage.jsx';
 import { AuditPage, BackupPage, CategoriesPage, CompanySettingsPage, DataManagementPage, ImportExportPage, UsersPage, VoucherSettingsPage } from './AdminPages.jsx';
 
 const PAGES = {
-  'dashboard/overview': () => <Dashboard key="overview" />,
-  'dashboard/summary': () => <Dashboard key="summary" view="summary" />,
-  'dashboard/today': () => <Dashboard key="today" view="today" />,
+  'dashboard/overview': (r) => <Dashboard key={r.params.period || 'overview'} period={r.params.period} />,
   'parties/all': () => <PartiesList />,
   'parties/add': () => <PartyForm key="new" />,
   'parties/groups': () => <GroupsPage />,

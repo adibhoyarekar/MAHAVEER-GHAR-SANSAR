@@ -18,7 +18,7 @@ import { BarChart, DonutChart, HBarChart, LineChart, SERIES, paletteColor } from
 const chip = (on) =>
   `shrink-0 rounded-full border px-3.5 py-1.5 text-[12.5px] font-semibold transition ${on ? 'border-[#0F3D2E] bg-[#0F3D2E] text-white' : 'border-[#D1D5DB] bg-white text-[#374151] hover:border-[#9CA3AF]'}`;
 
-export function Dashboard({ view = 'overview' }) {
+export function Dashboard({ period: startPeriod }) {
   const { state, books, fmt, navigate, reload, isAdmin, actor, replaceState } = useFinance();
   const booksEmpty = state.parties.length === 0 && state.transactions.length === 0;
   const loadDemo = () => {
@@ -26,7 +26,7 @@ export function Dashboard({ view = 'overview' }) {
     replaceState({ ...demo, audit: [...(state.audit || []), ...(demo.audit || [])] });
   };
   const today = todayIso();
-  const [range, setRange] = useState(view === 'today' ? { from: today, to: today } : { from: '', to: '' });
+  const [range, setRange] = useState(startPeriod === 'today' ? { from: today, to: today } : startPeriod === 'month' ? { from: monthStart(today), to: today } : { from: '', to: '' });
   const [refreshed, setRefreshed] = useState(null);
   const [custom, setCustom] = useState(false);
   const t = books.totals;
@@ -97,7 +97,7 @@ export function Dashboard({ view = 'overview' }) {
       <div className="flex items-center gap-2">
         <div className="-ml-3 flex min-w-0 flex-1 gap-1.5 overflow-x-auto pl-3 [scrollbar-width:none] sm:ml-0 sm:pl-0" role="group" aria-label="Period">
           {[
-            ['all', 'All time', { from: '', to: '' }],
+            ['all', 'Overall', { from: '', to: '' }],
             ['today', 'Today', { from: today, to: today }],
             ['month', 'This month', { from: monthStart(today), to: today }],
           ].map(([id, label, r]) => {
@@ -173,8 +173,8 @@ export function Dashboard({ view = 'overview' }) {
         </p>
       )}
       <div className="grid grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-2">
-        <ChartPanel title="Cash in vs cash out" description={view === 'today' ? 'By day' : 'By month'}>
-          {view === 'today' || (range.from && range.from === range.to) ? (
+        <ChartPanel title="Cash in vs cash out" description={range.from && range.from === range.to ? 'By day' : 'By month'}>
+          {range.from && range.from === range.to ? (
             <BarChart data={days.map((d) => ({ key: d.date, label: fmt.date(d.date), values: { in: d.received, out: d.paid } }))} series={[{ key: 'in', label: 'Cash in', color: SERIES.in }, { key: 'out', label: 'Cash out', color: SERIES.out }]} onSelect={(d) => navigate('cashmgmt/book', { from: d.key, to: d.key })} />
           ) : (
             <BarChart data={charts.monthly.map((m) => ({ key: m.month, label: monthLabel(m.month), values: { in: m.cashIn, out: m.cashOut } }))} series={[{ key: 'in', label: 'Cash in', color: SERIES.in }, { key: 'out', label: 'Cash out', color: SERIES.out }]} onSelect={(d) => navigate('cashmgmt/book', { from: `${d.key}-01`, to: `${d.key}-31` })} />
