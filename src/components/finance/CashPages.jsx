@@ -58,7 +58,7 @@ export function CompanyCashPage() {
         <FigureCard label="Days closed" value={String((state.dayClosings || []).filter((d) => d.status === 'Closed').length)} onClick={() => navigate('cashmgmt/closing')} />
       </FigureGrid>
       <Panel>
-        <PanelHeader title="Latest transactions" actions={<button type="button" className={buttonSecondary} onClick={() => navigate('cashmgmt/book')}>Open cash book</button>} />
+        <PanelHeader title="Latest transactions" actions={<button type="button" className={buttonSecondary} onClick={() => navigate('cashmgmt/book')}>Open cash register</button>} />
         <Table head={<><Th>Date</Th><Th>Entry</Th><Th mobile="wide">Party</Th><Th align="right">Cash in</Th><Th align="right">Cash out</Th><Th align="right">Balance</Th></>}>
           {latest.length === 0 ? (
             <EmptyRow colSpan={6}>No cash records yet.</EmptyRow>
@@ -109,7 +109,7 @@ export function CashBookPage() {
   const sumOut = rows.reduce((a, e) => a + toPaise(e.cashOut), 0) / 100;
   const tables = () => [
     {
-      title: 'Cash book',
+      title: 'Cash register',
       summary: [
         ['Cash at start', fmt.money(period.opening)],
         ['Cash received', fmt.money(period.received)],
@@ -183,7 +183,7 @@ export function CashBookPage() {
         <FigureCard label="Cash at end" value={fmt.money(period.closing)} />
       </FigureGrid>
       <Panel>
-        <PanelHeader title="Cash book" description={filtered ? 'Running balance is hidden while rows are filtered, because it only makes sense for the full book.' : 'Recorded cash entries in order. Cancelled entries show next to the original and cancel it out.'} actions={<ExportMenu title="Cash book" getTables={tables} filterLine={filterLine} />} />
+        <PanelHeader title="Cash register" description={filtered ? 'Running balance is hidden while rows are filtered, because it only makes sense for the full book.' : 'Recorded cash entries in order. Cancelled entries show next to the original and cancel it out.'} actions={<ExportMenu title="Cash register" getTables={tables} filterLine={filterLine} />} />
         <CashBookLedger rows={rows} opening={period.opening} closing={period.closing} openingLabel={f.from ? fmt.date(f.from) : 'Start of book'} sumIn={sumIn} sumOut={sumOut} filtered={filtered} parties={parties} groups={groups} onOpen={setOpen} />
       </Panel>
       {open && <TxDetailDialog txId={open} onClose={() => setOpen(null)} />}
@@ -300,7 +300,7 @@ export function DayClosingPage() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Cash book ledger: one block per day, one separated row per entry    */
+/* Cash register ledger: one block per day, one separated row per entry    */
 /* ------------------------------------------------------------------ */
 
 function dayHeading(iso) {

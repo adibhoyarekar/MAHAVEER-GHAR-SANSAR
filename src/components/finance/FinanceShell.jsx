@@ -365,7 +365,7 @@ const TABS = [
   { path: 'dashboard/overview', section: 'dashboard', label: 'Home', icon: LayoutGrid },
   { path: 'parties/all', section: 'parties', label: 'Parties', icon: Users },
   { add: true, label: 'New entry', icon: Plus },
-  { path: 'cashmgmt/book', section: 'cashmgmt', label: 'Cash book', icon: BookOpen },
+  { path: 'cashmgmt/book', section: 'cashmgmt', label: 'Cash register', icon: BookOpen },
 ];
 
 const NEW_ENTRIES = [

@@ -74,7 +74,7 @@ export const NAV_SECTIONS = [
     icon: Wallet,
     pages: [
       { id: 'company', label: 'Cash Balance', perm: 'viewCashBook' },
-      { id: 'book', label: 'Cash Book', perm: 'viewCashBook' },
+      { id: 'book', label: 'Cash Register', perm: 'viewCashBook' },
       { id: 'closing', label: 'Close the Day', perm: 'cashVerification' },
     ],
   },
