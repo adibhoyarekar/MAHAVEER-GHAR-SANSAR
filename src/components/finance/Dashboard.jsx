@@ -188,7 +188,7 @@ export function Dashboard({ view = 'overview' }) {
         <ChartPanel title="Party outstanding balances" description="Contribution unpaid today">
           <HBarChart rows={charts.outstanding} parts={[{ key: 'contribution', label: 'Amount due', color: SERIES.out }]} onSelect={openParty} />
         </ChartPanel>
-        <ChartPanel title="Due to parties, by party" description="Money to pay back to parties today">
+        <ChartPanel title="Due to parties, by party" description="Money due to parties today">
           <DonutChart slices={charts.credits} centerLabel="Due to party" onSelect={(s) => navigate('ledgers/credit', { id: s.key })} />
         </ChartPanel>
         <ChartPanel title="Group-wise contribution performance" description="Due, received (including not yet split group receipts) and outstanding">

@@ -257,7 +257,7 @@ export function CreditList({ onlyAvailable = true }) {
   return (
     <Panel>
       <PanelHeader
-        title="Money to pay back to parties"
+        title="Money due to parties"
         description="Refund, retain or adjust a credit from the party’s account of money due to the party. Amounts due to a party never move between parties."
         actions={<ExportMenu title="Due to parties" getTables={() => [{ title: 'Due to parties', columns: [{ label: 'Date' }, { label: 'Party' }, { label: 'Type' }, { label: 'Source' }, { label: 'Original', align: 'right' }, { label: 'Used', align: 'right' }, { label: 'Refunded', align: 'right' }, { label: 'Available', align: 'right' }, { label: 'Status' }], rows: rows.map((c) => [fmt.date(c.date), c.party.name, CREDIT_LABELS[c.type], c.sourceLabel, fmt.money(c.original), fmt.money(c.used), fmt.money(c.refunded), fmt.money(c.available), c.status]) }]} />}
       />
