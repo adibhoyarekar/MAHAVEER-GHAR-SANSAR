@@ -37,24 +37,19 @@ check('E has ₹2 contribution credit and ₹0 due', () => {
   assert.equal(p('E').contribution.outstanding, 0);
 });
 check('D owes ₹15', () => assert.equal(p('D').contribution.outstanding, 15));
-check('Group A-B-C outstanding ₹15 with ₹15 pool', () => {
+check('Group A-B-C outstanding ₹15 with nothing held unsplit', () => {
   const g = books.groups.get(groupId);
-  assert.equal(g.unallocatedPool, 15);
+  assert.equal(g.unallocatedPool, 0);
   assert.equal(g.outstanding, 15);
 });
 check('Cash book running balance ends at ₹37', () => assert.equal(books.cashBook.at(-1).balance, 37));
 
 console.log('Safety rules');
-const tx1 = state.transactions.find((x) => x.description.startsWith('T1'));
-const alloc = svc.allocateGroupReceipt(state, { txId: tx1.id, allocations: [{ partyId: ids.A, amount: 5 }, { partyId: ids.B, amount: 5 }, { partyId: ids.C, amount: 5 }] }, actor);
-const after = computeBooks(alloc.state).totals;
-check('Allocating the group receipt adds no cash', () => assert.equal(after.currentCash, 37));
-check('Allocating keeps gross receivable at ₹30 and clears the pool', () => {
-  assert.equal(after.grossContributionReceivable, 30);
-  assert.equal(after.unallocatedReceipts, 0);
+check('The group receipt was split between its members when entered, so nothing is held unsplit', () => {
+  assert.equal(t.unallocatedReceipts, 0);
+  assert.equal(t.grossContributionReceivable, 30);
 });
-check('Over-allocating is refused', () => assert.throws(() => svc.allocateGroupReceipt(alloc.state, { txId: tx1.id, allocations: [{ partyId: ids.A, amount: 1 }] }, actor)));
-check('Allocating to a non-member is refused', () => assert.throws(() => svc.allocateGroupReceipt(state, { txId: tx1.id, allocations: [{ partyId: ids.D, amount: 1 }] }, actor)));
+check('A new group/several receipt must be fully split when entered', () => assert.throws(() => svc.createCombinedReceipt(state, { date: '2026-04-01', amount: 10, category: 'contribution', groupId, allocations: [{ partyId: ids.A, amount: 4 }] }, actor)));
 
 const tx3 = state.transactions.find((x) => x.description.startsWith('T3'));
 const rev = svc.reverseTransaction(state, { txId: tx3.id, reason: 'Entered twice', date: '2026-04-01' }, actor);
@@ -130,10 +125,9 @@ console.log('\nVisualization data');
 const viz = await import('../src/finance/viz.js');
 const flow = viz.generateCashFlowData(state, books);
 check('Whole-company flow: in ₹51, out ₹14', () => { assert.equal(flow.totalIn, 51); assert.equal(flow.totalOut, 14); });
-check('A+B+C receipt is one group node of ₹15, no invented party flows', () => {
-  const g = flow.nodes.find((n) => n.groupId === groupId);
-  assert.equal(g.cashIn, 15);
-  for (const l of ['A', 'B', 'C']) assert.ok(!flow.nodes.some((n) => n.partyId === ids[l]), l);
+check('A+B+C receipt shows as ₹5 from each party, no group node', () => {
+  for (const l of ['A', 'B', 'C']) assert.equal(flow.nodes.find((n) => n.partyId === ids[l]).cashIn, 5, l);
+  assert.ok(!flow.nodes.some((n) => n.groupId));
 });
 const sk = viz.generateSankeyData(state, books);
 check('Sankey balances: sources ₹51 = payments ₹14 + cash with us ₹37', () => {
@@ -154,16 +148,16 @@ check('Party G: ₹5 given, ₹4 returned, ₹1 remaining', () => {
   assert.equal(pg.flows.advanceOut, 5); assert.equal(pg.flows.advanceReturnIn, 4); assert.equal(pg.summary.advanceOutstanding, 1);
 });
 const abc = viz.generateGroupVisualizationData(state, books, [ids.A, ids.B, ids.C]);
-check('Custom A+B+C: due ₹30, received ₹15 (pool), outstanding ₹15', () => {
+check('Custom A+B+C: due ₹30, received ₹15, outstanding ₹15', () => {
   assert.equal(abc.summary.openingContribution, 30);
-  assert.equal(abc.summary.groupPool, 15);
+  assert.equal(abc.summary.groupPool, 0);
   assert.equal(abc.summary.cashReceived, 15);
   assert.equal(abc.summary.grossOutstanding, 15);
 });
 const ab = viz.generateGroupVisualizationData(state, books, [ids.A, ids.B]);
-check('Custom A+B (part of group) does not claim the ₹15 pool', () => {
-  assert.equal(ab.summary.cashReceived, 0);
-  assert.equal(ab.summary.excludedPool, 15);
+check('Custom A+B (part of group) counts only its own ₹10', () => {
+  assert.equal(ab.summary.cashReceived, 10);
+  assert.equal(ab.summary.excludedPool, 0);
 });
 const fj = viz.generateGroupVisualizationData(state, books, ['F', 'G', 'H', 'I', 'J'].map((l) => ids[l]));
 check('Custom F–J: advances ₹14 given, ₹14 returned, ₹4 outstanding, ₹4 credit', () => {
@@ -173,12 +167,6 @@ check('Custom F–J: advances ₹14 given, ₹14 returned, ₹4 outstanding, ₹
   assert.equal(fj.summary.totalCredits, 4);
   assert.equal(fj.summary.cashPaid, 14);
   assert.equal(fj.summary.cashReceived, 14);
-});
-const allocViz = viz.generateCashFlowData(alloc.state, computeBooks(alloc.state));
-check('After allocating T1, A/B/C nodes appear at ₹5 each and total stays ₹51', () => {
-  assert.equal(allocViz.totalIn, 51);
-  for (const l of ['A', 'B', 'C']) assert.equal(allocViz.nodes.find((n) => n.partyId === ids[l]).cashIn, 5);
-  assert.ok(!allocViz.nodes.some((n) => n.groupId));
 });
 const revViz = viz.generateCashFlowData(rev.state, rb);
 check('Reversed record drops out of the flow (in ₹41)', () => assert.equal(revViz.totalIn, 41));

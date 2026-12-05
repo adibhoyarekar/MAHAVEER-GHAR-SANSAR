@@ -607,7 +607,7 @@ export function ImportExportPage() {
           ['Cash in minus cash out', sub(cashInSum, cashOutSum)],
           ['We have to get (today)', narrowed ? sum(positions, (x) => x.amountToCollect) : books.totals.grossContributionReceivable],
           ['We have to return (today)', narrowed ? sum(positions, (x) => x.amountToPay) : books.totals.totalCredits],
-          ...(narrowed ? [] : [['Cash with us (today)', books.totals.currentCash], ['Receipts not yet split (today)', books.totals.unallocatedReceipts]]),
+          ...(narrowed ? [] : [['Cash with us (today)', books.totals.currentCash]]),
         ],
       });
     }
@@ -1143,7 +1143,7 @@ export function DataManagementPage() {
             Add demo access request
           </button>
           </div>
-          <p className="text-[12px] text-[#6B7280]">The 10-party demo has ten named parties, ₹1,00,000 opening cash, contributions received (one group receipt not yet split), one extra payment paid back in cash, two expenses and a monthly charge, over the past 9 days.</p>
+          <p className="text-[12px] text-[#6B7280]">The 10-party demo has ten named parties, ₹1,00,000 opening cash, contributions received (one group receipt, split between its members), one extra payment paid back in cash, two expenses and a monthly charge, over the past 9 days.</p>
           {!empty && <p className="mt-2 text-[12px] text-[#6B7280]">The books already have records, so sample data cannot be loaded. To load it, first use Delete all financial data below (download a backup first if you need the old records).</p>}
           {empty && !isAdmin && <p className="mt-2 text-[12px] text-[#6B7280]">Only the Admin can load sample data.</p>}
         </PanelBody>

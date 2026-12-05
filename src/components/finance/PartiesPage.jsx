@@ -475,7 +475,7 @@ export function GroupsPage() {
     <PageStack>
       {msg && <Notice tone="success" title={msg} onClose={() => setMsg('')} />}
       <Notice tone="info" title="Two kinds of group">
-        A <b>reporting group</b> only lets you view parties together; it never creates any obligation. A <b>financial contribution group</b> can have a shared contribution due and receive cash as a group, which is held as not yet split until split between members.
+        A <b>reporting group</b> only lets you view parties together; it never creates any obligation. A <b>financial contribution group</b> can have a shared contribution due and receive cash as a group; the amount is divided between the members when the cash is entered.
       </Notice>
       {editing && (
         <Panel>
@@ -538,14 +538,13 @@ export function GroupsPage() {
               <Th>Type</Th>
               <Th align="right">Members</Th>
               <Th align="right">Members' due</Th>
-              <Th align="right">Receipts not yet split</Th>
               <Th align="right">Group outstanding</Th>
               <Th />
             </>
           }
         >
           {state.groups.length === 0 ? (
-            <EmptyRow colSpan={7}>No groups yet.</EmptyRow>
+            <EmptyRow colSpan={6}>No groups yet.</EmptyRow>
           ) : (
             state.groups.map((g) => {
               const gs = books.groups.get(g.id);
@@ -558,7 +557,6 @@ export function GroupsPage() {
                   <Td>{g.type === 'financial' ? <Pill tone="blue">Financial</Pill> : <Pill>Reporting</Pill>}</Td>
                   <Td align="right">{gs.memberIds.length}</Td>
                   <Td align="right">{fmt.money(gs.memberOutstanding)}</Td>
-                  <Td align="right">{gs.unallocatedPool ? <Money value={gs.unallocatedPool} tone="pending" /> : '—'}</Td>
                   <Td align="right">{g.type === 'financial' ? <Money value={gs.outstanding} tone="out" strong /> : <span className="text-[12px] text-[#6B7280]">no group liability</span>}</Td>
                   <Td align="right">
                     <div className="flex justify-end gap-2">

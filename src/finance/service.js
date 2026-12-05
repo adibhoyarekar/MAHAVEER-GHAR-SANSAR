@@ -384,9 +384,8 @@ export function createCashPayment(state, input, actor, options) {
 }
 
 /**
- * One cash amount received from several parties. Allocation rows may cover
- * part of the amount; any remainder is held unallocated against the group
- * (or in suspense) until it is allocated. The cash is counted once.
+ * One cash amount received from several parties or a group. The allocation
+ * rows must add up to the full amount; the cash is counted once.
  */
 export function createCombinedReceipt(state, input, actor, options) {
   const date = requireDate(input.date);
@@ -400,13 +399,8 @@ export function createCombinedReceipt(state, input, actor, options) {
   }
   const remainder = sub(amount, allocated);
   if (toPaise(remainder) > 0) {
-    if (category !== 'contribution') {
-      fail('allocations', 'Allocate the full amount: only contribution receipts can be held unallocated.');
-    }
-    if (input.groupId && !state.groups.find((g) => g.id === input.groupId)) fail('groupId', 'Choose a group.');
-    if (!input.groupId && !input.allowSuspense) {
-      fail('groupId', `₹${remainder} is unallocated. Choose the group it was received from, or allocate it to parties.`);
-    }
+    // A receipt from several parties or a group must be fully divided when it is entered.
+    fail('allocations', `₹${remainder} is not given to any party yet. Divide the full ₹${amount} between the parties to continue.`);
   }
   if (allocations.length === 0 && !input.groupId) fail('allocations', 'Add at least one party, or choose a group.');
   return writeTransaction(
@@ -553,54 +547,6 @@ export function writeOffAdvance(state, input, actor, options) {
 /* ------------------------------------------------------------------ */
 /* Group receipts                                                      */
 /* ------------------------------------------------------------------ */
-
-/**
- * Allocates part of an unallocated group receipt to members. No new cash:
- * the original receipt gains allocation rows, and the audit log records the
- * before and after.
- */
-export function allocateGroupReceipt(state, input, actor, options) {
-  const tx = state.transactions.find((t) => t.id === input.txId);
-  if (!tx) fail('txId', 'Choose the receipt to allocate.');
-  if (tx.status !== TX_STATUS.POSTED || tx.reversedBy || tx.reversalOf) fail('txId', 'Only a posted receipt can be allocated.');
-  const rows = normalizeAllocations(state, input.allocations);
-  if (!rows.length) fail('allocations', 'Add at least one member.');
-  const group = tx.groupId ? state.groups.find((g) => g.id === tx.groupId) : null;
-  if (group) {
-    for (const row of rows) {
-      const member = state.parties.find((p) => p.id === row.partyId);
-      if (member.groupId !== group.id) fail('allocations', `${member.name} is not a member of ${group.name}.`);
-    }
-  }
-  const remainder = unallocatedOf(tx);
-  const adding = sum(rows, (a) => a.amount);
-  if (toPaise(adding) > toPaise(remainder)) {
-    fail('allocations', `Only ₹${remainder} of ${tx.voucherNo} is unallocated.`);
-  }
-  const merged = [...tx.allocations];
-  for (const row of rows) {
-    const existing = merged.find((a) => a.partyId === row.partyId);
-    if (existing) existing.amount = add(existing.amount, row.amount);
-    else merged.push({ partyId: row.partyId, amount: row.amount });
-  }
-  const updated = { ...tx, allocations: merged.map((a) => ({ ...a })) };
-  let next = { ...state, transactions: state.transactions.map((t) => (t.id === tx.id ? updated : t)) };
-  next = audit(
-    next,
-    actor,
-    {
-      module: 'Cash Transactions',
-      action: 'Allocated',
-      recordId: tx.voucherNo,
-      previous: summarizeTx(tx, state),
-      next: summarizeTx(updated, state),
-      description: `Allocated ₹${adding} of ${tx.voucherNo} to ${rows.map((r) => partyName(state, r.partyId)).join(', ')}. No new cash was recorded.`,
-      reason: input.reason || '',
-    },
-    options?.clock
-  );
-  return { state: next, record: updated };
-}
 
 /* ------------------------------------------------------------------ */
 /* Credits                                                             */
@@ -1200,11 +1146,4 @@ export function resetFinancialData(state, actor, options) {
   let next = { ...base, config: { ...base.config, prefixes: state.config.prefixes }, audit: state.audit || [] };
   next = audit(next, actor, { module: 'Administration', action: 'All financial data deleted', recordId: 'Books', previous: counts, description: `Deleted ${counts.parties} parties, ${counts.groups} groups, ${counts.transactions} transactions and ${counts.settlements} settlements.`, reason: options?.reason || '' }, options?.clock);
   return { state: next, record: counts };
-}
-
-/** Group-level allocation helper for forms: the pending pool per group. */
-export function pendingGroupReceipts(state) {
-  return state.transactions.filter(
-    (t) => t.status === TX_STATUS.POSTED && !t.reversedBy && !t.reversalOf && t.kind === TX_KIND.CASH_IN && t.category === 'contribution' && toPaise(unallocatedOf(t)) > 0
-  );
 }

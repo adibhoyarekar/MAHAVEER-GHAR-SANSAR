@@ -149,7 +149,6 @@ export const ROUTE_ALIASES = {
   'visual/contribution': { path: 'visual/dashboard' },
   'visual/timeline': { path: 'visual/dashboard' },
   'visual/settlement': { path: 'visual/dashboard' },
-  'settlement/unallocated': { path: 'settlement/open', params: { tab: 'split' } },
 };
 
 export function resolveRoute(route) {

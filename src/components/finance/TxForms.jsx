@@ -147,7 +147,6 @@ function PreviewDialog({ preview, onClose, onPost, busy }) {
     ['Company cash', before.totals.currentCash, after.totals.currentCash],
     ['Total contribution to collect', before.totals.grossContributionReceivable, after.totals.grossContributionReceivable],
     ['To return', before.totals.totalCredits, after.totals.totalCredits],
-    ['Receipts not yet split', before.totals.unallocatedReceipts, after.totals.unallocatedReceipts],
   ];
   const partyIds = [...new Set((record.allocations || []).map((a) => a.partyId))];
   return (
@@ -344,7 +343,7 @@ function quickFromDraft(tx) {
     time: tx.time || nowTime(),
     partyId: tx.allocations[0]?.partyId || '',
     groupId: tx.groupId || '',
-    allocationMode: tx.direction === 'in' && tx.groupId && tx.allocations.length === 0 ? 'group' : 'single',
+    allocationMode: 'single',
     receiptCategory: tx.direction === 'in' ? tx.category : 'contribution',
     paymentCategory: tx.direction === 'out' ? tx.category : 'expense',
     amount: String(tx.amount),
@@ -373,7 +372,6 @@ function QuickCashEntry({ fixedDirection, draft, onDone }) {
   const party = state.parties.find((p) => p.id === form.partyId);
   const summary = party ? books.parties.get(party.id) : null;
   const parties = state.parties;
-  const financialGroups = state.groups.filter((g) => g.type === 'financial');
   const approvedSettlements = (state.settlements || []).filter((s) => ['Approved', 'Partially Settled'].includes(s.status));
 
   const newParty = !form.partyId && form.newPartyName ? form.newPartyName : '';
@@ -381,9 +379,6 @@ function QuickCashEntry({ fixedDirection, draft, onDone }) {
     const base = { ...form, amount: form.amount, recoverable: form.recoverable === 'yes' };
     const wrap = (operation) => composeOperation(operation, { draftId: draft?.id, newPartyName: newParty });
     if (direction === 'in') {
-      if (form.allocationMode === 'group') {
-        return { operation: wrap(svc.createCombinedReceipt), input: { ...base, category: 'contribution', groupId: form.groupId, allocations: [] } };
-      }
       return { operation: wrap(svc.createCashReceipt), input: { ...base, category: form.receiptCategory } };
     }
     if (form.paymentCategory === 'settlement' && form.settlementId) {
@@ -431,19 +426,7 @@ function QuickCashEntry({ fixedDirection, draft, onDone }) {
 
           <FormSection title={direction === 'in' ? 'Who paid and how much?' : 'Paid to whom and how much?'}>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {form.allocationMode === 'group' && direction === 'in' ? (
-                <FormField label="Group" htmlFor={`${uid}-g`} required error={fieldError(errors, 'groupId')} hint="Only shared-money groups can hold a receipt that is not yet split.">
-                  <select id={`${uid}-g`} value={form.groupId} onChange={(e) => set({ groupId: e.target.value })} className={controlClass + errorRing(fieldError(errors, 'groupId'))}>
-                    <option value="">Choose a group</option>
-                    {financialGroups.map((g) => (
-                      <option key={g.id} value={g.id}>
-                        {g.name}
-                      </option>
-                    ))}
-                  </select>
-                </FormField>
-              ) : (
-                showParty && (
+                {showParty && (
                   <>
                     <FormField
                       label="Party"
@@ -463,7 +446,6 @@ function QuickCashEntry({ fixedDirection, draft, onDone }) {
                       />
                     </FormField>
                   </>
-                )
               )}
               <FormField label="Amount (₹)" htmlFor={`${uid}-a`} required error={fieldError(errors, 'amount')}>
                 <input id={`${uid}-a`} inputMode="decimal" value={form.amount} onChange={(e) => set({ amount: e.target.value })} placeholder="0.00" className={controlClass + errorRing(fieldError(errors, 'amount'))} />
@@ -743,8 +725,8 @@ function CombinedReceiptForm({ draft, onDone, variant }) {
           amount: String(draft.amount),
           payerDescription: draft.payerDescription || '',
           category: draft.category,
-          allocationMode: draft.allocations.length ? 'manual' : 'pending',
-          rows: draft.allocations.length ? draft.allocations.map((a) => ({ ...blankRow(), partyId: a.partyId, amount: String(a.amount) })) : [],
+          allocationMode: 'manual',
+          rows: draft.allocations.length ? draft.allocations.map((a) => ({ ...blankRow(), partyId: a.partyId, amount: String(a.amount) })) : [blankRow()],
           allocationNotes: draft.allocationNotes || '',
           description: draft.description || '',
           remarks: draft.remarks || '',
@@ -766,8 +748,6 @@ function CombinedReceiptForm({ draft, onDone, variant }) {
     const members = group ? state.parties.filter((p) => p.groupId === group.id && p.status !== 'Inactive') : [];
     if (mode === 'saved' && group) {
       set({ groupId, allocationMode: mode, rows: members.length ? members.map((m) => ({ ...blankRow(), partyId: m.id })) : [blankRow()] });
-    } else if (mode === 'pending') {
-      set({ groupId, allocationMode: mode, rows: [] });
     } else if (mode === 'outstanding' && group) {
       // Split by what each member still owes, oldest first, up to the amount.
       let left = total;
@@ -798,7 +778,7 @@ function CombinedReceiptForm({ draft, onDone, variant }) {
     build,
     onReset: reset,
     onDone,
-    describe: (r, fmt) => `${fmt.money(r.amount)} received in one amount; ${fmt.money(sum(r.allocations, (a) => a.amount))} allocated${r.groupId ? `, ${fmt.money(sub(r.amount, sum(r.allocations, (a) => a.amount)))} held against the group until split` : ''}. Cash was counted once.`,
+    describe: (r, fmt) => `${fmt.money(r.amount)} received in one amount; fully split between the parties. Cash was counted once.`,
   });
 
   return (
@@ -812,8 +792,8 @@ function CombinedReceiptForm({ draft, onDone, variant }) {
           <FormSection title="Who paid and how much?">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {variant !== 'several' && (
-              <FormField label="Group" htmlFor={`${uid}-g`} required={variant === 'group'} error={fieldError(errors, 'groupId')} hint={variant === 'group' ? 'The members are listed below so you can divide the amount now.' : 'Needed if any part is not yet split.'}>
-                <select id={`${uid}-g`} value={form.groupId} onChange={(e) => (variant === 'group' ? applyMode(form.allocationMode === 'pending' ? 'saved' : form.allocationMode, e.target.value) : set({ groupId: e.target.value }))} className={controlClass + errorRing(fieldError(errors, 'groupId'))}>
+              <FormField label="Group" htmlFor={`${uid}-g`} required={variant === 'group'} error={fieldError(errors, 'groupId')} hint="The members are listed below so you can divide the amount now.">
+                <select id={`${uid}-g`} value={form.groupId} onChange={(e) => (variant === 'group' ? applyMode(form.allocationMode, e.target.value) : set({ groupId: e.target.value }))} className={controlClass + errorRing(fieldError(errors, 'groupId'))}>
                   <option value="">{variant === 'group' ? 'Choose a group' : 'No group'}</option>
                   {state.groups.map((g) => (
                     <option key={g.id} value={g.id}>
@@ -842,10 +822,9 @@ function CombinedReceiptForm({ draft, onDone, variant }) {
                 <option value="outstanding" disabled={!group}>
                   By what each member owes
                 </option>
-                {variant !== 'group' && <option value="pending">Split later</option>}
               </select>
             </FormField>
-            <p className="max-w-xl pb-2 text-[12px] text-[#6B7280]">{variant === 'group' ? 'Anything you do not divide stays against the group.' : 'Partial split is allowed: the rest stays against the group. Split it later from Settle-up → Pending Money → Not yet split, without a second cash entry.'}</p>
+            <p className="max-w-xl pb-2 text-[12px] text-[#6B7280]">Every rupee must be given to a party now. The entry cannot be saved until the split matches the total.</p>
           </div>
           )}
 
@@ -853,7 +832,7 @@ function CombinedReceiptForm({ draft, onDone, variant }) {
 
           <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-4 sm:grid-cols-3">
             <Figure label="Total split" value={<Money value={allocated} />} />
-            <Figure label="Amount not yet split" value={<Money value={unallocated} tone={unallocated < 0 ? 'out' : unallocated > 0 ? 'pending' : undefined} />} hint={unallocated < 0 ? 'More split than received' : unallocated > 0 ? 'Held against the group' : 'Fully split'} />
+            <Figure label="Left to split" value={<Money value={unallocated} tone={toPaise(unallocated) !== 0 ? 'out' : undefined} />} hint={unallocated < 0 ? 'More split than received' : toPaise(unallocated) > 0 ? 'Must be zero to save' : 'Fully split'} />
             <Figure label="Company cash increases by" value={<Money value={total} tone="in" />} hint="Once, whatever the split" />
           </div>
 
@@ -1027,7 +1006,7 @@ function CombinedPaymentForm({ draft, onDone }) {
           <AllocationTable rows={form.rows} setRows={(rows) => set({ rows })} errors={errors} ledger="none" parties={state.parties} />
           <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-4 sm:grid-cols-3">
             <Figure label="Split total" value={<Money value={allocated} />} />
-            <Figure label="Amount not yet split" value={<Money value={unallocated} tone={toPaise(unallocated) !== 0 ? 'out' : undefined} />} hint={toPaise(unallocated) !== 0 ? 'Must be zero to save' : 'Fully split'} />
+            <Figure label="Left to split" value={<Money value={unallocated} tone={toPaise(unallocated) !== 0 ? 'out' : undefined} />} hint={toPaise(unallocated) !== 0 ? 'Must be zero to save' : 'Fully split'} />
             <Figure label="Company cash decreases by" value={<Money value={total} tone="out" />} />
           </div>
           </FormSection>

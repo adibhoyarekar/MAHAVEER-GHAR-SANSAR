@@ -15,7 +15,7 @@ export const SAMPLE_EXPECTED = {
   netContributionReceivable: 28,
   outstandingAdvances: 4,
   advanceReturnCredits: 4,
-  unallocatedReceipts: 15,
+  unallocatedReceipts: 0,
 };
 
 const OPENING_DUES = { A: 10, B: 10, C: 10, D: 25, E: 10, F: 0, G: 0, H: 0, I: 0, J: 0 };
@@ -43,8 +43,8 @@ export function buildSampleState(actor, { date = '2026-04-01' } = {}) {
     ids[letter] = party.id;
   }
 
-  // T1: A, B and C hand over ₹15 together, not yet split between them.
-  step(createCombinedReceipt, { date, time: '10:00', amount: 15, category: 'contribution', groupId: group.id, allocations: [], description: 'T1 combined contribution from A, B and C' });
+  // T1: A, B and C hand over ₹15 together, split ₹5 each.
+  step(createCombinedReceipt, { date, time: '10:00', amount: 15, category: 'contribution', groupId: group.id, allocations: [{ partyId: ids.A, amount: 5 }, { partyId: ids.B, amount: 5 }, { partyId: ids.C, amount: 5 }], description: 'T1 combined contribution from A, B and C' });
 
   // T2: advances to F, G, H, I and J in one payment.
   step(createCombinedPayment, {
@@ -164,8 +164,8 @@ export function buildCustomerDemoState(actor, { date = '2026-04-10' } = {}) {
     ids[p.code] = party.id;
   });
 
-  // Raj, Priya and Amit hand over one amount together; it is left to be split.
-  step(createCombinedReceipt, { date: day(8), time: '10:00', amount: 25000, category: 'contribution', groupId: group.id, allocations: [], description: 'Combined contribution from Raj, Priya and Amit' });
+  // Raj, Priya and Amit hand over one amount together; it is split between them at once.
+  step(createCombinedReceipt, { date: day(8), time: '10:00', amount: 25000, category: 'contribution', groupId: group.id, allocations: [{ partyId: ids['P-01'], amount: 10000 }, { partyId: ids['P-02'], amount: 8000 }, { partyId: ids['P-03'], amount: 7000 }], description: 'Combined contribution from Raj, Priya and Amit' });
   step(createCashReceipt, { date: day(7), time: '11:00', partyId: ids['P-05'], amount: 20000, category: 'contribution', description: 'Full contribution from Vikram Enterprises' });
   step(createCashReceipt, { date: day(7), time: '11:30', partyId: ids['P-07'], amount: 10000, category: 'contribution', description: 'Full contribution from Rohan & Associates' });
   step(createCashReceipt, { date: day(6), time: '14:00', partyId: ids['P-09'], amount: 12000, category: 'contribution', description: 'Part contribution from Arjun Trading Co' });
