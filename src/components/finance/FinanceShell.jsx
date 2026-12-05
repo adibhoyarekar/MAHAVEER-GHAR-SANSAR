@@ -3,6 +3,7 @@
  * and the page router. Pages the user may not open are hidden in the
  * sidebar and refused if opened by link.
  */
+import { createPortal } from 'react-dom';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Cloud, CloudOff, Download, HardDrive, LogOut, Menu, Plus, Search, X } from 'lucide-react';
 import { BrandHeader } from '../BrandHeader';
@@ -295,8 +296,8 @@ function GlobalSearch() {
         <span className="hidden md:inline">Search</span>
         <kbd className="hidden rounded border border-[#E5E7EB] bg-white px-1 text-[10px] md:inline">Ctrl K</kbd>
       </button>
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/30 px-4 pt-[10vh]" onClick={() => setOpen(false)}>
+      {open && createPortal(
+        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/30 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-4 sm:pt-[10vh]" onClick={() => setOpen(false)}>
           <div className="w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Search everything">
             <div className="flex items-center gap-2 border-b border-[#E5E7EB] px-4">
               <Search className="h-4 w-4 text-[#6B7280]" />
@@ -305,7 +306,7 @@ function GlobalSearch() {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="max-h-[60vh] overflow-y-auto py-2">
+            <div className="max-h-[calc(100dvh-8rem)] overflow-y-auto py-2 sm:max-h-[60vh]">
               {q.trim().length < 1 ? (
                 <p className="px-4 py-6 text-center text-[13px] text-[#6B7280]">Type to search parties, groups, entries and settle-ups.</p>
               ) : total === 0 ? (
@@ -332,7 +333,8 @@ function GlobalSearch() {
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
