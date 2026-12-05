@@ -10,6 +10,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useFinance } from '../../finance/FinanceContext.jsx';
 import * as svc from '../../finance/service.js';
+import { calculateSettlement } from '../../finance/engine.js';
 import { ACCESS_MODES, ADMIN_ONLY, PERMISSIONS, ROLES, ROLE_SUGGESTIONS, VIEW_ONLY } from '../../finance/permissions.js';
 import { DEFAULT_PREFIXES } from '../../finance/constants.js';
 import { DATE_FORMATS, DECIMAL_OPTIONS, FINANCIAL_YEAR_STARTS } from '../../utils/settingsStorage.js';
@@ -21,7 +22,7 @@ import { applyMigration, markMigrationDone, migrationRecord, previewMigration, V
 import { buildCustomerDemoState } from '../../finance/sample.js';
 import { saveOwnerEmail } from '../../finance/permissions.js';
 import { CATEGORY_LABELS, VISIBLE_CATEGORY_LABELS, CREDIT_LABELS, todayIso } from '../../finance/format.js';
-import { maxMoney } from '../../finance/money.js';
+import { maxMoney, sub, sum } from '../../finance/money.js';
 import {
   ConfirmDialog,
   Dialog,
@@ -37,6 +38,8 @@ import {
   Panel,
   PanelBody,
   PanelHeader,
+  Money,
+  PartySelect,
   Pill,
   ReadOnlyField,
   StatusPill,
@@ -507,6 +510,25 @@ function ListEditor({ title, hint, values, onSave }) {
 /* Import / export                                                     */
 /* ------------------------------------------------------------------ */
 
+/** The importer type whose columns best match the file: every required column found, then the most columns found. */
+function detectTarget(headers, currentId) {
+  let best = null;
+  for (const t of IMPORT_TARGETS) {
+    const m = autoMap(t, headers);
+    if (!t.fields.filter((f) => f.required).every((f) => m[f.key])) continue;
+    const score = Object.keys(m).length * 10 + (t.id === currentId ? 1 : 0);
+    if (!best || score > best.score) best = { id: t.id, score };
+  }
+  return best?.id || null;
+}
+
+const EXPORT_PARTS = [
+  { id: 'totals', label: 'Totals', hint: 'Cash in, cash out and what is left to get and return' },
+  { id: 'transactions', label: 'Entries', hint: 'Every entry that matches the filters' },
+  { id: 'partywise', label: 'Party-wise totals', hint: 'Cash in, cash out and what is left, for each party' },
+  { id: 'parties', label: 'Parties list', hint: 'Code, name, contact, group and status' },
+];
+
 export function ImportExportPage() {
   const { state, books, fmt, run, logEvent, can, settings } = useFinance();
   const { parties, groups } = usePartyMaps();
@@ -518,7 +540,12 @@ export function ImportExportPage() {
   const [summary, setSummary] = useState(null);
   const [error, setError] = useState('');
   const target = IMPORT_TARGETS.find((t) => t.id === targetId);
+  const [ex, setEx] = useState({ from: '', to: '', partyId: '', groupId: '', category: '', direction: '', status: 'Posted' });
+  const [parts, setParts] = useState(['totals', 'transactions', 'partywise', 'parties']);
+  const setE = (patch) => setEx((x) => ({ ...x, ...patch }));
+  const togglePart = (id) => setParts((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
 
+  /** Read the file, pick the matching type, match the columns by name and preview straight away. */
   const onFile = async (file) => {
     setError('');
     setResult(null);
@@ -527,14 +554,31 @@ export function ImportExportPage() {
     try {
       const parsed = await readSpreadsheetFile(file);
       if (!parsed.headers.length) throw new Error('No header row found.');
-      setSheet({ ...parsed, name: file.name });
-      setMapping(autoMap(target, parsed.headers));
+      const found = detectTarget(parsed.headers, targetId);
+      const useId = found || targetId;
+      const useTarget = IMPORT_TARGETS.find((t) => t.id === useId);
+      const auto = autoMap(useTarget, parsed.headers);
+      setTargetId(useId);
+      setSheet({ ...parsed, name: file.name, matched: Boolean(found) });
+      setMapping(auto);
+      if (found) setResult(validateImport(state, useId, parsed.rows, auto));
+      else setError('The column names in this file do not match any import type. Choose the type and match the columns below.');
     } catch (e) {
       setError(e.message);
       setSheet(null);
     }
   };
   const validate = () => setResult(validateImport(state, targetId, sheet.rows, mapping));
+  const changeType = (id) => {
+    setTargetId(id);
+    setResult(null);
+    setSummary(null);
+    if (sheet) {
+      const m = autoMap(IMPORT_TARGETS.find((t) => t.id === id), sheet.headers);
+      setMapping(m);
+      setResult(validateImport(state, id, sheet.rows, m));
+    }
+  };
   const confirm = () => {
     const r = run((s, input, actor) => {
       const out = applyImport(s, input.targetId, input.rows, actor);
@@ -546,19 +590,76 @@ export function ImportExportPage() {
     setSummary({ ...out, invalid: result.invalid.length, duplicates: result.duplicates.length });
     setResult(null);
   };
-  const workbook = () => {
-    const sheets = [
-      { name: 'Summary', rows: [['Item', 'Amount'], ['Current cash', books.totals.currentCash], ['Total we have to get', books.totals.grossContributionReceivable], ['We have to return', books.totals.contributionCredits], ['Receipts not yet split', books.totals.unallocatedReceipts]] },
-      { name: 'Parties', rows: [['Code', 'Name', 'Type', 'Mobile', 'Email', 'City', 'Group', 'Status', 'Old unpaid amount'], ...state.parties.map((p) => [p.code, p.name, p.type, p.mobile, p.email, p.city, groups.get(p.groupId)?.name || '', p.status, p.openingContributionDue || 0])] },
-      { name: 'Contribution Account', rows: [['Party', 'Date', 'Entry', 'Charge', 'Received', 'Balance created', 'Remaining'], ...[...books.parties.values()].flatMap((s) => s.entries.contribution.map((e) => [s.party.name, e.date, e.voucherNo, e.charge, e.received, e.creditCreated, maxMoney(e.remaining, 0)]))] },
-      { name: 'Party Credits', rows: [['Party', 'Date', 'Type', 'Source', 'Original', 'Used', 'Refunded', 'Available', 'Status'], ...[...books.parties.values()].flatMap((s) => s.credits.map((c) => [s.party.name, c.date, CREDIT_LABELS[c.type], c.sourceLabel, c.original, c.used, c.refunded, c.available, c.status]))] },
-      { name: 'Transactions', rows: [['Date', 'Entry', 'Transaction ID', 'Kind', 'Category', 'Party', 'Amount', 'Description', 'Entered by', 'Status'], ...state.transactions.map((t) => [t.date, t.voucherNo, t.id, t.kind, CATEGORY_LABELS[t.category] || t.category, partyNames(t, parties, groups), t.amount, t.description, t.createdBy, txStatus(t)])] },
-      { name: 'Cash Register', rows: [['Date', 'Entry', 'Party', 'Cash in', 'Cash out', 'Balance'], ...books.cashBook.map((e) => [e.tx.date, e.tx.voucherNo, partyNames(e.tx, parties, groups), e.cashIn, e.cashOut, e.balance])] },
-      { name: 'Settle-ups', rows: [['Number', 'Date', 'Party', 'We have to get', 'We have to return', 'Status'], ...(state.settlements || []).map((s) => [s.number, s.date, parties.get(s.partyId)?.name || '', s.position.amountToCollect, s.position.amountToPay, s.status])] },
-      { name: 'End-of-Day Closing', rows: [['Date', 'At start', 'Received', 'Paid', 'At end', 'Counted', 'Difference', 'Status', 'Closed by'], ...(state.dayClosings || []).map((d) => [d.date, d.opening, d.received, d.paid, d.closing, d.counted ?? '', d.difference ?? '', d.status, d.closedBy])] },
-    ].map((s) => ({ ...s, rows: [[settings.businessName], ...s.rows] }));
-    downloadBytes(buildMultiSheetXlsx(sheets), `ledgerflow-books-${todayIso()}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    logEvent({ module: 'Export', action: 'Workbook exported', recordId: 'All books', description: 'Exported the full books workbook (9 sheets).' });
+
+  /* ---- Export with filters ---- */
+  const groupOf = (partyId) => parties.get(partyId)?.groupId || '';
+  const matching = useMemo(
+    () =>
+      state.transactions
+        .filter((t) => {
+          if (ex.from && t.date < ex.from) return false;
+          if (ex.to && t.date > ex.to) return false;
+          if (ex.partyId && !t.allocations.some((a) => a.partyId === ex.partyId) && !(t.groupId && groupOf(ex.partyId) === t.groupId)) return false;
+          if (ex.groupId && t.groupId !== ex.groupId && !t.allocations.some((a) => groupOf(a.partyId) === ex.groupId)) return false;
+          if (ex.category && t.category !== ex.category) return false;
+          if (ex.direction === 'none' ? t.direction : ex.direction && t.direction !== ex.direction) return false;
+          if (ex.status && txStatus(t) !== ex.status) return false;
+          return true;
+        })
+        .sort((a, b) => (a.date === b.date ? a.seq - b.seq : a.date < b.date ? -1 : 1)),
+    [state.transactions, ex, parties], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const cashInSum = sum(matching.filter((t) => t.direction === 'in'), (t) => t.amount);
+  const cashOutSum = sum(matching.filter((t) => t.direction === 'out'), (t) => t.amount);
+  const scopeParties = state.parties.filter((p) => (!ex.partyId || p.id === ex.partyId) && (!ex.groupId || p.groupId === ex.groupId));
+  const filterLine = [ex.from && `From ${fmt.date(ex.from)}`, ex.to && `To ${fmt.date(ex.to)}`, ex.partyId && parties.get(ex.partyId)?.name, ex.groupId && groups.get(ex.groupId)?.name, ex.category && CATEGORY_LABELS[ex.category], ex.direction && { in: 'Cash received', out: 'Cash paid', none: 'No cash' }[ex.direction], ex.status && ({ Posted: 'Recorded', Reversed: 'Cancelled by another entry', Reversal: 'Cancelling entry', Draft: 'Draft' }[ex.status])].filter(Boolean).join(' · ') || 'No filters (everything)';
+
+  const exportFiltered = () => {
+    const sheets = [];
+    const positions = scopeParties.map((p) => calculateSettlement(books, p.id)).filter(Boolean);
+    const narrowed = Boolean(ex.partyId || ex.groupId);
+    if (parts.includes('totals')) {
+      sheets.push({
+        name: 'Totals',
+        rows: [
+          ['Item', 'Amount'],
+          ['Filters', filterLine],
+          ['Entries', matching.length],
+          ['Cash in', cashInSum],
+          ['Cash out', cashOutSum],
+          ['Cash in minus cash out', sub(cashInSum, cashOutSum)],
+          ['We have to get (today)', narrowed ? sum(positions, (x) => x.amountToCollect) : books.totals.grossContributionReceivable],
+          ['We have to return (today)', narrowed ? sum(positions, (x) => x.amountToPay) : books.totals.totalCredits],
+          ...(narrowed ? [] : [['Cash in hand (today)', books.totals.currentCash], ['Receipts not yet split (today)', books.totals.unallocatedReceipts]]),
+        ],
+      });
+    }
+    if (parts.includes('transactions')) {
+      sheets.push({
+        name: 'Entries',
+        rows: [['Date', 'Entry', 'Party', 'Category', 'Cash in', 'Cash out', 'Description', 'Entered by', 'Status'], ...matching.map((t) => [t.date, t.voucherNo, partyNames(t, parties, groups), CATEGORY_LABELS[t.category] || t.category, t.direction === 'in' ? t.amount : '', t.direction === 'out' ? t.amount : '', t.description, t.createdBy, txStatus(t)])],
+      });
+    }
+    if (parts.includes('partywise')) {
+      sheets.push({
+        name: 'Party-wise totals',
+        rows: [
+          ['Code', 'Party', 'Cash in', 'Cash out', 'We have to get (today)', 'We have to return (today)'],
+          ...scopeParties.map((p) => {
+            const mine = matching.filter((t) => t.allocations.some((a) => a.partyId === p.id));
+            const part = (dir) => sum(mine.filter((t) => t.direction === dir), (t) => sum(t.allocations.filter((a) => a.partyId === p.id), (a) => a.amount));
+            const pos = calculateSettlement(books, p.id);
+            return [p.code, p.name, part('in'), part('out'), pos?.amountToCollect || 0, pos?.amountToPay || 0];
+          }),
+        ],
+      });
+    }
+    if (parts.includes('parties')) {
+      sheets.push({ name: 'Parties', rows: [['Code', 'Name', 'Type', 'Mobile', 'Email', 'City', 'Group', 'Status'], ...scopeParties.map((p) => [p.code, p.name, p.type, p.mobile, p.email, p.city, groups.get(p.groupId)?.name || '', p.status])] });
+    }
+    if (!sheets.length) return setError('Tick at least one thing to export.');
+    downloadBytes(buildMultiSheetXlsx(sheets.map((x) => ({ ...x, rows: [[settings.businessName], [filterLine], ...x.rows] }))), `ledgerflow-export-${todayIso()}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    logEvent({ module: 'Export', action: 'Workbook exported', recordId: 'Filtered export', description: `Exported ${sheets.map((x) => x.name).join(', ')}. Filters: ${filterLine}.` });
   };
   const template = () => {
     const headers = templateHeaders(targetId);
@@ -566,26 +667,23 @@ export function ImportExportPage() {
   };
   return (
     <PageStack>
-      <Panel>
-        <PanelHeader title="Export all books" description="One Excel workbook with separate sheets: Summary, Parties, Contribution Account, To Return, Transactions, Cash Register, Settle-ups and End-of-Day Closing." actions={<button type="button" className={buttonPrimary} onClick={workbook}>Download workbook</button>} />
-      </Panel>
+      {error && <Notice tone="error" title={error} onClose={() => setError('')} />}
       {can('importRecords') && (
         <Panel>
-          <PanelHeader title="Import" description="Choose a type and an Excel (.xlsx) or CSV file, map the columns, check the preview, then confirm. Nothing is saved until you confirm, and nothing is ever saved twice." />
+          <PanelHeader title="Import" description="Choose an Excel (.xlsx) or CSV file. If its column names match ours, they are matched automatically and you go straight to the preview. Nothing is saved until you confirm, and nothing is ever saved twice." />
           <PanelBody className="space-y-4">
-            {error && <Notice tone="error" title={error} onClose={() => setError('')} />}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <FormField label="File" htmlFor="im-file">
+                <input ref={fileRef} id="im-file" type="file" accept=".xlsx,.csv" onChange={(e) => onFile(e.target.files?.[0])} className="text-[13px]" />
+              </FormField>
               <FormField label="Import type" htmlFor="im-type">
-                <select id="im-type" value={targetId} onChange={(e) => { setTargetId(e.target.value); setSheet(null); setResult(null); setSummary(null); if (fileRef.current) fileRef.current.value = ''; }} className={controlClass}>
+                <select id="im-type" value={targetId} onChange={(e) => changeType(e.target.value)} className={controlClass}>
                   {IMPORT_TARGETS.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.label}
                     </option>
                   ))}
                 </select>
-              </FormField>
-              <FormField label="File" htmlFor="im-file">
-                <input ref={fileRef} id="im-file" type="file" accept=".xlsx,.csv" onChange={(e) => onFile(e.target.files?.[0])} className="text-[13px]" />
               </FormField>
               <div className="flex items-end">
                 <button type="button" className={buttonSecondary} onClick={template}>
@@ -596,25 +694,30 @@ export function ImportExportPage() {
             {sheet && (
               <>
                 <p className="text-[13px] text-[#4B5563]">
-                  {sheet.name}: {sheet.headers.length} columns detected, {sheet.rows.length} rows.
+                  {sheet.name}: {sheet.rows.length} rows, {Object.keys(mapping).length} of {sheet.headers.length} columns matched to {target.label.toLowerCase()}.
                 </p>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {target.fields.map((f) => (
-                    <FormField key={f.key} label={`${f.label}${f.required ? ' *' : ''}`} htmlFor={`map-${f.key}`}>
-                      <select id={`map-${f.key}`} value={mapping[f.key] || ''} onChange={(e) => setMapping({ ...mapping, [f.key]: e.target.value })} className={controlClass}>
-                        <option value="">Not in file</option>
-                        {sheet.headers.map((h) => (
-                          <option key={h}>{h}</option>
-                        ))}
-                      </select>
-                    </FormField>
-                  ))}
-                </div>
-                <div className="flex justify-end">
-                  <button type="button" className={buttonPrimary} onClick={validate}>
-                    Validate and preview
-                  </button>
-                </div>
+                <details className="rounded-xl border border-[#E5E7EB]" open={!sheet.matched}>
+                  <summary className="cursor-pointer px-4 py-2.5 text-[13px] font-semibold">Change how the columns are matched</summary>
+                  <div className="space-y-3 p-4">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {target.fields.map((f) => (
+                        <FormField key={f.key} label={`${f.label}${f.required ? ' *' : ''}`} htmlFor={`map-${f.key}`}>
+                          <select id={`map-${f.key}`} value={mapping[f.key] || ''} onChange={(e) => setMapping({ ...mapping, [f.key]: e.target.value })} className={controlClass}>
+                            <option value="">Not in file</option>
+                            {sheet.headers.map((h) => (
+                              <option key={h}>{h}</option>
+                            ))}
+                          </select>
+                        </FormField>
+                      ))}
+                    </div>
+                    <div className="flex justify-end">
+                      <button type="button" className={buttonPrimary} onClick={validate}>
+                        Check the file again
+                      </button>
+                    </div>
+                  </div>
+                </details>
               </>
             )}
             {result && (
@@ -629,7 +732,7 @@ export function ImportExportPage() {
                 <ImportRows title="Duplicates — will be skipped" rows={result.duplicates} fields={target.fields} showErrors />
                 <div className="flex justify-end gap-2">
                   <button type="button" className={buttonSecondary} onClick={() => setResult(null)}>
-                    Back to mapping
+                    Cancel
                   </button>
                   <button type="button" className={buttonPrimary} disabled={!result.valid.length} onClick={confirm}>
                     Confirm import of {result.valid.length} row(s)
@@ -646,9 +749,83 @@ export function ImportExportPage() {
           </PanelBody>
         </Panel>
       )}
-      <p className="text-[12px] text-[#6B7280]">
-        Amounts shown use {fmt.money(1234.5)} formatting from Company settings.
-      </p>
+      {can('exportExcel') && (
+        <Panel>
+          <PanelHeader title="Export" description="Choose what you need with the filters, tick what to include, and download one Excel file." actions={<button type="button" className={buttonPrimary} onClick={exportFiltered}>Download Excel</button>} />
+          <PanelBody className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <FormField label="From" htmlFor="ex-from">
+                <input id="ex-from" type="date" value={ex.from} onChange={(e) => setE({ from: e.target.value })} className={controlClass} />
+              </FormField>
+              <FormField label="To" htmlFor="ex-to">
+                <input id="ex-to" type="date" value={ex.to} onChange={(e) => setE({ to: e.target.value })} className={controlClass} />
+              </FormField>
+              <FormField label="Party" htmlFor="ex-party">
+                <PartySelect id="ex-party" value={ex.partyId} onChange={(partyId) => setE({ partyId })} parties={state.parties} includeInactive placeholder="All parties" />
+              </FormField>
+              <FormField label="Group" htmlFor="ex-group">
+                <select id="ex-group" value={ex.groupId} onChange={(e) => setE({ groupId: e.target.value })} className={controlClass}>
+                  <option value="">All groups</option>
+                  {[...state.groups].sort((a, b) => a.name.localeCompare(b.name)).map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
+                    </option>
+                  ))}
+                </select>
+              </FormField>
+              <FormField label="Category" htmlFor="ex-cat">
+                <select id="ex-cat" value={ex.category} onChange={(e) => setE({ category: e.target.value })} className={controlClass}>
+                  <option value="">All categories</option>
+                  {Object.entries(VISIBLE_CATEGORY_LABELS).map(([id, label]) => (
+                    <option key={id} value={id}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </FormField>
+              <FormField label="Cash" htmlFor="ex-dir">
+                <select id="ex-dir" value={ex.direction} onChange={(e) => setE({ direction: e.target.value })} className={controlClass}>
+                  <option value="">Received and paid</option>
+                  <option value="in">Cash received</option>
+                  <option value="out">Cash paid</option>
+                  <option value="none">No cash (dues, adjustments)</option>
+                </select>
+              </FormField>
+              <FormField label="Status" htmlFor="ex-status">
+                <select id="ex-status" value={ex.status} onChange={(e) => setE({ status: e.target.value })} className={controlClass}>
+                  <option value="">Any</option>
+                  <option value="Posted">Recorded</option>
+                  <option value="Draft">Draft</option>
+                  <option value="Reversed">Cancelled by another entry</option>
+                  <option value="Reversal">Cancelling entry</option>
+                </select>
+              </FormField>
+              <div className="flex items-end">
+                <button type="button" className={buttonSecondary} onClick={() => setEx({ from: '', to: '', partyId: '', groupId: '', category: '', direction: '', status: 'Posted' })}>
+                  Clear filters
+                </button>
+              </div>
+            </div>
+            <fieldset className="space-y-2">
+              <legend className="text-[13px] font-semibold text-[#111827]">Include in the file</legend>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {EXPORT_PARTS.map((x) => (
+                  <label key={x.id} className="flex items-start gap-2 rounded-xl border border-[#E5E7EB] p-3 text-[13px]">
+                    <input type="checkbox" checked={parts.includes(x.id)} onChange={() => togglePart(x.id)} className="mt-0.5" />
+                    <span>
+                      <span className="block font-medium text-[#111827]">{x.label}</span>
+                      <span className="text-[12px] text-[#6B7280]">{x.hint}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <p className="text-[12px] text-[#6B7280]">
+              {matching.length} entries match · cash in <Money value={cashInSum} tone="in" /> · cash out <Money value={cashOutSum} tone="out" />
+            </p>
+          </PanelBody>
+        </Panel>
+      )}
     </PageStack>
   );
 }
@@ -992,7 +1169,7 @@ export function DataManagementPage() {
       </Panel>
       {isAdmin && (
         <Panel>
-          <PanelHeader title="Delete all financial data" description="Removes parties, groups, transactions, settle-ups, verifications and day closings. The audit log is kept and records the deletion. Download a backup first." />
+          <PanelHeader title="Delete all financial data" description="Removes parties, groups, transactions, settle-ups, verifications and day closings. The audit log is kept and records the deletion. Export what you need first." />
           <PanelBody>
             <button type="button" className={buttonDanger} onClick={() => setConfirm(true)}>
               Delete all financial data
@@ -1003,7 +1180,7 @@ export function DataManagementPage() {
       {confirm && (
         <ConfirmDialog
           title="Delete all financial data?"
-          message="This cannot be undone from inside the app. Only a backup can bring the records back."
+          message="This cannot be undone from inside the app. Export what you need first."
           needReason
           danger
           typeToConfirm="DELETE DATA"

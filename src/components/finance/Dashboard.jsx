@@ -240,7 +240,7 @@ export function Dashboard({ period: startPeriod }) {
       </div>
       {canDeleteData && (
         <Panel>
-          <PanelHeader title="Delete data" description="Removes parties, groups, transactions, settle-ups, verifications and day closings. The audit log is kept and records the deletion. Download a backup first." />
+          <PanelHeader title="Delete data" description="Removes parties, groups, transactions, settle-ups, verifications and day closings. The audit log is kept and records the deletion. Export what you need first." />
           <PanelBody className="space-y-3">
             {deleteMsg && <Notice tone="success">{deleteMsg}</Notice>}
             <button type="button" className={buttonDanger} onClick={() => setConfirmDelete(true)}>
@@ -252,7 +252,7 @@ export function Dashboard({ period: startPeriod }) {
       {confirmDelete && (
         <ConfirmDialog
           title="Delete all financial data?"
-          message="This cannot be undone from inside the app. Only a backup can bring the records back."
+          message="This cannot be undone from inside the app. Export what you need first."
           needReason
           danger
           typeToConfirm="DELETE DATA"
