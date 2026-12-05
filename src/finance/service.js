@@ -103,7 +103,7 @@ function closedDay(state, date) {
 
 function assertDayOpen(state, date) {
   if (closedDay(state, date)) {
-    fail('date', `The cash day ${date} is closed. Reopen it (Admin) or post on another date.`);
+    fail('date', `The cash day ${date} is closed, so no cash entry can be added or changed on that date. Reopen it from Cash Management → Close the Day. A closed day opens again by itself on the next date.`);
   }
 }
 
@@ -169,7 +169,7 @@ function writeTransaction(state, draft, actor, options = {}) {
   }
 
   const status = draft.status || TX_STATUS.POSTED;
-  if (status === TX_STATUS.POSTED && (draft.direction === 'in' || draft.direction === 'out')) {
+  if ((status === TX_STATUS.POSTED || status === TX_STATUS.DRAFT) && (draft.direction === 'in' || draft.direction === 'out')) {
     assertDayOpen(state, draft.date);
   }
 

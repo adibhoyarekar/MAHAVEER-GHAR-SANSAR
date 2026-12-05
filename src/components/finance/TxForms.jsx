@@ -574,6 +574,23 @@ function QuickCashEntry({ fixedDirection, onSeveral, draft, onDone }) {
  * in or go out, and was it one party or several together. The forms below are
  * the same forms as before, so what gets saved does not change.
  */
+/** Shown on the cash entry pages when today's cash day has been closed. */
+function ClosedDayNotice() {
+  const { state, fmt, navigate } = useFinance();
+  const today = todayIso();
+  const closed = (state.dayClosings || []).find((d) => d.date === today && d.status === 'Closed');
+  if (!closed) return null;
+  return (
+    <Notice tone="warning" title={`Today (${fmt.date(today)}) is closed`}>
+      Entries dated today cannot be saved until the day is reopened.{' '}
+      <button type="button" className="font-semibold underline underline-offset-2" onClick={() => navigate('cashmgmt/closing')}>
+        Reopen it in Close the Day
+      </button>
+      . Tomorrow opens by itself.
+    </Notice>
+  );
+}
+
 export function CashEntryPage() {
   const { route } = useFinance();
   return route.params.draft ? <EditDraftEntry draftId={route.params.draft} /> : <NewCashEntry />;
@@ -637,6 +654,7 @@ function NewCashEntry() {
   const canSeveralIn = allowedNow.in.several;
   return (
     <PageStack>
+      <ClosedDayNotice />
       <Panel>
         <PanelHeader title="New cash entry" description="Choose what happened. The form below changes to match. Each saved entry changes your cash in hand once." />
         <PanelBody>
