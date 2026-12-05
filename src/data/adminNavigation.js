@@ -39,8 +39,7 @@ export const NAV_SECTIONS = [
     label: 'Cash Transactions',
     icon: ArrowLeftRight,
     pages: [
-      { id: 'all', label: 'All Transactions', perm: 'viewTransactions' },
-      { id: 'due', label: 'Add Contribution Charge', perm: 'createContributionDue' },
+      { id: 'all', label: 'Cash Transactions', perm: 'viewTransactions' },
     ],
   },
   {
@@ -137,6 +136,7 @@ export const NAV_SECTIONS = [
 export const ROUTE_ALIASES = {
   'admin/company': { path: 'admin/backup' },
   'admin/categories': { path: 'admin/backup' },
+  'cash/due': { path: 'cash/all' },
   'parties/import': { path: 'admin/import-export' },
   'reports/audit': { path: 'admin/audit' },
   'dashboard/summary': { path: 'dashboard/overview' },
