@@ -173,7 +173,6 @@ export function Dashboard({ period: startPeriod }) {
         <FigureCard label="We have to get" value={fmt.money(t.grossContributionReceivable)} tone="out" hint={`Net ${fmt.money(t.netContributionReceivable)} after extra paid`} onClick={() => navigate('ledgers/contribution')} />
         <FigureCard label="We have to return" value={fmt.money(t.totalCredits)} tone="credit" onClick={() => navigate('ledgers/credit')} />
         <FigureCard label="Receipts not yet split" value={fmt.money(t.unallocatedReceipts)} tone={t.unallocatedReceipts ? 'pending' : undefined} onClick={() => navigate('settlement/unallocated')} />
-        <FigureCard label="Pending settle-ups" value={String(t.pendingSettlements)} tone={t.pendingSettlements ? 'pending' : undefined} onClick={() => navigate('settlement/history', { status: 'open' })} />
         <FigureCard label="Active parties" value={String(t.activeParties)} onClick={() => navigate('parties/all')} />
         <FigureCard label="Party groups" value={String(t.totalGroups)} onClick={() => navigate('parties/groups')} />
         <FigureCard label="Entries today" value={String(txToday)} onClick={() => navigate('cash/all', { from: today, to: today })} />
@@ -205,9 +204,6 @@ export function Dashboard({ period: startPeriod }) {
         </ChartPanel>
         <ChartPanel title="Group-wise contribution performance" description="Due, received (including not yet split group receipts) and outstanding">
           <BarChart data={charts.groups} series={[{ key: 'due', label: 'Due', color: SERIES.neutral }, { key: 'received', label: 'Received', color: SERIES.in }, { key: 'outstanding', label: 'Still to come', color: SERIES.out }]} onSelect={(d) => navigate('visual/custom', { group: d.key })} />
-        </ChartPanel>
-        <ChartPanel title="Settle-up status" description="Settle-ups by status">
-          <DonutChart slices={charts.statusCounts} centerLabel="Settle-ups" onSelect={(s) => navigate('settlement/history', { status: s.label })} count />
         </ChartPanel>
       </div>
       {canDeleteData && (
