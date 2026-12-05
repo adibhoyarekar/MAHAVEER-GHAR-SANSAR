@@ -135,7 +135,7 @@ export function AccountBookPage() {
         value={tab}
         onChange={(t) => navigate('ledgers/book', { tab: t })}
         tabs={[
-          { id: 'contribution', label: 'Contribution' },
+          { id: 'contribution', label: 'We have to get' },
           { id: 'credit', label: 'We have to return' },
         ]}
       />
@@ -154,8 +154,8 @@ function LedgerByType({ ledger }) {
   const open = (extra = {}) => navigate(path, { tab: ledger, ...extra });
   const config = {
     contribution: {
-      title: 'Contribution account',
-      cols: ['Old unpaid amount', 'New charges', 'Received', 'Still to come', 'Balance created'],
+      title: 'We have to get account',
+      cols: ['Old balance', 'New amount', 'Received', 'Still to come', 'Extra paid'],
       row: (s) => [s.contribution.opening, s.contribution.charges, s.contribution.received, maxMoney(s.contribution.outstanding, 0), s.contribution.creditCreated],
       filter: (s) => s.contribution.opening || s.contribution.charges || s.contribution.received,
     },

@@ -76,7 +76,7 @@ function buildReport(id, ctx) {
       const pos = calculateSettlement(books, f.partyId);
       return [
         { title: `${s.party.name} (${s.party.code})`, columns: [L('Item'), R('Amount')], rows: [['Contribution unpaid at start of period', fmt.money(c.opening)], ['Contribution unpaid at end of period', fmt.money(maxMoney(c.closing, 0))], ['Extra contribution paid', fmt.money(pos.contributionCredit)], ['Other amount', fmt.money(pos.otherCredit)], ['We have to get', fmt.money(pos.amountToCollect)], ['We have to return', fmt.money(pos.amountToPay)]] },
-        { title: 'Contribution account', columns: [L('Date'), L('Entry'), R('Charge'), R('Received'), R('Adjustment'), R('Balance created'), R('Remaining')], rows: c.rows.map((e) => [fmt.date(e.date), e.voucherNo, fmt.money(e.charge), fmt.money(e.received), fmt.money(e.adjustment), fmt.money(e.creditCreated), fmt.money(maxMoney(e.remaining, 0))]) },
+        { title: 'We have to get account', columns: [L('Date'), L('Entry'), R('Charge'), R('Received'), R('Adjustment'), R('Extra paid'), R('Remaining')], rows: c.rows.map((e) => [fmt.date(e.date), e.voucherNo, fmt.money(e.charge), fmt.money(e.received), fmt.money(e.adjustment), fmt.money(e.creditCreated), fmt.money(maxMoney(e.remaining, 0))]) },
         { title: 'We have to return', columns: [L('Date'), L('Type'), L('Source'), R('Original'), R('Used'), R('Refunded'), R('Available')], rows: s.credits.map((x) => [fmt.date(x.date), CREDIT_LABELS[x.type], x.sourceLabel, fmt.money(x.original), fmt.money(x.used), fmt.money(x.refunded), fmt.money(x.available)]) },
       ];
     }
