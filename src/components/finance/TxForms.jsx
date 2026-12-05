@@ -45,6 +45,15 @@ function amountOf(v) {
   return Number.isNaN(n) ? 0 : n;
 }
 
+/** Splits an amount equally in paise; any leftover paise go to the first rows. */
+function splitEqually(total, count) {
+  const totalPaise = toPaise(total);
+  if (!count || totalPaise <= 0) return Array(count).fill('');
+  const base = Math.floor(totalPaise / count);
+  const extra = totalPaise - base * count;
+  return Array.from({ length: count }, (_, i) => String((base + (i < extra ? 1 : 0)) / 100));
+}
+
 function nextIndividualCode(state) {
   const used = new Set(state.parties.map((p) => p.code.toUpperCase()));
   let n = state.parties.length + 1;
@@ -628,14 +637,14 @@ function EditDraftEntry({ draftId }) {
 function NewCashEntry() {
   const { can, route } = useFinance();
   const allowedNow = {
-    in: { one: can('createCashReceipt'), several: can('createCombinedReceipt') },
-    out: { one: can('createCashPayment'), several: can('createCombinedPayment') },
+    in: { one: can('createCashReceipt'), several: can('createCombinedReceipt'), group: can('createCombinedReceipt') },
+    out: { one: can('createCashPayment'), several: can('createCombinedPayment'), group: can('createCombinedPayment') },
   };
   const firstAllowed = () => {
     for (const type of ['in', 'out']) for (const who of ['one', 'several']) if (allowedNow[type][who]) return { type, who };
     return null;
   };
-  const wanted = { type: route.params.type === 'out' ? 'out' : 'in', who: route.params.who === 'several' ? 'several' : 'one' };
+  const wanted = { type: route.params.type === 'out' ? 'out' : 'in', who: ['several', 'group'].includes(route.params.who) ? route.params.who : 'one' };
   const [choice, setChoice] = useState(() => (allowedNow[wanted.type][wanted.who] ? wanted : firstAllowed()));
   if (!choice) {
     return <Notice tone="warning" title="You cannot record cash entries">Ask the Admin for a cash entry permission.</Notice>;
@@ -659,20 +668,21 @@ function NewCashEntry() {
               ]}
             />
             <ChoiceGroup
-              label="How many parties?"
+              label="Who is it from?"
               value={choice.who}
               onChange={pickWho}
               options={[
                 { id: 'one', label: 'One party', hint: choice.type === 'in' ? 'One party paid you' : 'One party, or an expense with no party', disabled: !allowedNow[choice.type].one },
                 { id: 'several', label: 'Several parties together', hint: choice.type === 'in' ? 'One amount from many parties' : 'One amount paid out to many parties', disabled: !allowedNow[choice.type].several },
+                { id: 'group', label: 'A shared-money group', hint: choice.type === 'in' ? 'Members listed for you; divide equally or enter each share' : 'Members listed for you; pay equally or enter each share', disabled: !allowedNow[choice.type].group },
               ]}
             />
           </div>
         </PanelBody>
       </Panel>
       {choice.who === 'one' && <QuickCashEntry key={`${choice.type}-one`} fixedDirection={choice.type} onSeveral={choice.type === 'in' && canSeveralIn ? () => pickWho('several') : undefined} />}
-      {choice.type === 'in' && choice.who === 'several' && <CombinedReceiptForm key="in-several" />}
-      {choice.type === 'out' && choice.who === 'several' && <CombinedPaymentForm key="out-several" />}
+      {choice.type === 'in' && choice.who !== 'one' && <CombinedReceiptForm key={`in-${choice.who}`} groupOnly={choice.who === 'group'} />}
+      {choice.type === 'out' && choice.who !== 'one' && <CombinedPaymentForm key={`out-${choice.who}`} groupOnly={choice.who === 'group'} />}
     </PageStack>
   );
 }
@@ -693,10 +703,10 @@ function Figure({ label, value, hint }) {
 
 const blankRow = () => ({ key: Math.random().toString(36).slice(2), partyId: '', amount: '', purpose: '', recoverable: 'yes', expectedReturnDate: '' });
 
-function CombinedReceiptForm({ draft, onDone }) {
+function CombinedReceiptForm({ draft, onDone, groupOnly = false }) {
   const { state, books, navigate } = useFinance();
   const uid = useId();
-  const blank = (date) => ({ voucherNo: '', date: date || todayIso(), time: nowTime(), groupId: '', amount: '', payerDescription: '', category: 'contribution', allocationMode: 'manual', rows: [blankRow()], allocationNotes: '', description: '', remarks: '', attachment: '' });
+  const blank = (date) => ({ voucherNo: '', date: date || todayIso(), time: nowTime(), groupId: '', amount: '', payerDescription: '', category: 'contribution', allocationMode: groupOnly ? 'equal' : 'manual', rows: [blankRow()], allocationNotes: '', description: '', remarks: '', attachment: '' });
   const [form, setForm] = useState(() =>
     draft
       ? {
@@ -725,8 +735,25 @@ function CombinedReceiptForm({ draft, onDone }) {
   const allocated = sum(form.rows, (r) => amountOf(r.amount));
   const unallocated = sub(total, allocated);
 
+  const membersOf = (groupId) => state.parties.filter((p) => p.groupId === groupId && p.status !== 'Inactive');
+  // Keeps the member rows right when the group, the total or "divide equally" changes.
+  const refill = (patch) => {
+    const next = { ...form, ...patch };
+    const list = membersOf(next.groupId);
+    if (next.groupId && list.length && next.allocationMode === 'equal') {
+      const shares = splitEqually(amountOf(next.amount), list.length);
+      setForm({ ...next, rows: list.map((m, i) => ({ ...blankRow(), partyId: m.id, amount: shares[i] })) });
+    } else if (next.groupId && list.length && next.allocationMode === 'saved' && patch.groupId !== undefined) {
+      setForm({ ...next, rows: list.map((m) => ({ ...blankRow(), partyId: m.id })) });
+    } else {
+      setForm(next);
+    }
+  };
+
   const applyMode = (mode) => {
-    if (mode === 'saved' && group) {
+    if (mode === 'equal') {
+      refill({ allocationMode: mode });
+    } else if (mode === 'saved' && group) {
       set({ allocationMode: mode, rows: members.length ? members.map((m) => ({ ...blankRow(), partyId: m.id })) : [blankRow()] });
     } else if (mode === 'pending') {
       set({ allocationMode: mode, rows: [] });
@@ -772,18 +799,18 @@ function CombinedReceiptForm({ draft, onDone }) {
           <VoucherHeader kindKey="cashReceived" form={form} set={set} errors={errors} idLabel="Entry ID" />
           <FormSection title="Who paid and how much?">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <FormField label="Group" htmlFor={`${uid}-g`} error={fieldError(errors, 'groupId')} hint="Needed if any part is not yet split.">
-              <select id={`${uid}-g`} value={form.groupId} onChange={(e) => set({ groupId: e.target.value })} className={controlClass + errorRing(fieldError(errors, 'groupId'))}>
-                <option value="">No group</option>
-                {state.groups.map((g) => (
+            <FormField label={groupOnly ? 'Shared-money group' : 'Group'} htmlFor={`${uid}-g`} required={groupOnly} error={fieldError(errors, 'groupId')} hint={groupOnly ? 'Its members are listed below.' : 'Needed if any part is not yet split.'}>
+              <select id={`${uid}-g`} value={form.groupId} onChange={(e) => refill({ groupId: e.target.value })} className={controlClass + errorRing(fieldError(errors, 'groupId'))}>
+                <option value="">{groupOnly ? 'Choose a group' : 'No group'}</option>
+                {state.groups.filter((g) => !groupOnly || g.type === 'financial').map((g) => (
                   <option key={g.id} value={g.id}>
-                    {g.name} ({g.type === 'financial' ? 'financial' : 'reporting'})
+                    {groupOnly ? g.name : `${g.name} (${g.type === 'financial' ? 'financial' : 'reporting'})`}
                   </option>
                 ))}
               </select>
             </FormField>
             <FormField label="Total amount (₹)" htmlFor={`${uid}-a`} required error={fieldError(errors, 'amount')}>
-              <input id={`${uid}-a`} inputMode="decimal" value={form.amount} onChange={(e) => set({ amount: e.target.value })} className={controlClass + errorRing(fieldError(errors, 'amount'))} placeholder="0.00" />
+              <input id={`${uid}-a`} inputMode="decimal" value={form.amount} onChange={(e) => refill({ amount: e.target.value })} className={controlClass + errorRing(fieldError(errors, 'amount'))} placeholder="0.00" />
             </FormField>
             <FormField label="Who handed over the cash?" htmlFor={`${uid}-pd`} hint="A name or note. Optional.">
               <input id={`${uid}-pd`} value={form.payerDescription} onChange={(e) => set({ payerDescription: e.target.value })} className={controlClass} />
@@ -802,7 +829,10 @@ function CombinedReceiptForm({ draft, onDone }) {
           <div className="flex flex-wrap items-end gap-4">
             <FormField label="How to divide it" htmlFor={`${uid}-m`}>
               <select id={`${uid}-m`} value={form.allocationMode} onChange={(e) => applyMode(e.target.value)} className={controlClass}>
-                <option value="manual">I will enter each share</option>
+                <option value="manual" disabled={groupOnly}>I will enter each share</option>
+                <option value="equal" disabled={!group}>
+                  Divide equally among members
+                </option>
                 <option value="saved" disabled={!group}>
                   Group members (I enter amounts)
                 </option>
@@ -815,7 +845,7 @@ function CombinedReceiptForm({ draft, onDone }) {
             <p className="max-w-xl pb-2 text-[12px] text-[#6B7280]">Partial split is allowed: the rest stays against the group. Split it later from Settle-up → Pending Money → Not yet split, without a second cash entry.</p>
           </div>
 
-          <AllocationTable rows={form.rows} setRows={(rows) => set({ rows })} errors={errors} ledger="contribution" parties={group && form.allocationMode !== 'manual' ? members : state.parties} />
+          <AllocationTable rows={form.rows} setRows={(rows) => set({ rows, ...(form.allocationMode === 'equal' ? { allocationMode: 'saved' } : {}) })} errors={errors} ledger="contribution" parties={group && form.allocationMode !== 'manual' ? members : state.parties} />
 
           <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-4 sm:grid-cols-3">
             <Figure label="Total split" value={<Money value={allocated} />} />
@@ -915,7 +945,7 @@ function AllocationTable({ rows, setRows, errors, ledger, parties }) {
 /* Combined payment                                                    */
 /* ------------------------------------------------------------------ */
 
-function CombinedPaymentForm({ draft, onDone }) {
+function CombinedPaymentForm({ draft, onDone, groupOnly = false }) {
   const { state, settings, navigate } = useFinance();
   const uid = useId();
   const blank = (date) => ({ voucherNo: '', date: date || todayIso(), time: nowTime(), amount: '', category: 'expense', recoverable: 'yes', expectedReturnDate: '', expenseCategory: '', creditType: 'excess_contribution', rows: [blankRow()], description: '', remarks: '', attachment: '' });
@@ -938,11 +968,24 @@ function CombinedPaymentForm({ draft, onDone }) {
       : blank()
   );
   const [preview, setPreview] = useState(null);
+  const [groupId, setGroupId] = useState('');
+  const [shareMode, setShareMode] = useState('equal');
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   const dryRun = useDryRun();
   const total = amountOf(form.amount);
   const allocated = sum(form.rows, (r) => amountOf(r.amount));
   const unallocated = sub(total, allocated);
+  const memberList = (id) => state.parties.filter((p) => p.groupId === id && p.status !== 'Inactive');
+  // Lists the group's members and, when asked, gives each the same share.
+  const fillMembers = ({ id = groupId, mode = shareMode, amount = form.amount } = {}) => {
+    const list = memberList(id);
+    if (!id || !list.length) {
+      set({ amount });
+      return;
+    }
+    const shares = mode === 'equal' ? splitEqually(amountOf(amount), list.length) : list.map(() => '');
+    set({ amount, rows: list.map((m, i) => ({ ...blankRow(), partyId: m.id, amount: shares[i] })) });
+  };
   const build = () => {
     return {
       operation: composeOperation(svc.createCombinedPayment, { draftId: draft?.id }),
@@ -968,9 +1011,29 @@ function CombinedPaymentForm({ draft, onDone }) {
           <VoucherHeader kindKey="cashPaid" form={form} set={set} errors={errors} idLabel="Entry ID" />
           <FormSection title="Paid to whom and how much?">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {groupOnly && (
+              <FormField label="Shared-money group" htmlFor={`${uid}-g`} required hint="Its members are listed below.">
+                <select id={`${uid}-g`} value={groupId} onChange={(e) => { setGroupId(e.target.value); fillMembers({ id: e.target.value }); }} className={controlClass}>
+                  <option value="">Choose a group</option>
+                  {state.groups.filter((g) => g.type === 'financial').map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
+                    </option>
+                  ))}
+                </select>
+              </FormField>
+            )}
             <FormField label="Total cash paid (₹)" htmlFor={`${uid}-a`} required error={fieldError(errors, 'amount')}>
-              <input id={`${uid}-a`} inputMode="decimal" value={form.amount} onChange={(e) => set({ amount: e.target.value })} className={controlClass + errorRing(fieldError(errors, 'amount'))} placeholder="0.00" />
+              <input id={`${uid}-a`} inputMode="decimal" value={form.amount} onChange={(e) => (groupOnly && shareMode === 'equal' ? fillMembers({ amount: e.target.value }) : set({ amount: e.target.value }))} className={controlClass + errorRing(fieldError(errors, 'amount'))} placeholder="0.00" />
             </FormField>
+            {groupOnly && (
+              <FormField label="How to divide it" htmlFor={`${uid}-sm`}>
+                <select id={`${uid}-sm`} value={shareMode} onChange={(e) => { setShareMode(e.target.value); fillMembers({ mode: e.target.value }); }} className={controlClass}>
+                  <option value="equal">Divide equally among members</option>
+                  <option value="own">I will enter each share</option>
+                </select>
+              </FormField>
+            )}
             <FormField label="What is it for?" htmlFor={`${uid}-c`}>
               <select id={`${uid}-c`} value={form.category} onChange={(e) => set({ category: e.target.value })} className={controlClass}>
                 {FORM_PAYMENT_CATEGORIES.filter((c) => c.id !== 'settlement').map((c) => (
@@ -1002,7 +1065,7 @@ function CombinedPaymentForm({ draft, onDone }) {
               </FormField>
             )}
           </div>
-          <AllocationTable rows={form.rows} setRows={(rows) => set({ rows })} errors={errors} ledger="none" parties={state.parties} />
+          <AllocationTable rows={form.rows} setRows={(rows) => { set({ rows }); if (shareMode === 'equal') setShareMode('own'); }} errors={errors} ledger="none" parties={groupOnly && groupId ? memberList(groupId) : state.parties} />
           <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-4 sm:grid-cols-3">
             <Figure label="Split total" value={<Money value={allocated} />} />
             <Figure label="Amount not yet split" value={<Money value={unallocated} tone={toPaise(unallocated) !== 0 ? 'out' : undefined} />} hint={toPaise(unallocated) !== 0 ? 'Must be zero to save' : 'Fully split'} />
