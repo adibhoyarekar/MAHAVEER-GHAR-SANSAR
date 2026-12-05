@@ -384,9 +384,8 @@ export function createCashPayment(state, input, actor, options) {
 }
 
 /**
- * One cash amount received from several parties. Allocation rows may cover
- * part of the amount; any remainder is held unallocated against the group
- * (or in suspense) until it is allocated. The cash is counted once.
+ * One cash amount received from several parties or a group. The allocation
+ * rows must add up to the full amount; the cash is counted once.
  */
 export function createCombinedReceipt(state, input, actor, options) {
   const date = requireDate(input.date);
@@ -400,6 +399,11 @@ export function createCombinedReceipt(state, input, actor, options) {
   }
   const remainder = sub(amount, allocated);
   if (toPaise(remainder) > 0) {
+    // A receipt from several parties or a group must be fully divided when it
+    // is entered. Only data imported from before this rule may stay part-split.
+    if (!input.allowUnsplit) {
+      fail('allocations', `₹${remainder} is not given to any party yet. Divide the full ₹${amount} between the parties to continue.`);
+    }
     if (category !== 'contribution') {
       fail('allocations', 'Allocate the full amount: only contribution receipts can be held unallocated.');
     }

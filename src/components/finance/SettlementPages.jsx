@@ -157,8 +157,10 @@ function SettlementCreditsPage() {
  * tabs on one page. Each tab is the same list as before.
  */
 export function PendingMoneyPage() {
-  const { navigate, route } = useFinance();
-  const tab = ['collect', 'owed', 'split'].includes(route.params.tab) ? route.params.tab : 'collect';
+  const { navigate, route, books } = useFinance();
+  // Receipts are split when they are entered. This tab only appears for older data that still has an unsplit amount.
+  const hasOlder = books.totals.unallocatedReceipts > 0;
+  const tab = ['collect', 'owed', ...(hasOlder ? ['split'] : [])].includes(route.params.tab) ? route.params.tab : 'collect';
   return (
     <PageStack>
       <Tabs
@@ -167,7 +169,7 @@ export function PendingMoneyPage() {
         tabs={[
           { id: 'collect', label: 'We have to get' },
           { id: 'owed', label: 'We have to return' },
-          { id: 'split', label: 'Not yet split' },
+          ...(hasOlder ? [{ id: 'split', label: 'Older receipts' }] : []),
         ]}
       />
       {tab === 'collect' && <CollectionsPage />}

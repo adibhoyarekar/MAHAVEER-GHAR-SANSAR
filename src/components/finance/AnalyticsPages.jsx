@@ -649,7 +649,7 @@ export function ContributionVisualPage() {
             title="We have to get flow"
             steps={contributionSteps(c)}
             branch={books.totals.contributionCredits ? [{ label: 'We have to return', amount: books.totals.contributionCredits, tone: 'credit', from: 2 }] : []}
-            caption={`Received includes ${fmt.money(books.totals.groupPoolTotal)} of group receipts not yet split to members.`}
+            caption={books.totals.groupPoolTotal > 0 ? `Received includes ${fmt.money(books.totals.groupPoolTotal)} of older group receipts not yet split to members.` : undefined}
           />
         }
         chart={<HBarChart rows={rows.map((s) => ({ key: s.party.id, label: s.party.name, paid: s.contribution.applied, outstanding: maxMoney(s.contribution.outstanding, 0) }))} parts={[{ key: 'paid', label: 'Received back', color: SERIES.in }, { key: 'outstanding', label: 'Still to come', color: SERIES.out }]} onSelect={(r) => navigate('ledgers/contribution', { id: r.key })} />}

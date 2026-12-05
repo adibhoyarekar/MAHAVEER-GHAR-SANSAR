@@ -41,7 +41,7 @@ const PAGES = {
 
 /** Pages reached by link only (not in the sidebar). */
 const HIDDEN = {
-  'settlement/open': { title: 'Receipts not yet split', section: 'Cash Transactions', perm: 'viewSettlement', render: (r) => <PendingMoneyPage key={r.params.tab || 'split'} /> },
+  'settlement/open': { title: 'Pending Money', section: 'Cash Transactions', perm: 'viewSettlement', render: (r) => <PendingMoneyPage key={r.params.tab || 'split'} /> },
   'cash/new': { title: 'New Cash Entry', section: 'Cash Transactions', perm: ['createCashReceipt', 'createCashPayment', 'createCombinedReceipt', 'createCombinedPayment'], render: (r) => <CashEntryPage key={`${r.params.type || ''}-${r.params.who || ''}`} /> },
   'parties/add': { title: 'Add party', section: 'Party Management', perm: 'addParty', render: () => <PartyForm key="new" /> },
   'parties/edit': { title: 'Edit party', section: 'Party Management', perm: 'editParty', render: (r) => <PartyForm key={r.params.id} partyId={r.params.id} /> },

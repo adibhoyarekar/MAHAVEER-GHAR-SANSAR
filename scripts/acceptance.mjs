@@ -53,6 +53,7 @@ check('Allocating keeps gross receivable at ₹30 and clears the pool', () => {
   assert.equal(after.grossContributionReceivable, 30);
   assert.equal(after.unallocatedReceipts, 0);
 });
+check('A new group/several receipt must be fully split when entered', () => assert.throws(() => svc.createCombinedReceipt(state, { date: '2026-04-01', amount: 10, category: 'contribution', groupId, allocations: [{ partyId: ids.A, amount: 4 }] }, actor)));
 check('Over-allocating is refused', () => assert.throws(() => svc.allocateGroupReceipt(alloc.state, { txId: tx1.id, allocations: [{ partyId: ids.A, amount: 1 }] }, actor)));
 check('Allocating to a non-member is refused', () => assert.throws(() => svc.allocateGroupReceipt(state, { txId: tx1.id, allocations: [{ partyId: ids.D, amount: 1 }] }, actor)));
 
