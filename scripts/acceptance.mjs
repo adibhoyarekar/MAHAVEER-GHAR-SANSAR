@@ -136,7 +136,7 @@ check('A+B+C receipt is one group node of ₹15, no invented party flows', () =>
   for (const l of ['A', 'B', 'C']) assert.ok(!flow.nodes.some((n) => n.partyId === ids[l]), l);
 });
 const sk = viz.generateSankeyData(state, books);
-check('Sankey balances: sources ₹51 = payments ₹14 + cash in hand ₹37', () => {
+check('Sankey balances: sources ₹51 = payments ₹14 + cash with us ₹37', () => {
   assert.equal(sk.sources.reduce((a, s) => a + s.amount, 0), 51);
   assert.equal(sk.targets.find((x) => x.id === 'closing').amount, 37);
 });

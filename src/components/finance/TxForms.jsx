@@ -424,7 +424,7 @@ function QuickCashEntry({ fixedDirection, onSeveral, draft, onDone }) {
       <Panel>
         <PanelHeader
           title={direction === 'in' ? 'Money came in' : 'Money went out'}
-          description="Cash only. Each saved entry changes your cash in hand exactly once."
+          description="Cash only. Each saved entry changes your cash with us exactly once."
         />
         <PanelBody className="space-y-4">
           <VoucherHeader kindKey={direction === 'in' ? 'cashReceived' : 'cashPaid'} form={form} set={set} errors={errors} />
@@ -660,7 +660,7 @@ function NewCashEntry() {
         <PanelBody className="space-y-5">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="font-display text-[17px] font-semibold text-[#111827]">New cash entry</h2>
-            <span className="text-[12px] text-[#6B7280]">Changes cash in hand once</span>
+            <span className="text-[12px] text-[#6B7280]">Changes cash with us once</span>
           </div>
           <div role="radiogroup" aria-label="What happened?" className="grid grid-cols-2 gap-3">
             {[

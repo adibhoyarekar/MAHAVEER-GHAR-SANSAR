@@ -372,7 +372,7 @@ export function createCashPayment(state, input, actor, options) {
 
   const books = computeBooks(state, { asOn: date });
   if (!options?.allowNegativeCash && toPaise(amount) > toPaise(books.totals.currentCash)) {
-    fail('amount', `Cash in hand on ${date} is ₹${books.totals.currentCash}. This payment would make it negative.`);
+    fail('amount', `Cash with us on ${date} is ₹${books.totals.currentCash}. This payment would make it negative.`);
   }
 
   return writeTransaction(
@@ -442,7 +442,7 @@ export function createCombinedPayment(state, input, actor, options) {
   }
   const books = computeBooks(state, { asOn: date });
   if (!options?.allowNegativeCash && toPaise(amount) > toPaise(books.totals.currentCash)) {
-    fail('amount', `Cash in hand on ${date} is ₹${books.totals.currentCash}. This payment would make it negative.`);
+    fail('amount', `Cash with us on ${date} is ₹${books.totals.currentCash}. This payment would make it negative.`);
   }
   return writeTransaction(
     state,
@@ -497,7 +497,7 @@ export function createAdvance(state, input, actor, options) {
   const date = requireDate(input.date);
   const books = computeBooks(state, { asOn: date });
   if (!options?.allowNegativeCash && toPaise(amount) > toPaise(books.totals.currentCash)) {
-    fail('amount', `Cash in hand on ${date} is ₹${books.totals.currentCash}. This advance would make it negative.`);
+    fail('amount', `Cash with us on ${date} is ₹${books.totals.currentCash}. This advance would make it negative.`);
   }
   return writeTransaction(
     state,
@@ -674,7 +674,7 @@ export function postDraft(state, txId, actor, options) {
   if (tx.direction === 'out') {
     const books = computeBooks(state, { asOn: tx.date });
     if (toPaise(tx.amount) > toPaise(books.totals.currentCash)) {
-      fail('amount', `Cash in hand on ${tx.date} is ₹${books.totals.currentCash}. Posting would make it negative.`);
+      fail('amount', `Cash with us on ${tx.date} is ₹${books.totals.currentCash}. Posting would make it negative.`);
     }
   }
   const at = nowIso(options?.clock);
@@ -712,7 +712,7 @@ export function reverseTransaction(state, input, actor, options) {
   if (tx.direction === 'in') {
     const books = computeBooks(state, { asOn: date });
     if (toPaise(tx.amount) > toPaise(books.totals.currentCash) && !options?.allowNegativeCash) {
-      fail('txId', `Reversing ${tx.voucherNo} takes ₹${tx.amount} out of cash, but cash in hand is ₹${books.totals.currentCash}.`);
+      fail('txId', `Reversing ${tx.voucherNo} takes ₹${tx.amount} out of cash, but cash with us is ₹${books.totals.currentCash}.`);
     }
   }
 
