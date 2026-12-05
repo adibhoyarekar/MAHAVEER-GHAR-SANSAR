@@ -5,7 +5,7 @@ settlement system. It is **not** a secure production accounting system.
 
 ## What this build is
 
-- One account, **Company Cash in Hand**. There is no bank, UPI, NEFT, RTGS,
+- One account, **Company Cash**. There is no bank, UPI, NEFT, RTGS,
   IMPS, cheque, UTR or IFSC handling.
 - Separate ledgers for contributions, advances, party credit and company cash.
 - Settlements, cash verification, daily closing, reversals, reports,

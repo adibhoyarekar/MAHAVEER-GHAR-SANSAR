@@ -934,6 +934,9 @@ function RestoreConfirm({ onConfirm, onCancel }) {
 /* Audit                                                               */
 /* ------------------------------------------------------------------ */
 
+/** Older audit entries stored the cash account under its former name; show the current one. */
+const shownRecord = (id) => (id === 'Company Cash in Hand' ? 'Company Cash' : id);
+
 export function AuditPage() {
   const { state, fmt } = useFinance();
   const [f, setF] = useState({ from: '', to: '', user: '', module: '', record: '', q: '' });
@@ -981,7 +984,7 @@ export function AuditPage() {
         </FormField>
       </FilterPanel>
       <Panel>
-        <PanelHeader title={`Audit history (${list.length})`} actions={<ExportMenu title="Audit log" getTables={() => [{ title: 'Audit log', columns: [{ label: 'Event ID' }, { label: 'Date and time' }, { label: 'User' }, { label: 'Module' }, { label: 'Action' }, { label: 'Record' }, { label: 'Description' }, { label: 'Reason' }], rows: list.map((a) => [a.id, fmt.dateTime(a.at), a.user, a.module, a.action, a.recordId || '', a.description || '', a.reason || '']) }]} />} />
+        <PanelHeader title={`Audit history (${list.length})`} actions={<ExportMenu title="Audit log" getTables={() => [{ title: 'Audit log', columns: [{ label: 'Event ID' }, { label: 'Date and time' }, { label: 'User' }, { label: 'Module' }, { label: 'Action' }, { label: 'Record' }, { label: 'Description' }, { label: 'Reason' }], rows: list.map((a) => [a.id, fmt.dateTime(a.at), a.user, a.module, a.action, shownRecord(a.recordId) || '', a.description || '', a.reason || '']) }]} />} />
         <Table head={<><Th>When</Th><Th>User</Th><Th>Module</Th><Th>Action</Th><Th>Record</Th><Th mobile="wide">Description</Th></>}>
           {list.length === 0 ? (
             <EmptyRow colSpan={6}>No events match.</EmptyRow>
@@ -992,7 +995,7 @@ export function AuditPage() {
                 <Td>{a.user}</Td>
                 <Td>{a.module}</Td>
                 <Td>{a.action}</Td>
-                <Td className="font-mono text-[12px]">{a.recordId}</Td>
+                <Td className="font-mono text-[12px]">{shownRecord(a.recordId)}</Td>
                 <Td className="max-w-md truncate">{a.description}</Td>
               </tr>
             ))
@@ -1006,7 +1009,7 @@ export function AuditPage() {
               ['Event ID', open.id],
               ['Date and time', fmt.dateTime(open.at)],
               ['User', `${open.user}${open.userEmail ? ` (${open.userEmail})` : ''}`],
-              ['Record ID', open.recordId],
+              ['Record ID', shownRecord(open.recordId)],
               ['Description', open.description],
               ['Reason', open.reason || '—'],
               ['Previous value', open.previous ? JSON.stringify(open.previous, null, 1) : '—'],
