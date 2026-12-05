@@ -532,9 +532,9 @@ function QuickCashEntry({ fixedDirection, onSeveral, draft, onDone }) {
 
             {direction === 'in' && outstanding !== null && (
               <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-4 sm:grid-cols-4">
-                <Figure label="Contribution unpaid now" value={<Money value={outstanding} tone="out" />} />
-                <Figure label="Applied by this receipt" value={<Money value={minMoney(amount, outstanding)} />} />
-                <Figure label="Unpaid after" value={<Money value={maxMoney(sub(outstanding, amount), 0)} />} />
+                <Figure label="Still to come now" value={<Money value={outstanding} tone="out" />} />
+                <Figure label="Received now" value={<Money value={minMoney(amount, outstanding)} />} />
+                <Figure label="Still to come after" value={<Money value={maxMoney(sub(outstanding, amount), 0)} />} />
                 <Figure label="We have to return" value={<Money value={excess} tone="credit" />} hint={excess > 0 ? 'Paid more than was due' : 'None'} />
               </div>
             )}

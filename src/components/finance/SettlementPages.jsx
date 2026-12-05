@@ -203,7 +203,7 @@ function PositionFields({ pos, adjustment = 0 }) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <ReadOnlyField label="We have to get" value={fmt.money(pos.contributionReceivable)} />
-      <ReadOnlyField label="Approved adjustment" value={fmt.money(adjustment)} hint="Credit used against this party’s own balance, approved by Admin from the due-to-party account." />
+      <ReadOnlyField label="Correction" value={fmt.money(adjustment)} hint="Credit used against this party’s own balance, approved by Admin from the due-to-party account." />
       <ReadOnlyField label="Amount to collect" value={fmt.money(pos.amountToCollect)} />
       <ReadOnlyField label="Amount to pay" value={fmt.money(pos.amountToPay)} />
     </div>
@@ -575,7 +575,7 @@ function AllocateForm({ tx, onDone }) {
       <PanelHeader title={`Split ${tx.voucherNo}`} description={`${fmt.money(remaining)} not yet split of ${fmt.money(tx.amount)}. No new cash is recorded.`} />
       <PanelBody className="space-y-4">
         <FormErrors errors={errors} />
-        <Table head={<><Th>Member</Th><Th align="right">Contribution still unpaid</Th><Th align="right">Split (₹)</Th></>}>
+        <Table head={<><Th>Member</Th><Th align="right">Still to come</Th><Th align="right">Split (₹)</Th></>}>
           {members.map((p) => {
             const out = maxMoney(books.parties.get(p.id)?.contribution.outstanding || 0, 0);
             return (

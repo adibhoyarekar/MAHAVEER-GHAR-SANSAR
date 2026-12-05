@@ -76,13 +76,13 @@ export function AllLedgers() {
         <FormField label="Show" htmlFor="al-only">
           <select id="al-only" value={only} onChange={(e) => setOnly(e.target.value)} className={controlClass}>
             <option value="">All parties</option>
-            <option value="due">With contribution due</option>
+            <option value="due">With still to come</option>
             <option value="credit">With credit</option>
           </select>
         </FormField>
       </FilterPanel>
       <Panel>
-        <PanelHeader title="All party accounts" description="Contribution and money-owed balances are separate accounts. Click a party to open its full statement." actions={<ExportMenu title="Party accounts" getTables={tables} />} />
+        <PanelHeader title="All party accounts" description="We have to get and We have to return are kept separate. Click a party to open its full statement." actions={<ExportMenu title="Party accounts" getTables={tables} />} />
         <Table
           head={
             <>

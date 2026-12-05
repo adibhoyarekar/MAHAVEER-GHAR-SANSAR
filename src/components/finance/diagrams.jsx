@@ -390,7 +390,7 @@ function MoneyFlowPicture({ flow, title = 'Money flow', centerLabel = 'Company C
         const p = pos.get(n.id);
         const dim = hover && hover !== n.id && !(edgesByNode.get(n.id) || []).some((e) => e.id === hover);
         const badges = [];
-        if (n.contributionOutstanding > 0) badges.push({ t: `Unpaid ${fmt.money(n.contributionOutstanding)}`, c: '#B91C1C' });
+        if (n.contributionOutstanding > 0) badges.push({ t: `Still to come ${fmt.money(n.contributionOutstanding)}`, c: '#B91C1C' });
         if (n.credit > 0) badges.push({ t: `Owed ${fmt.money(n.credit)}`, c: '#6D28D9' });
         if (n.pending) badges.push({ t: 'Split pending', c: '#C2410C' });
         return (
@@ -467,7 +467,7 @@ export function RelationshipDiagram({ flow, books, parties, title = 'Party relat
               <line x1={cx} y1={cy} x2={x} y2={y} stroke={color} strokeWidth={1 + (total / maxFlow) * 5} opacity="0.7" strokeDasharray={n.pool ? '5 4' : ''} />
             </g>
             <g data-clickable className="cursor-pointer" onClick={() => onNodeClick && onNodeClick(n)}>
-              <title>{`${n.label}\nContribution due ${fmt.money(n.due || 0)}\nCredit ${fmt.money(n.credit || 0)}`}</title>
+              <title>{`${n.label}\nWe have to get ${fmt.money(n.due || 0)}\nCredit ${fmt.money(n.credit || 0)}`}</title>
               <circle cx={x} cy={y} r={r} fill="white" stroke={ring} strokeWidth="3" />
               <text x={x} y={y + 4} textAnchor="middle" fontSize="10" fontWeight="700" fill="#111827">
                 {trunc(n.label, 3).toUpperCase()}
