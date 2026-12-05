@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { Undo2, Send, Trash2, X } from 'lucide-react';
 import { useFinance } from '../../finance/FinanceContext.jsx';
 import * as svc from '../../finance/service.js';
-import { unallocatedOf } from '../../finance/engine.js';
 import { CATEGORY_LABELS, VISIBLE_CATEGORY_LABELS, KIND_LABELS, CREDIT_LABELS } from '../../finance/format.js';
 import { sum, toPaise, parseAmount } from '../../finance/money.js';
 import {
@@ -44,7 +43,6 @@ export function TxDetailDialog({ txId, onClose }) {
   const reversal = t.reversedBy ? state.transactions.find((x) => x.id === t.reversedBy) : null;
   const original = t.reversalOf ? state.transactions.find((x) => x.id === t.reversalOf) : null;
   const settlement = t.settlementId ? state.settlements.find((s) => s.id === t.settlementId) : null;
-  const pending = t.kind === 'cash_in' && t.category === 'contribution' && t.status === 'Posted' && !t.reversedBy && !t.reversalOf ? unallocatedOf(t) : 0;
   const createPerm = t.direction === 'in' ? 'createCashReceipt' : t.direction === 'out' ? 'createCashPayment' : 'createContributionDue';
 
   const act = (op, input, message) => {
@@ -90,11 +88,6 @@ export function TxDetailDialog({ txId, onClose }) {
       wide
       footer={
         <>
-          {pending > 0 && can('allocateReceipts') && (
-            <button type="button" className={buttonSecondary} onClick={() => { onClose(); navigate('settlement/unallocated', { tx: t.id }); }}>
-              Split {fmt.money(pending)}
-            </button>
-          )}
           {t.status === 'Draft' && can(createPerm) && (
             <>
               <button type="button" className={buttonSecondary} onClick={() => setConfirm('discard')}>
@@ -151,13 +144,6 @@ export function TxDetailDialog({ txId, onClose }) {
                     <td className="px-4 py-2 text-right tabular-nums">{fmt.money(a.amount)}</td>
                   </tr>
                 ))}
-                {pending > 0 && (
-                  <tr className="bg-[#FFF7ED]">
-                    <td className="px-4 py-2 font-semibold text-[#9A3412]">{groups.get(t.groupId)?.name || 'No group'} — not yet split</td>
-                    <td className="px-4 py-2 text-[#9A3412]">Split among parties pending</td>
-                    <td className="px-4 py-2 text-right tabular-nums text-[#9A3412]">{fmt.money(pending)}</td>
-                  </tr>
-                )}
               </tbody>
             </table>
           </div>
@@ -402,8 +388,4 @@ export function TransactionsPage({ preset = {} }) {
       {openTx && <TxDetailDialog txId={openTx} onClose={() => navigate(route.path, { ...route.params, tx: undefined })} />}
     </PageStack>
   );
-}
-
-export function hasPendingAmount(t) {
-  return toPaise(unallocatedOf(t)) > 0;
 }

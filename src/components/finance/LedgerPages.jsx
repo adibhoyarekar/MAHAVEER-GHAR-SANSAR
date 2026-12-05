@@ -69,7 +69,6 @@ export function AllLedgers() {
       <FigureGrid>
         <FigureCard label="Total we have to get" value={fmt.money(t.grossContributionReceivable)} tone="out" onClick={() => setOnly('due')} />
         <FigureCard label="We have to return" value={fmt.money(t.totalCredits)} tone="credit" onClick={() => setOnly('credit')} />
-        {t.unallocatedReceipts > 0 && <FigureCard label="Older receipts not yet split" value={fmt.money(t.unallocatedReceipts)} hint="Held for groups, not parties" onClick={() => navigate('settlement/unallocated')} />}
       </FigureGrid>
       <FilterPanel>
         <SearchBox id="al-q" value={q} onChange={setQ} />

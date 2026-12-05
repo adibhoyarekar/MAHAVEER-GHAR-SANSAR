@@ -66,14 +66,6 @@ export function SettlementDashboard() {
         <FigureCard label="Pending settle-ups" value={String(pending.length)} tone={pending.length ? 'pending' : undefined} onClick={() => navigate('settlement/history', { status: 'open' })} />
         <FigureCard label="Fully settled parties" value={String(settledParties.length)} tone="in" onClick={() => navigate('settlement/history', { status: 'Settled' })} />
       </FigureGrid>
-      {t.unallocatedReceipts > 0 && (
-        <Notice tone="warning" title={`${fmt.money(t.unallocatedReceipts)} of group receipts is not yet split to members`}>
-          It reduces the group’s outstanding, not any one member’s.{' '}
-          <button type="button" className="font-semibold underline" onClick={() => navigate('settlement/unallocated')}>
-            Split now
-          </button>
-        </Notice>
-      )}
       <PositionsTable title="Settle-up position by party" list={list.filter((x) => x.pos.amountToCollect > 0 || x.pos.amountToPay > 0)} />
     </PageStack>
   );
@@ -157,10 +149,8 @@ function SettlementCreditsPage() {
  * tabs on one page. Each tab is the same list as before.
  */
 export function PendingMoneyPage() {
-  const { navigate, route, books } = useFinance();
-  // Receipts are split when they are entered. This tab only appears for older data that still has an unsplit amount.
-  const hasOlder = books.totals.unallocatedReceipts > 0;
-  const tab = ['collect', 'owed', ...(hasOlder ? ['split'] : [])].includes(route.params.tab) ? route.params.tab : 'collect';
+  const { navigate, route } = useFinance();
+  const tab = ['collect', 'owed'].includes(route.params.tab) ? route.params.tab : 'collect';
   return (
     <PageStack>
       <Tabs
@@ -169,12 +159,10 @@ export function PendingMoneyPage() {
         tabs={[
           { id: 'collect', label: 'We have to get' },
           { id: 'owed', label: 'We have to return' },
-          ...(hasOlder ? [{ id: 'split', label: 'Older receipts' }] : []),
         ]}
       />
       {tab === 'collect' && <CollectionsPage />}
       {tab === 'owed' && <SettlementCreditsPage />}
-      {tab === 'split' && <UnallocatedPage />}
     </PageStack>
   );
 }
@@ -502,109 +490,3 @@ export function SettlementHistory() {
     </Panel>
   );
 }
-
-/* ------------------------------------------------------------------ */
-/* Unallocated group receipts                                          */
-/* ------------------------------------------------------------------ */
-
-function UnallocatedPage() {
-  const { state, books, fmt, route, navigate, can } = useFinance();
-  const { groups } = usePartyMaps();
-  const pending = svc.pendingGroupReceipts(state);
-  const txId = route.params.tx;
-  const tx = txId ? state.transactions.find((t) => t.id === txId) : null;
-  return (
-    <PageStack>
-      <FigureGrid>
-        <FigureCard label="Group receipts not yet split" value={fmt.money(books.totals.groupPoolTotal)} tone="pending" />
-        <FigureCard label="Waiting (no group chosen)" value={fmt.money(books.totals.suspenseTotal)} tone={books.totals.suspenseTotal ? 'out' : undefined} />
-        <FigureCard label="Receipts waiting" value={String(pending.length)} />
-      </FigureGrid>
-      {tx && can('allocateReceipts') && <AllocateForm key={tx.id} tx={tx} onDone={() => navigate('settlement/unallocated')} />}
-      <Panel>
-        <PanelHeader title="Receipts with an not yet split amount" description="This cash is already in Company Cash and counted once. Allocating it only says which members it belongs to." />
-        <Table head={<><Th>Entry</Th><Th>Date</Th><Th>Group</Th><Th align="right">Receipt</Th><Th align="right">Not yet split</Th><Th /></>}>
-          {pending.length === 0 ? (
-            <EmptyRow colSpan={6}>Every group receipt is split.</EmptyRow>
-          ) : (
-            pending.map((t) => (
-              <tr key={t.id}>
-                <Td className="font-mono text-[12px]">{t.voucherNo}</Td>
-                <Td>{fmt.date(t.date)}</Td>
-                <Td>{t.groupId ? groups.get(t.groupId)?.name : 'Waiting'}</Td>
-                <Td align="right">{fmt.money(t.amount)}</Td>
-                <Td align="right">
-                  <Money value={unallocatedOf(t)} tone="pending" strong />
-                </Td>
-                <Td align="right">
-                  {can('allocateReceipts') && (
-                    <button type="button" className="text-[12px] font-semibold text-[#0F3D2E] hover:underline" onClick={() => navigate('settlement/unallocated', { tx: t.id })}>
-                      Split
-                    </button>
-                  )}
-                </Td>
-              </tr>
-            ))
-          )}
-        </Table>
-      </Panel>
-    </PageStack>
-  );
-}
-
-function AllocateForm({ tx, onDone }) {
-  const { state, books, fmt, run } = useFinance();
-  const remaining = unallocatedOf(tx);
-  const members = useMemo(() => state.parties.filter((p) => (tx.groupId ? p.groupId === tx.groupId : true) && p.status !== 'Inactive'), [state.parties, tx.groupId]);
-  const [rows, setRows] = useState({});
-  const [reason, setReason] = useState('');
-  const [errors, setErrors] = useState([]);
-  const total = sum(Object.values(rows), (v) => Number(v) || 0);
-  const left = sub(remaining, total);
-  const submit = () => {
-    const allocations = Object.entries(rows).filter(([, v]) => Number(v) > 0).map(([partyId, amount]) => ({ partyId, amount }));
-    const r = run(svc.allocateGroupReceipt, { txId: tx.id, allocations, reason });
-    if (!r.ok) return setErrors(r.errors);
-    onDone();
-  };
-  return (
-    <Panel>
-      <PanelHeader title={`Split ${tx.voucherNo}`} description={`${fmt.money(remaining)} not yet split of ${fmt.money(tx.amount)}. No new cash is recorded.`} />
-      <PanelBody className="space-y-4">
-        <FormErrors errors={errors} />
-        <Table head={<><Th>Member</Th><Th align="right">Still to come</Th><Th align="right">Split (₹)</Th></>}>
-          {members.map((p) => {
-            const out = maxMoney(books.parties.get(p.id)?.contribution.outstanding || 0, 0);
-            return (
-              <tr key={p.id}>
-                <Td>
-                  {p.name} <span className="font-mono text-[12px] text-[#6B7280]">{p.code}</span>
-                </Td>
-                <Td align="right">{fmt.money(out)}</Td>
-                <Td align="right">
-                  <input aria-label={`Split to ${p.name}`} inputMode="decimal" value={rows[p.id] || ''} onChange={(e) => setRows({ ...rows, [p.id]: e.target.value })} className={`${controlClass} w-28 text-right`} />
-                </Td>
-              </tr>
-            );
-          })}
-        </Table>
-        <div className="flex flex-wrap items-center justify-between gap-3 text-[13px]">
-          <span>
-            Allocating {fmt.money(total)} · still not yet split after this: <strong className={left < 0 ? 'text-[#B91C1C]' : ''}>{fmt.money(left)}</strong>
-          </span>
-          <input aria-label="Split note" placeholder="Note (optional)" value={reason} onChange={(e) => setReason(e.target.value)} className={`${controlClass} max-w-xs`} />
-        </div>
-        <div className="flex justify-end gap-2">
-          <button type="button" className={buttonSecondary} onClick={onDone}>
-            Cancel
-          </button>
-          <button type="button" className={buttonPrimary} onClick={submit} disabled={total <= 0}>
-            Save split
-          </button>
-        </div>
-      </PanelBody>
-    </Panel>
-  );
-}
-
-export { add };

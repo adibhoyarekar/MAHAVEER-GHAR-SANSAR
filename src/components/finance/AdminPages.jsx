@@ -607,7 +607,7 @@ export function ImportExportPage() {
           ['Cash in minus cash out', sub(cashInSum, cashOutSum)],
           ['We have to get (today)', narrowed ? sum(positions, (x) => x.amountToCollect) : books.totals.grossContributionReceivable],
           ['We have to return (today)', narrowed ? sum(positions, (x) => x.amountToPay) : books.totals.totalCredits],
-          ...(narrowed ? [] : [['Cash with us (today)', books.totals.currentCash], ...(books.totals.unallocatedReceipts > 0 ? [['Older receipts not yet split (today)', books.totals.unallocatedReceipts]] : [])]),
+          ...(narrowed ? [] : [['Cash with us (today)', books.totals.currentCash]]),
         ],
       });
     }

@@ -539,7 +539,7 @@ export function SankeyDiagram({ data, title = 'Sankey money flow', onLinkClick, 
   };
 
   return (
-    <DiagramFrame title={title} width={W} height={H} filterLine={filterLine} caption={`Left side adds up to ${fmt.money(totalL)} (cash received${data.opening ? ' plus opening cash' : ''}); right side adds up to ${fmt.money(totalR)} (cash paid${data.closing > 0 ? ' plus cash still with us' : ''}). Group receipts not yet split appear as the group, not as invented member amounts.`}>
+    <DiagramFrame title={title} width={W} height={H} filterLine={filterLine} caption={`Left side adds up to ${fmt.money(totalL)} (cash received${data.opening ? ' plus opening cash' : ''}); right side adds up to ${fmt.money(totalR)} (cash paid${data.closing > 0 ? ' plus cash still with us' : ''}).`}>
       {L.map((s) => {
         const h = s.amount * scale;
         const d = band(lx + colW, s.y, s.h, cxL, cl, h);
@@ -950,7 +950,7 @@ function MoneyFlowChart({ flow, title, centerLabel, onNodeClick, onEdgeClick, fi
   const nodes = [];
   const edges = [];
   for (const n of flow.nodes) {
-    if (n.cashIn > 0) nodes.push({ id: `${n.id}:in`, col: 0, title: n.label, amount: fmt.money(n.cashIn), sub: n.pending ? 'Group money, not yet split among parties' : 'Paid cash to the company', tone: 'in', dashed: n.pending, raw: n });
+    if (n.cashIn > 0) nodes.push({ id: `${n.id}:in`, col: 0, title: n.label, amount: fmt.money(n.cashIn), sub: 'Paid cash to the company', tone: 'in', raw: n });
     if (n.cashOut > 0) nodes.push({ id: `${n.id}:out`, col: 2, title: n.label, amount: fmt.money(n.cashOut), sub: 'Company paid cash to this side', tone: 'out', raw: n });
   }
   nodes.push({

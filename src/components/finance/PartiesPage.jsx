@@ -454,7 +454,6 @@ export function PartyPicker({ label, value, onPick, compact = false }) {
 
 export function GroupsPage() {
   const { state, books, fmt, run, can, navigate } = useFinance();
-  const hasPool = books.totals.groupPoolTotal > 0;
   const [editing, setEditing] = useState(null);
   const [errors, setErrors] = useState([]);
   const [msg, setMsg] = useState('');
@@ -539,14 +538,13 @@ export function GroupsPage() {
               <Th>Type</Th>
               <Th align="right">Members</Th>
               <Th align="right">Members' due</Th>
-              {hasPool && <Th align="right">Older receipts not yet split</Th>}
               <Th align="right">Group outstanding</Th>
               <Th />
             </>
           }
         >
           {state.groups.length === 0 ? (
-            <EmptyRow colSpan={hasPool ? 7 : 6}>No groups yet.</EmptyRow>
+            <EmptyRow colSpan={6}>No groups yet.</EmptyRow>
           ) : (
             state.groups.map((g) => {
               const gs = books.groups.get(g.id);
@@ -559,7 +557,6 @@ export function GroupsPage() {
                   <Td>{g.type === 'financial' ? <Pill tone="blue">Financial</Pill> : <Pill>Reporting</Pill>}</Td>
                   <Td align="right">{gs.memberIds.length}</Td>
                   <Td align="right">{fmt.money(gs.memberOutstanding)}</Td>
-                  {hasPool && <Td align="right">{gs.unallocatedPool ? <Money value={gs.unallocatedPool} tone="pending" /> : '—'}</Td>}
                   <Td align="right">{g.type === 'financial' ? <Money value={gs.outstanding} tone="out" strong /> : <span className="text-[12px] text-[#6B7280]">no group liability</span>}</Td>
                   <Td align="right">
                     <div className="flex justify-end gap-2">
