@@ -60,8 +60,8 @@ export function AllLedgers() {
   const tables = () => [
     {
       title: 'Party accounts',
-      columns: [{ label: 'Code' }, { label: 'Party' }, { label: 'We have to get', align: 'right' }, { label: 'Party has given', align: 'right' }, { label: 'Still to come', align: 'right' }, { label: 'Extra contribution paid', align: 'right' }, { label: 'Other amount', align: 'right' }],
-      rows: list.map((s) => [s.party.code, s.party.name, fmt.money(add(s.contribution.opening, s.contribution.charges)), fmt.money(s.contribution.received), fmt.money(maxMoney(s.contribution.outstanding, 0)), fmt.money(s.creditTotals.excess_contribution), fmt.money(s.creditTotals.other_approved)]),
+      columns: [{ label: 'Code' }, { label: 'Party' }, { label: 'We have to get', align: 'right' }, { label: 'Party has given', align: 'right' }, { label: 'Still to come', align: 'right' }, { label: 'We have to return', align: 'right' }],
+      rows: list.map((s) => [s.party.code, s.party.name, fmt.money(add(s.contribution.opening, s.contribution.charges)), fmt.money(s.contribution.received), fmt.money(maxMoney(s.contribution.outstanding, 0)), fmt.money(s.totalCredit)]),
     },
   ];
   return (
@@ -155,14 +155,14 @@ function LedgerByType({ ledger }) {
   const config = {
     contribution: {
       title: 'We have to get account',
-      cols: ['Old balance', 'New amount', 'Received', 'Still to come', 'Extra paid'],
-      row: (s) => [s.contribution.opening, s.contribution.charges, s.contribution.received, maxMoney(s.contribution.outstanding, 0), s.contribution.creditCreated],
+      cols: ['Old balance', 'New amount', 'Received', 'Still to come'],
+      row: (s) => [s.contribution.opening, s.contribution.charges, s.contribution.received, maxMoney(s.contribution.outstanding, 0)],
       filter: (s) => s.contribution.opening || s.contribution.charges || s.contribution.received,
     },
     credit: {
       title: 'We have to return account',
-      cols: ['Extra contribution paid', 'Other amount', 'Refunded', 'Available'],
-      row: (s) => [s.creditTotals.excess_contribution, s.creditTotals.other_approved, sum(s.credits, (c) => c.refunded), s.totalCredit],
+      cols: ['Paid back', 'Left to return'],
+      row: (s) => [sum(s.credits, (c) => c.refunded), s.totalCredit],
       filter: (s) => s.credits.length,
     },
   }[ledger];

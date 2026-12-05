@@ -298,7 +298,7 @@ export function PartyForm({ partyId }) {
               <h3 className="font-display text-[14px] font-semibold text-[#111827]">Calculated balances (read only)</h3>
               <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 <ReadOnlyField label="Contribution still unpaid" value={fmt.money(maxMoney(s.contribution.outstanding, 0))} />
-                <ReadOnlyField label="Extra contribution paid" value={fmt.money(s.creditTotals.excess_contribution)} />
+                <ReadOnlyField label="We have to return" value={fmt.money(s.totalCredit)} />
               </div>
             </section>
           )}

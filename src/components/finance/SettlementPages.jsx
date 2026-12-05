@@ -203,8 +203,6 @@ function PositionFields({ pos, adjustment = 0 }) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <ReadOnlyField label="We have to get" value={fmt.money(pos.contributionReceivable)} />
-      <ReadOnlyField label="Extra contribution paid" value={fmt.money(pos.contributionCredit)} />
-      <ReadOnlyField label="Other amount" value={fmt.money(pos.otherCredit)} />
       <ReadOnlyField label="Approved adjustment" value={fmt.money(adjustment)} hint="Credit used against this party’s own balance, approved by Admin from the due-to-party account." />
       <ReadOnlyField label="Amount to collect" value={fmt.money(pos.amountToCollect)} />
       <ReadOnlyField label="Amount to pay" value={fmt.money(pos.amountToPay)} />

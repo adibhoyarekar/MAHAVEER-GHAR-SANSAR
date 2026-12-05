@@ -171,9 +171,9 @@ export function PartyStatement({ partyId }) {
     },
     {
       title: 'We have to get account',
-      columns: [{ label: 'Date' }, { label: 'Entry' }, { label: 'Charge', align: 'right' }, { label: 'Received', align: 'right' }, { label: 'Correction', align: 'right' }, { label: 'Extra paid', align: 'right' }, { label: 'Remaining', align: 'right' }],
-      rows: [['', 'At start', '', '', '', '', fmt.money(contributionPeriod.opening)], ...contributionPeriod.rows.map((e) => [fmt.date(e.date), e.voucherNo, e.charge ? fmt.money(e.charge) : '', e.received ? fmt.money(e.received) : '', e.adjustment ? fmt.money(e.adjustment) : '', e.creditCreated ? fmt.money(e.creditCreated) : '', fmt.money(maxMoney(e.remaining, 0))])],
-      totalRow: ['', 'Closing', '', '', '', '', fmt.money(maxMoney(contributionPeriod.closing, 0))],
+      columns: [{ label: 'Date' }, { label: 'Entry' }, { label: 'Charge', align: 'right' }, { label: 'Received', align: 'right' }, { label: 'Correction', align: 'right' }, { label: 'Remaining', align: 'right' }],
+      rows: [['', 'At start', '', '', '', fmt.money(contributionPeriod.opening)], ...contributionPeriod.rows.map((e) => [fmt.date(e.date), e.voucherNo, e.charge ? fmt.money(e.charge) : '', e.received ? fmt.money(e.received) : '', e.adjustment ? fmt.money(e.adjustment) : '', fmt.money(maxMoney(e.remaining, 0))])],
+      totalRow: ['', 'Closing', '', '', '', fmt.money(maxMoney(contributionPeriod.closing, 0))],
     },
     {
       title: 'We have to return',
@@ -319,16 +319,16 @@ export function LedgerTable({ partyId }) {
             getTables={() => [
               {
                 title: 'We have to get account',
-                columns: [{ label: 'Date' }, { label: 'Entry' }, { label: 'Old balance / new amount', align: 'right' }, { label: 'Received', align: 'right' }, { label: 'Correction', align: 'right' }, { label: 'Remaining', align: 'right' }, { label: 'Extra paid', align: 'right' }],
-                rows: [['', 'At start', fmt.money(p.opening), '', '', fmt.money(p.opening), ''], ...p.rows.map((e) => [fmt.date(e.date), e.voucherNo, e.charge ? fmt.money(e.charge) : '', e.received ? fmt.money(e.received) : '', e.adjustment ? fmt.money(e.adjustment) : '', fmt.money(maxMoney(e.remaining, 0)), e.creditCreated ? fmt.money(e.creditCreated) : ''])],
-                totalRow: ['', 'Closing', '', '', '', fmt.money(maxMoney(p.closing, 0)), ''],
+                columns: [{ label: 'Date' }, { label: 'Entry' }, { label: 'Old balance / new amount', align: 'right' }, { label: 'Received', align: 'right' }, { label: 'Correction', align: 'right' }, { label: 'Remaining', align: 'right' }],
+                rows: [['', 'At start', fmt.money(p.opening), '', '', fmt.money(p.opening)], ...p.rows.map((e) => [fmt.date(e.date), e.voucherNo, e.charge ? fmt.money(e.charge) : '', e.received ? fmt.money(e.received) : '', e.adjustment ? fmt.money(e.adjustment) : '', fmt.money(maxMoney(e.remaining, 0))])],
+                totalRow: ['', 'Closing', '', '', '', fmt.money(maxMoney(p.closing, 0))],
               },
             ]}
           />
         }
       />
       <PanelBody className="space-y-4">
-        <Progress label="Contribution paid" done={s.contribution.applied + s.contribution.adjustments} total={totalDue} detail={`Remaining ${fmt.money(maxMoney(s.contribution.outstanding, 0))}${s.contribution.creditCreated ? ` · excess ${fmt.money(s.contribution.creditCreated)} kept as credit` : ''}`} />
+        <Progress label="Contribution paid" done={s.contribution.applied + s.contribution.adjustments} total={totalDue} detail={`Remaining ${fmt.money(maxMoney(s.contribution.outstanding, 0))}`} />
         <div className="grid max-w-md grid-cols-2 gap-3">
           <FormField label="From" htmlFor="cl-from">
             <input id="cl-from" type="date" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} className={controlClass} />
@@ -347,7 +347,6 @@ export function LedgerTable({ partyId }) {
             <Th align="right">Received</Th>
             <Th align="right">Correction</Th>
             <Th align="right">Remaining</Th>
-            <Th align="right">Extra paid</Th>
           </>
         }
       >
@@ -358,7 +357,6 @@ export function LedgerTable({ partyId }) {
           <Td align="right" />
           <Td align="right" />
           <Td align="right">{fmt.money(p.opening)}</Td>
-          <Td align="right" />
         </tr>
         {p.rows.map((e) => (
           <tr key={`${e.txId}-${e.kind}`} className="cursor-pointer hover:bg-[#F9FAFB]" onClick={() => navigate('cash/all', { tx: e.txId })}>
@@ -370,7 +368,6 @@ export function LedgerTable({ partyId }) {
             <Td align="right">
               <Money value={maxMoney(e.remaining, 0)} tone={e.remaining > 0 ? 'out' : undefined} />
             </Td>
-            <Td align="right">{e.creditCreated ? <Money value={e.creditCreated} tone="credit" /> : ''}</Td>
           </tr>
         ))}
         <tr className="border-t-2 border-[#E5E7EB] bg-[#F9FAFB] font-semibold">
@@ -380,7 +377,6 @@ export function LedgerTable({ partyId }) {
           <Td align="right" />
           <Td align="right" />
           <Td align="right">{fmt.money(maxMoney(p.closing, 0))}</Td>
-          <Td align="right" />
         </tr>
       </Table>
     </Panel>
@@ -399,13 +395,6 @@ export function CreditLedger({ partyId }) {
         <PanelHeader
           title="We have to return"
           description="Money the company owes this party, kept by type. A credit can be retained, refunded in cash, or (with Admin approval) used against this same party's own balance. It is never moved to another party."
-          actions={
-            isAdmin && (
-              <button type="button" className={buttonSecondary} onClick={() => setAction({ type: 'new' })}>
-                Approve other amount
-              </button>
-            )
-          }
         />
         <Table
           head={
@@ -567,7 +556,7 @@ export function PartyDiagrams({ partyId, viz }) {
   const openIds = (ids) => ids && ids.length && navigate('cash/all', { ids: ids.join(',') });
   const steps = contributionSteps(sum1, idsOf);
   const credits = [];
-  if (sum1.contributionCredit > 0 || s.contribution.creditCreated > 0) credits.push({ label: 'Extra contribution paid', amount: sum1.contributionCredit, tone: 'credit', from: 2, note: `${fmt.money(s.contribution.creditCreated)} paid above what was due` });
+  if (sum1.contributionCredit > 0 || s.contribution.creditCreated > 0) credits.push({ label: 'We have to return', amount: sum1.contributionCredit, tone: 'credit', from: 2 });
   return (
     <PageStack>
       <Panel>
@@ -580,7 +569,7 @@ export function PartyDiagrams({ partyId, viz }) {
         <Panel>
           <PanelHeader title="Contribution flow" />
           <PanelBody>
-            <StepFlowDiagram title={`Contribution flow — ${s.party.name}`} steps={steps} branch={credits} onStepClick={(st) => openIds(st.txIds)} caption="Old unpaid amount + new charges − contributions applied − adjustments = outstanding. Excess payments branch off as credit." />
+            <StepFlowDiagram title={`Contribution flow — ${s.party.name}`} steps={steps} branch={credits} onStepClick={(st) => openIds(st.txIds)} caption="Old unpaid amount + new charges − contributions applied − adjustments = outstanding. Anything paid above what was due moves to We have to return." />
           </PanelBody>
         </Panel>
       </div>
@@ -638,8 +627,6 @@ export function SettlementBreakdown({ partyId, onOpen }) {
             { label: 'Amount to collect', amount: pos.collect, op: 'total', tone: 'out' },
           ]}
           branch={[
-            { label: 'Extra contribution paid', amount: pos.contributionCredit, tone: 'credit', from: 0 },
-            { label: 'Other amount', amount: pos.otherCredit, tone: 'credit', from: 0 },
             { label: 'Amount to return', amount: pos.pay, tone: 'credit', from: 0 },
           ]}
           caption={`We have to get ${fmt.money(pos.collect)} and we have to return ${fmt.money(pos.pay)} are shown separately. Informational net, only if both sides agree to offset: ${fmt.money(pos.collect)} − ${fmt.money(pos.pay)} = ${fmt.money(pos.collect - pos.pay)}.`}

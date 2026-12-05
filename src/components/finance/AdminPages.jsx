@@ -384,7 +384,7 @@ export function VoucherSettingsPage() {
   const [opening, setOpening] = useState({ amount: String(state.config.openingCash ?? 0), date: state.config.openingCashDate || todayIso(), reason: '' });
   const [errors, setErrors] = useState([]);
   const [msg, setMsg] = useState('');
-  const labels = { cashReceived: 'Cash received', cashPaid: 'Cash paid', contributionDue: 'Contribution due', adjustment: 'Adjustment / extra amount', reversal: 'Reversal', settlement: 'Settlement' };
+  const labels = { cashReceived: 'Cash received', cashPaid: 'Cash paid', contributionDue: 'Contribution due', adjustment: 'Adjustment', reversal: 'Reversal', settlement: 'Settlement' };
   const hasCash = books.cashBook.length > 0;
   return (
     <PageStack>
@@ -548,7 +548,7 @@ export function ImportExportPage() {
   };
   const workbook = () => {
     const sheets = [
-      { name: 'Summary', rows: [['Item', 'Amount'], ['Current cash', books.totals.currentCash], ['Total we have to get', books.totals.grossContributionReceivable], ['Extra contribution paid', books.totals.contributionCredits], ['Receipts not yet split', books.totals.unallocatedReceipts]] },
+      { name: 'Summary', rows: [['Item', 'Amount'], ['Current cash', books.totals.currentCash], ['Total we have to get', books.totals.grossContributionReceivable], ['We have to return', books.totals.contributionCredits], ['Receipts not yet split', books.totals.unallocatedReceipts]] },
       { name: 'Parties', rows: [['Code', 'Name', 'Type', 'Mobile', 'Email', 'City', 'Group', 'Status', 'Old unpaid amount'], ...state.parties.map((p) => [p.code, p.name, p.type, p.mobile, p.email, p.city, groups.get(p.groupId)?.name || '', p.status, p.openingContributionDue || 0])] },
       { name: 'Contribution Account', rows: [['Party', 'Date', 'Entry', 'Charge', 'Received', 'Correction', 'Balance created', 'Remaining'], ...[...books.parties.values()].flatMap((s) => s.entries.contribution.map((e) => [s.party.name, e.date, e.voucherNo, e.charge, e.received, e.adjustment, e.creditCreated, maxMoney(e.remaining, 0)]))] },
       { name: 'Party Credits', rows: [['Party', 'Date', 'Type', 'Source', 'Original', 'Used', 'Refunded', 'Available', 'Status'], ...[...books.parties.values()].flatMap((s) => s.credits.map((c) => [s.party.name, c.date, CREDIT_LABELS[c.type], c.sourceLabel, c.original, c.used, c.refunded, c.available, c.status]))] },
