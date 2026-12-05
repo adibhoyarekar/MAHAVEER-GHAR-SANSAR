@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { Plus, RefreshCw } from 'lucide-react';
 import { useFinance } from '../../finance/FinanceContext.jsx';
 import * as svc from '../../finance/service.js';
-import { cashForPeriod, dailyCashSummary } from '../../finance/engine.js';
+import { allocationsOf, cashForPeriod, computeBooks, dailyCashSummary } from '../../finance/engine.js';
 import { cashBalanceSeries, cashPieces, monthlyCash } from '../../finance/viz.js';
 import { monthLabel, monthStart, todayIso } from '../../finance/format.js';
 import { SETTLEMENT_STATUSES } from '../../finance/constants.js';
@@ -39,6 +39,38 @@ export function Dashboard({ period: startPeriod }) {
   const month = cashForPeriod(books, monthStart(today), today);
   const period = cashForPeriod(books, range.from, range.to);
   const txToday = state.transactions.filter((x) => x.date === today && x.status === 'Posted').length;
+  // With a period chosen, the lower figures follow it: balances as at the end of the period, and what moved inside it.
+  const picked = Boolean(range.from || range.to);
+  const figures = useMemo(() => {
+    if (!picked) {
+      return { get: t.grossContributionReceivable, give: t.totalCredits, split: t.unallocatedReceipts, parties: t.activeParties, groups: t.totalGroups, entries: txToday };
+    }
+    const asAt = range.to || today;
+    const at = computeBooks({ ...state, transactions: state.transactions.filter((x) => x.date <= asAt) }).totals;
+    const inPeriod = state.transactions.filter((x) => x.status === 'Posted' && (!range.from || x.date >= range.from) && (!range.to || x.date <= range.to));
+    const partyIds = new Set();
+    const groupIds = new Set();
+    for (const x of inPeriod) {
+      for (const a of allocationsOf(x)) {
+        partyIds.add(a.partyId);
+        const g = state.parties.find((q) => q.id === a.partyId)?.groupId;
+        if (g) groupIds.add(g);
+      }
+      if (x.groupId) groupIds.add(x.groupId);
+    }
+    const pieces = cashPieces(state, { from: range.from, to: range.to });
+    return {
+      get: at.grossContributionReceivable,
+      give: at.totalCredits,
+      split: at.unallocatedReceipts,
+      parties: partyIds.size,
+      groups: groupIds.size,
+      entries: inPeriod.length,
+      gotInPeriod: sum(pieces.filter((x) => x.flow === 'contribution'), (x) => x.amount),
+      returnedInPeriod: sum(pieces.filter((x) => x.flow === 'refund'), (x) => x.amount),
+      asAt,
+    };
+  }, [picked, range.from, range.to, state, t, today, txToday]);
   const filters = { from: range.from, to: range.to };
 
   const charts = useMemo(() => {
@@ -170,16 +202,16 @@ export function Dashboard({ period: startPeriod }) {
         </div>
       </section>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
-        <FigureCard label="We have to get" value={fmt.money(t.grossContributionReceivable)} tone="out" onClick={() => navigate('ledgers/contribution')} />
-        <FigureCard label="We have to return" value={fmt.money(t.totalCredits)} tone="credit" onClick={() => navigate('ledgers/credit')} />
-        <FigureCard label="Receipts not yet split" value={fmt.money(t.unallocatedReceipts)} tone={t.unallocatedReceipts ? 'pending' : undefined} onClick={() => navigate('settlement/unallocated')} />
-        <FigureCard label="Active parties" value={String(t.activeParties)} onClick={() => navigate('parties/all')} />
-        <FigureCard label="Party groups" value={String(t.totalGroups)} onClick={() => navigate('parties/groups')} />
-        <FigureCard label="Entries today" value={String(txToday)} onClick={() => navigate('cash/all', { from: today, to: today })} />
+        <FigureCard label="We have to get" value={fmt.money(figures.get)} tone="out" hint={picked ? `As at ${fmt.date(figures.asAt)} · received in period ${fmt.money(figures.gotInPeriod)}` : undefined} onClick={() => navigate('ledgers/contribution')} />
+        <FigureCard label="We have to return" value={fmt.money(figures.give)} tone="credit" hint={picked ? `As at ${fmt.date(figures.asAt)} · returned in period ${fmt.money(figures.returnedInPeriod)}` : undefined} onClick={() => navigate('ledgers/credit')} />
+        <FigureCard label="Receipts not yet split" value={fmt.money(figures.split)} tone={figures.split ? 'pending' : undefined} hint={picked ? `As at ${fmt.date(figures.asAt)}` : undefined} onClick={() => navigate('settlement/unallocated')} />
+        <FigureCard label="Active parties" value={String(figures.parties)} hint={picked ? 'With entries in the period' : undefined} onClick={() => navigate('parties/all')} />
+        <FigureCard label="Party groups" value={String(figures.groups)} hint={picked ? 'With entries in the period' : undefined} onClick={() => navigate('parties/groups')} />
+        <FigureCard label={picked ? 'Entries in period' : 'Entries today'} value={String(figures.entries)} onClick={() => navigate('cash/all', picked ? { from: range.from, to: range.to } : { from: today, to: today })} />
       </div>
       {(range.from || range.to) && (
         <p className="text-[12px] text-[#6B7280]">
-          Selected period: received {fmt.money(period.received)}, paid {fmt.money(period.paid)}, closing {fmt.money(period.closing)}. Charts below follow this period; to collect and credit balances are as on today.
+          Selected period: received {fmt.money(period.received)}, paid {fmt.money(period.paid)}, closing {fmt.money(period.closing)}. The figures and charts below follow this period; We have to get and We have to return are as at the end of it. Cash in hand and the four received/paid figures above stay as they are.
         </p>
       )}
       <div className="grid grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-2">
