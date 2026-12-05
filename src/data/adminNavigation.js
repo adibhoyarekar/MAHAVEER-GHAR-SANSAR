@@ -6,7 +6,6 @@ import {
   BookOpen,
   Wallet,
   Network,
-  FileBarChart,
   ShieldCheck,
 } from 'lucide-react';
 
@@ -76,22 +75,6 @@ export const NAV_SECTIONS = [
     ],
   },
   {
-    id: 'reports',
-    label: 'Reports',
-    icon: FileBarChart,
-    pages: [
-      { id: 'daily', label: 'Daily Report', perm: 'viewReports' },
-      { id: 'monthly', label: 'Monthly Report', perm: 'viewReports' },
-      { id: 'party', label: 'Party Report', perm: 'viewReports' },
-      { id: 'group', label: 'Group Report', perm: 'viewReports' },
-      { id: 'contribution', label: 'We have to get Report', perm: 'viewReports' },
-      { id: 'receipts', label: 'Cash Received Report', perm: 'viewReports' },
-      { id: 'payments', label: 'Cash Paid Report', perm: 'viewReports' },
-      { id: 'outstanding', label: 'Still to come report', perm: 'viewReports' },
-      { id: 'credit', label: 'We have to return report', perm: 'viewReports' },
-    ],
-  },
-  {
     id: 'admin',
     label: 'Administration',
     icon: ShieldCheck,
@@ -118,6 +101,18 @@ export const ROUTE_ALIASES = {
   'cash/due': { path: 'cash/all' },
   'parties/import': { path: 'admin/import-export' },
   'reports/audit': { path: 'admin/audit' },
+  // The Reports section is gone; old report links open the Dashboard.
+  'reports/daily': { path: 'dashboard/overview' },
+  'reports/monthly': { path: 'dashboard/overview' },
+  'reports/party': { path: 'dashboard/overview' },
+  'reports/group': { path: 'dashboard/overview' },
+  'reports/contribution': { path: 'dashboard/overview' },
+  'reports/receipts': { path: 'dashboard/overview' },
+  'reports/payments': { path: 'dashboard/overview' },
+  'reports/outstanding': { path: 'dashboard/overview' },
+  'reports/credit': { path: 'dashboard/overview' },
+  'reports/advance': { path: 'dashboard/overview' },
+  'reports/settlement': { path: 'dashboard/overview' },
   'dashboard/summary': { path: 'dashboard/overview' },
   'dashboard/today': { path: 'dashboard/overview', params: { period: 'today' } },
   'cashmgmt/verify': { path: 'cashmgmt/company' },
@@ -140,7 +135,6 @@ export const ROUTE_ALIASES = {
   'advances/give': { path: 'cash/new', params: { type: 'out', who: 'one' } },
   'advances/return': { path: 'cash/new', params: { type: 'in', who: 'one' } },
   'visual/advance': { path: 'visual/dashboard' },
-  'reports/advance': { path: 'reports/daily' },
   // The Settle-up section is gone: balances and amounts to return live in Party & Balances.
   'settlement/dashboard': { path: 'ledgers/all' },
   'settlement/party': { path: 'ledgers/all' },
@@ -155,7 +149,6 @@ export const ROUTE_ALIASES = {
   'visual/contribution': { path: 'visual/dashboard' },
   'visual/timeline': { path: 'visual/dashboard' },
   'visual/settlement': { path: 'visual/dashboard' },
-  'reports/settlement': { path: 'reports/daily' },
   'settlement/unallocated': { path: 'settlement/open', params: { tab: 'split' } },
 };
 

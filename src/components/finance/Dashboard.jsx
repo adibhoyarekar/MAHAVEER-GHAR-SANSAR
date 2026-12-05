@@ -190,7 +190,7 @@ export function Dashboard({ period: startPeriod }) {
             <button
               key={label}
               type="button"
-              onClick={() => (target === 'month' ? navigate('reports/monthly') : navigate('cashmgmt/book', target))}
+              onClick={() => (target === 'month' ? navigate('cashmgmt/book', { from: monthStart(today), to: today }) : navigate('cashmgmt/book', target))}
               className={`px-5 py-3 text-left active:bg-white/5 sm:px-7 ${i % 2 ? 'border-l border-white/12' : ''} ${i >= 2 ? 'border-t border-white/12 sm:border-t-0' : ''} ${i === 2 ? 'sm:border-l' : ''}`}
             >
               <span className="block text-[11.5px] text-white/65">{label}</span>

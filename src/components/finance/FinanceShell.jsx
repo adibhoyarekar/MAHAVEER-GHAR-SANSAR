@@ -8,7 +8,6 @@ import { ChevronDown, Cloud, CloudOff, Download, HardDrive, LogOut, Menu, Search
 import { BrandHeader } from '../BrandHeader';
 import { NAV_SECTIONS, allowed, findPage } from '../../data/adminNavigation.js';
 import { useFinance } from '../../finance/FinanceContext.jsx';
-import { REPORTS } from './ReportsPage.jsx';
 import { NoAccess, Notice, PageStack } from './kit.jsx';
 import { Dashboard } from './Dashboard.jsx';
 import { GroupsPage, PartiesList, PartyDetails, PartyForm } from './PartiesPage.jsx';
@@ -19,7 +18,6 @@ import { PartyBalancesPage } from './LedgerPages.jsx';
 import { PendingMoneyPage } from './SettlementPages.jsx';
 import { CashBookPage, CompanyCashPage, DayClosingPage } from './CashPages.jsx';
 import { VisualDashboardPage } from './AnalyticsPages.jsx';
-import { ReportPage } from './ReportsPage.jsx';
 import { AuditPage, DataManagementPage, ImportExportPage, UsersPage } from './AdminPages.jsx';
 
 const PAGES = {
@@ -34,7 +32,6 @@ const PAGES = {
   'cashmgmt/book': (r) => <CashBookPage key={`${r.params.from || ''}-${r.params.to || ''}`} />,
   'cashmgmt/closing': () => <DayClosingPage />,
   'visual/dashboard': (r) => <VisualDashboardPage key={`${r.params.kind || ''}-${r.params.id || ''}`} />,
-  ...Object.fromEntries(Object.keys(REPORTS).map((id) => [`reports/${id}`, () => <ReportPage key={id} report={id} />])),
   'admin/users': () => <UsersPage />,
   'admin/import-export': () => <ImportExportPage />,
   'admin/audit': () => <AuditPage />,
@@ -299,7 +296,7 @@ function GlobalSearch() {
             </div>
             <div className="max-h-[60vh] overflow-y-auto py-2">
               {q.trim().length < 1 ? (
-                <p className="px-4 py-6 text-center text-[13px] text-[#6B7280]">Type to search parties, groups, entries, settle-ups and reports.</p>
+                <p className="px-4 py-6 text-center text-[13px] text-[#6B7280]">Type to search parties, groups, entries and settle-ups.</p>
               ) : total === 0 ? (
                 <p className="px-4 py-6 text-center text-[13px] text-[#6B7280]">Nothing matches “{q}”.</p>
               ) : (
@@ -335,7 +332,7 @@ export function searchAll(query, state, books, fmt, can) {
   if (!q) return [];
   const has = (...v) => v.filter(Boolean).join(' ').toLowerCase().includes(q);
   const pname = new Map(state.parties.map((p) => [p.id, p.name]));
-  const groups = { Parties: [], Transactions: [], Groups: [], Settlements: [], Reports: [] };
+  const groups = { Parties: [], Transactions: [], Groups: [], Settlements: [] };
   if (can('viewParties')) {
     for (const p of state.parties) if (has(p.name, p.code, p.mobile, p.email, p.city)) groups.Parties.push({ key: p.id, title: `${p.name} (${p.code})`, sub: [p.type, p.city, p.status].filter(Boolean).join(' · '), path: 'parties/details', params: { id: p.id } });
     for (const g of state.groups) if (has(g.name, g.code, g.description)) groups.Groups.push({ key: g.id, title: g.name, sub: g.type === 'financial' ? 'Financial contribution group' : 'Reporting group', path: 'visual/custom', params: { group: g.id } });
@@ -348,9 +345,6 @@ export function searchAll(query, state, books, fmt, can) {
   }
   if (can('viewSettlement')) {
     for (const s of state.settlements || []) if (has(s.number, s.id, pname.get(s.partyId), s.notes)) groups.Settlements.push({ key: s.id, title: `${s.number} · ${pname.get(s.partyId) || ''}`, sub: s.status, path: 'settlement/party', params: { settlement: s.id } });
-  }
-  if (can('viewReports')) {
-    for (const [id, r] of Object.entries(REPORTS)) if (has(r.title)) groups.Reports.push({ key: id, title: r.title, path: `reports/${id}`, params: {} });
   }
   return Object.entries(groups).map(([label, items]) => ({ label, items }));
 }
