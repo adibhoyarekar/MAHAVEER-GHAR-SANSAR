@@ -564,7 +564,7 @@ export function ChoiceGroup({ label, options, value, onChange }) {
 
 export function Tabs({ tabs, value, onChange }) {
   return (
-    <div className="flex gap-1 overflow-x-auto rounded-xl bg-[#F3F4F6] p-1 [scrollbar-width:none] sm:flex-wrap" role="tablist">
+    <div className="flex flex-wrap gap-1 rounded-xl bg-[#F3F4F6] p-1" role="tablist">
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -572,7 +572,7 @@ export function Tabs({ tabs, value, onChange }) {
           role="tab"
           aria-selected={value === t.id}
           onClick={() => onChange(t.id)}
-          className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-[13px] font-medium transition ${value === t.id ? 'bg-white text-[#111827] shadow-sm' : 'text-[#4B5563] hover:text-[#111827]'}`}
+          className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-[13px] font-medium transition max-sm:flex-1 max-sm:px-2 ${value === t.id ? 'bg-white text-[#111827] shadow-sm' : 'text-[#4B5563] hover:text-[#111827]'}`}
         >
           {t.label}
         </button>

@@ -4,7 +4,7 @@
  * sidebar and refused if opened by link.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, Cloud, CloudOff, Download, HardDrive, LogOut, Menu, Search, X } from 'lucide-react';
+import { BookOpen, ChevronDown, Cloud, CloudOff, Download, HardDrive, LayoutDashboard, LogOut, Menu, Plus, Search, Users, X } from 'lucide-react';
 import { BrandHeader } from '../BrandHeader';
 import { NAV_SECTIONS, allowed, findPage } from '../../data/adminNavigation.js';
 import { useFinance } from '../../finance/FinanceContext.jsx';
@@ -94,9 +94,44 @@ export function FinanceShell({ onSignOut, installPrompt, onInstallClick }) {
         <main className="mx-auto w-full max-w-[1400px] flex-1 px-3 py-4 sm:px-6 sm:py-5 lg:px-8">
           <PageStack>{body}</PageStack>
         </main>
-        <footer className="px-6 pb-5 text-center text-[11px] text-[#9CA3AF]">Development build: books and permissions are stored in this browser and are not a secure production accounting system.</footer>
+        <footer className="px-6 pb-24 text-center text-[11px] text-[#9CA3AF] lg:pb-5">Development build: books and permissions are stored in this browser and are not a secure production accounting system.</footer>
       </div>
+      <BottomBar onMore={() => setMobileOpen(true)} />
     </div>
+  );
+}
+
+/** Phone navigation: the four things used most, a big New entry button in the middle, and More for everything else. */
+function BottomBar({ onMore }) {
+  const { route, navigate, can } = useFinance();
+  const canEnter = ['createCashReceipt', 'createCashPayment', 'createCombinedReceipt', 'createCombinedPayment'].some((p) => can(p));
+  const at = (section) => route.path.startsWith(`${section}/`);
+  const tab = (key, label, Icon, path, on, perm) =>
+    can(perm) && (
+      <button key={key} type="button" onClick={() => navigate(path)} aria-current={on ? 'page' : undefined} className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10.5px] font-semibold transition active:bg-[#F3F4F6] ${on ? 'text-[#0F3D2E]' : 'text-[#6B7280]'}`}>
+        <Icon className={`h-[22px] w-[22px] ${on ? 'stroke-[2.4]' : ''}`} />
+        <span className="truncate">{label}</span>
+      </button>
+    );
+  return (
+    <nav aria-label="Quick navigation" className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E5E7EB] bg-white/95 backdrop-blur lg:hidden">
+      <div className="mx-auto flex max-w-md items-end gap-1 px-2 pb-[max(0.4rem,env(safe-area-inset-bottom))] pt-1.5">
+        {tab('home', 'Home', LayoutDashboard, 'dashboard/overview', at('dashboard'), 'viewDashboard')}
+        {tab('parties', 'Parties', Users, 'parties/all', at('parties'), 'viewParties')}
+        {canEnter ? (
+          <button type="button" onClick={() => navigate('cash/new')} aria-label="New cash entry" className="relative -top-3 mx-1 flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#0F3D2E] text-white shadow-[0_6px_16px_rgba(15,61,46,0.35)] ring-4 ring-white transition active:scale-95">
+            <Plus className="h-7 w-7" />
+          </button>
+        ) : (
+          <span className="w-2" />
+        )}
+        {tab('balances', 'Balances', BookOpen, 'ledgers/all', at('ledgers'), 'viewPartyLedger')}
+        <button type="button" onClick={onMore} className="flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10.5px] font-semibold text-[#6B7280] transition active:bg-[#F3F4F6]">
+          <Menu className="h-[22px] w-[22px]" />
+          <span>More</span>
+        </button>
+      </div>
+    </nav>
   );
 }
 

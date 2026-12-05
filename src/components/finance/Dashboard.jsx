@@ -138,7 +138,7 @@ export function Dashboard({ period: startPeriod }) {
         </Notice>
       )}
       <div className="flex items-center gap-2">
-        <div className="-ml-3 flex min-w-0 flex-1 gap-1.5 overflow-x-auto pl-3 [scrollbar-width:none] sm:ml-0 sm:pl-0" role="group" aria-label="Period">
+        <div className="flex min-w-0 flex-1 flex-wrap gap-1.5" role="group" aria-label="Period">
           {[
             ['all', 'Overall', { from: '', to: '' }],
             ['today', 'Today', { from: today, to: today }],

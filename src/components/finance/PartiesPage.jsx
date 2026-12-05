@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useState } from 'react';
-import { Pencil, Plus, UserMinus, UserCheck, Users } from 'lucide-react';
+import { Pencil, Plus, Search, UserMinus, UserCheck, Users } from 'lucide-react';
 import { useFinance } from '../../finance/FinanceContext.jsx';
 import * as svc from '../../finance/service.js';
 import { PARTY_TYPES, GROUP_TYPES } from '../../finance/constants.js';
@@ -110,6 +110,51 @@ export function PartiesList() {
             </>
           }
         />
+        <div className="border-b border-[#EEF0F2] p-3 sm:hidden">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9CA3AF]" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, code, mobile" aria-label="Search parties" className={`${controlClass} !rounded-full !pl-10`} />
+          </div>
+          <p className="mt-2 px-1 text-[11.5px] text-[#6B7280]">{list.length} of {state.parties.length} parties</p>
+        </div>
+        <ul className="divide-y divide-[#EEF0F2] sm:hidden">
+          {list.length === 0 && <li className="px-5 py-12 text-center text-[14px] text-[#4B5563]">{state.parties.length ? 'No parties match.' : 'No parties yet. Add your first party.'}</li>}
+          {list.map((p) => {
+            const x = figures(p);
+            const initials = p.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+            return (
+              <li key={p.id}>
+                <button type="button" onClick={() => navigate('parties/details', { id: p.id })} className="flex w-full items-center gap-3 px-4 py-3.5 text-left active:bg-[#F3F4F6]">
+                  <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E7F0EC] text-[13px] font-bold text-[#0F3D2E]">{initials}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[14.5px] font-semibold text-[#111827]">{p.name}</span>
+                    <span className="block truncate text-[12px] text-[#6B7280]">
+                      {p.code} · {p.type}
+                      {groups.get(p.groupId) ? ` · ${groups.get(p.groupId).name}` : ''}
+                      {p.status !== 'Active' ? ` · ${p.status}` : ''}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-right">
+                    {x.due > 0 && (
+                      <>
+                        <span className="block text-[14px] font-bold tabular-nums text-[#B91C1C]">{fmt.money(x.due)}</span>
+                        <span className="block text-[10.5px] text-[#6B7280]">to get</span>
+                      </>
+                    )}
+                    {x.credit > 0 && (
+                      <>
+                        <span className="block text-[14px] font-bold tabular-nums text-[#6D28D9]">{fmt.money(x.credit)}</span>
+                        <span className="block text-[10.5px] text-[#6B7280]">to return</span>
+                      </>
+                    )}
+                    {!x.due && !x.credit && <span className="text-[12px] text-[#6B7280]">Settled</span>}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="max-sm:hidden">
         <Table
           head={
             <>
@@ -148,6 +193,7 @@ export function PartiesList() {
             })
           )}
         </Table>
+        </div>
       </Panel>
     </PageStack>
   );

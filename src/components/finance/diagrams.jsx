@@ -193,14 +193,14 @@ export function DiagramFrame({ title, width, height, children, caption, filterLi
         {can('exportPdf') || can('exportExcel') ? (
           <>
             <button type="button" className={toolText} onClick={exportPng}>
-              <ImageIcon className="h-3.5 w-3.5" /> PNG
+              <ImageIcon className="h-3.5 w-3.5" /> <span className="max-sm:sr-only">PNG</span>
             </button>
             <button type="button" className={toolText} onClick={exportSvg}>
-              <FileCode2 className="h-3.5 w-3.5" /> SVG
+              <FileCode2 className="h-3.5 w-3.5" /> <span className="max-sm:sr-only">SVG</span>
             </button>
             {can('exportPdf') && (
               <button type="button" className={toolText} onClick={exportPdfFile}>
-                <FileText className="h-3.5 w-3.5" /> PDF
+                <FileText className="h-3.5 w-3.5" /> <span className="max-sm:sr-only">PDF</span>
               </button>
             )}
           </>

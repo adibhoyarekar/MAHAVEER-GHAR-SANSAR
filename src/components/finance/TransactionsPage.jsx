@@ -331,6 +331,37 @@ export function TransactionsPage({ preset = {} }) {
 
       <Panel>
         <PanelHeader title="All transactions" description="Every receipt, payment, due and adjustment. Saved records cannot be deleted. Cancel them with a cancelling entry instead." actions={<ExportMenu title="Transactions" getTables={tables} filterLine={filterLine} />} />
+        <ul className="divide-y divide-[#EEF0F2] sm:hidden">
+          {list.length === 0 && <li className="px-5 py-12 text-center text-[14px] text-[#4B5563]">No transactions match these filters.</li>}
+          {list.slice(0, 500).map((t) => {
+            const status = txStatus(t);
+            const isIn = t.direction === 'in';
+            const isOut = t.direction === 'out';
+            return (
+              <li key={t.id} className={t.reversedBy || t.reversalOf ? 'opacity-60' : ''}>
+                <button type="button" onClick={() => navigate(route.path, { ...route.params, tx: t.id })} className="flex w-full items-start gap-3 px-4 py-3.5 text-left active:bg-[#F3F4F6]">
+                  <span aria-hidden="true" className={`mt-1 h-9 w-1 shrink-0 rounded-full ${isIn ? 'bg-[#10B981]' : isOut ? 'bg-[#F87171]' : 'bg-[#93C5FD]'}`} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[14.5px] font-semibold text-[#111827]">{partyNames(t, parties, groups)}</span>
+                    {t.description && <span className="block truncate text-[12.5px] text-[#4B5563]">{t.description}</span>}
+                    <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-[#6B7280]">
+                      <span className="tabular-nums">{fmt.date(t.date)}</span>
+                      <span className="font-mono">{t.voucherNo}</span>
+                      {status !== 'Posted' && <StatusPill status={status} />}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-right">
+                    {isIn && <span className="block text-[15px] font-bold tabular-nums text-[#047857]">+ {fmt.money(t.amount)}</span>}
+                    {isOut && <span className="block text-[15px] font-bold tabular-nums text-[#B91C1C]">− {fmt.money(t.amount)}</span>}
+                    {!t.direction && <span className="block text-[13px] font-semibold tabular-nums text-[#1D4ED8]">{t.kind === 'contribution_due' ? 'due ' : t.kind === 'adjustment' ? 'adj ' : ''}{fmt.money(t.amount)}</span>}
+                    <span className="block text-[10.5px] text-[#6B7280]">{isIn ? 'cash in' : isOut ? 'cash out' : 'no cash'}</span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="max-sm:hidden">
         <Table
           head={
             <>
@@ -365,6 +396,7 @@ export function TransactionsPage({ preset = {} }) {
             ))
           )}
         </Table>
+        </div>
         {list.length > 500 && <p className="border-t border-[#E5E7EB] px-5 py-3 text-[12px] text-[#6B7280]">Showing the latest 500 of {list.length}. Narrow the filters or export to see all.</p>}
       </Panel>
       {openTx && <TxDetailDialog txId={openTx} onClose={() => navigate(route.path, { ...route.params, tx: undefined })} />}
