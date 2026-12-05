@@ -60,7 +60,7 @@ export function AllLedgers() {
   const tables = () => [
     {
       title: 'Party accounts',
-      columns: [{ label: 'Code' }, { label: 'Party' }, { label: 'To collect', align: 'right' }, { label: 'Paid', align: 'right' }, { label: 'Balance left', align: 'right' }, { label: 'Extra contribution paid', align: 'right' }, { label: 'Other amount', align: 'right' }],
+      columns: [{ label: 'Code' }, { label: 'Party' }, { label: 'We have to get', align: 'right' }, { label: 'Party has given', align: 'right' }, { label: 'Still to come', align: 'right' }, { label: 'Extra contribution paid', align: 'right' }, { label: 'Other amount', align: 'right' }],
       rows: list.map((s) => [s.party.code, s.party.name, fmt.money(add(s.contribution.opening, s.contribution.charges)), fmt.money(s.contribution.received), fmt.money(maxMoney(s.contribution.outstanding, 0)), fmt.money(s.creditTotals.excess_contribution), fmt.money(s.creditTotals.other_approved)]),
     },
   ];
@@ -87,10 +87,10 @@ export function AllLedgers() {
           head={
             <>
               <Th mobile="wide">Party</Th>
-              <Th align="right">To collect</Th>
-              <Th align="right">Paid</Th>
-              <Th align="right">Balance left</Th>
-              <Th align="right">To return</Th>
+              <Th align="right">We have to get</Th>
+              <Th align="right">Party has given</Th>
+              <Th align="right">Still to come</Th>
+              <Th align="right">We have to return</Th>
             </>
           }
         >
