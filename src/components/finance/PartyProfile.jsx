@@ -561,7 +561,7 @@ export function contributionSteps(sum1, txIdsFor, entries, fmt) {
   return steps;
 }
 
-export function PartyDiagrams({ partyId, viz }) {
+export function PartyDiagrams({ partyId, viz, showSettle = true }) {
   const { books, fmt, navigate } = useFinance();
   const s = books.parties.get(partyId);
   const sum1 = viz.summary;
@@ -615,7 +615,7 @@ export function PartyDiagrams({ partyId, viz }) {
           <TimelineDiagram title={`Timeline — ${s.party.name}`} events={viz.timeline} onEventClick={(e) => navigate('cash/all', { tx: e.id })} />
         </PanelBody>
       </Panel>
-      <SettlementBreakdown partyId={partyId} />
+      {showSettle && <SettlementBreakdown partyId={partyId} />}
     </PageStack>
   );
 }

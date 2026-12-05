@@ -72,13 +72,7 @@ export const NAV_SECTIONS = [
     label: 'Charts & Flow',
     icon: Network,
     pages: [
-      { id: 'dashboard', label: 'Visual Dashboard', perm: 'viewReports' },
-      { id: 'overview', label: 'Charts Overview', perm: 'viewReports' },
-      { id: 'money-flow', label: 'Money Flow', perm: 'viewReports' },
-      { id: 'party', label: 'Party Flow', perm: 'viewReports' },
-      { id: 'custom', label: 'Group Flow', perm: 'viewReports' },
-      { id: 'contribution', label: 'We have to get Flow', perm: 'viewReports' },
-      { id: 'timeline', label: 'Cash Timeline', perm: 'viewReports' },
+      { id: 'dashboard', label: 'Charts & Flow', perm: 'viewReports' },
     ],
   },
   {
@@ -145,7 +139,7 @@ export const ROUTE_ALIASES = {
   'advances/history': { path: 'cash/all' },
   'advances/give': { path: 'cash/new', params: { type: 'out', who: 'one' } },
   'advances/return': { path: 'cash/new', params: { type: 'in', who: 'one' } },
-  'visual/advance': { path: 'visual/overview' },
+  'visual/advance': { path: 'visual/dashboard' },
   'reports/advance': { path: 'reports/daily' },
   // The Settle-up section is gone: balances and amounts to return live in Party & Balances.
   'settlement/dashboard': { path: 'ledgers/all' },
@@ -154,7 +148,13 @@ export const ROUTE_ALIASES = {
   'settlement/collections': { path: 'ledgers/all' },
   'settlement/recoveries': { path: 'ledgers/all' },
   'settlement/credits': { path: 'ledgers/all' },
-  'visual/settlement': { path: 'visual/overview' },
+  'visual/overview': { path: 'visual/dashboard' },
+  'visual/money-flow': { path: 'visual/dashboard' },
+  'visual/party': { path: 'visual/dashboard' },
+  'visual/custom': { path: 'visual/dashboard', params: { kind: 'group' } },
+  'visual/contribution': { path: 'visual/dashboard' },
+  'visual/timeline': { path: 'visual/dashboard' },
+  'visual/settlement': { path: 'visual/dashboard' },
   'reports/settlement': { path: 'reports/daily' },
   'settlement/unallocated': { path: 'settlement/open', params: { tab: 'split' } },
 };

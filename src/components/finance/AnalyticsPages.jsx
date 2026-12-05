@@ -285,62 +285,76 @@ const DEFAULT_FORM = { name: '', partyIds: [], from: '', to: '', contribution: t
 /* ------------------------------------------------------------------ */
 
 const WHO_KINDS = [
+  { id: 'overall', label: 'Overall' },
   { id: 'individual', label: 'Individual' },
   { id: 'party', label: 'Party' },
   { id: 'group', label: 'Whole group' },
 ];
 
 /**
- * One page for showing a customer or client their money. Pick who it is (individual,
- * party or whole group), pick the name, and see the flow, charts and the statement.
- * Everything is read from the same books as the statements, so the numbers match.
+ * The one Charts & Flow page. Overall shows the company's money flow, charts and cash
+ * timeline. Pick an individual, party or whole group to see everything for them from
+ * the start to today: the money flow, every statement entry, the timeline, and at the
+ * end what is left to get and to return. It reads the same books as the statements.
  */
 export function VisualDashboardPage() {
-  const { state, books, route, navigate } = useFinance();
-  const kind = WHO_KINDS.some((k) => k.id === route.params.kind) ? route.params.kind : 'individual';
-  const id = route.params.id || '';
-  const [view, setView] = useState('flow');
+  const { state, books, fmt, route, navigate } = useFinance();
+  const id = route.params.id || route.params.group || '';
+  const idParty = id ? state.parties.find((p) => p.id === id) : null;
+  const inferred = idParty ? (idParty.type === 'Individual' ? 'individual' : 'party') : state.groups.some((g) => g.id === id) ? 'group' : 'overall';
+  const kind = WHO_KINDS.some((k) => k.id === route.params.kind) ? route.params.kind : inferred;
   const go = (patch) => navigate('visual/dashboard', { kind, ...patch });
   const names = (list) => [...list].sort((a, b) => a.name.localeCompare(b.name));
   const people = names(state.parties.filter((p) => (kind === 'individual' ? p.type === 'Individual' : p.type !== 'Individual')));
   const group = kind === 'group' ? state.groups.find((g) => g.id === id) : null;
-  const party = kind !== 'group' && id ? books.parties.get(id) : null;
+  const party = kind === 'individual' || kind === 'party' ? books.parties.get(id) : null;
   const viz = useMemo(() => (party ? generatePartyVisualizationData(state, books, id) : null), [state, books, id, party]);
   const members = group ? state.parties.filter((p) => p.groupId === group.id).map((p) => p.id) : [];
+  const pos = party ? calculateSettlement(books, id) : null;
   return (
     <PageStack>
       <Panel>
-        <PanelHeader title="Visual dashboard" description="Choose who you want to show, then pick the name. The flow, charts and statement all come from the same records." />
+        <PanelHeader title="Charts & Flow" description="Overall shows the company. Choose an individual, party or whole group to see all their money from the start." />
         <PanelBody className="space-y-4">
           <Tabs tabs={WHO_KINDS} value={kind} onChange={(k) => navigate('visual/dashboard', { kind: k })} />
-          <FormField label={kind === 'group' ? 'Group' : kind === 'individual' ? 'Individual' : 'Party'} htmlFor="vd-pick">
-            <select id="vd-pick" value={id} onChange={(e) => go({ id: e.target.value })} className={`${controlClass} max-w-md`}>
-              <option value="">{kind === 'group' ? 'Choose a group' : 'Choose a name'}</option>
-              {(kind === 'group' ? names(state.groups) : people).map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.name}
-                  {x.code ? ` (${x.code})` : ''}
-                </option>
-              ))}
-            </select>
-          </FormField>
+          {kind !== 'overall' && (
+            <FormField label={kind === 'group' ? 'Group' : kind === 'individual' ? 'Individual' : 'Party'} htmlFor="vd-pick">
+              <select id="vd-pick" value={id} onChange={(e) => go({ id: e.target.value })} className={`${controlClass} max-w-md`}>
+                <option value="">{kind === 'group' ? 'Choose a group' : 'Choose a name'}</option>
+                {(kind === 'group' ? names(state.groups) : people).map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name}
+                    {x.code ? ` (${x.code})` : ''}
+                  </option>
+                ))}
+              </select>
+            </FormField>
+          )}
         </PanelBody>
       </Panel>
-      {kind !== 'group' && viz && (
+      {kind === 'overall' && (
         <>
-          <Tabs
-            tabs={[
-              { id: 'flow', label: 'Flow and charts' },
-              { id: 'statement', label: 'Statement' },
-            ]}
-            value={view}
-            onChange={setView}
-          />
-          {view === 'flow' ? <PartyDiagrams partyId={id} viz={viz} /> : <PartyStatement partyId={id} />}
+          <AnalyticsOverview />
+          <TimelinePage bare />
         </>
       )}
-      {kind === 'group' && group && (members.length ? <GroupResult key={group.id} sel={{ ...DEFAULT_FORM, name: group.name, partyIds: members, groupId: group.id }} onParty={(pid) => navigate('ledgers/all', { id: pid })} /> : <EmptyState title="No parties in this group yet">Add parties to the group in Party Management to see its flow.</EmptyState>)}
-      {!(viz || group) && <EmptyState title="Choose who to show">Pick individual, party or whole group above, then the name.</EmptyState>}
+      {party && viz && (
+        <>
+          <PartyDiagrams partyId={id} viz={viz} showSettle={false} />
+          <PartyStatement partyId={id} />
+          <Panel>
+            <PanelHeader title={`${party.party.name} — what is left`} />
+            <PanelBody>
+              <FigureGrid>
+                <FigureCard label="We have to get" value={fmt.money(pos.amountToCollect)} tone="out" />
+                <FigureCard label="We have to return" value={fmt.money(pos.amountToPay)} tone="credit" />
+              </FigureGrid>
+            </PanelBody>
+          </Panel>
+        </>
+      )}
+      {kind === 'group' && group && (members.length ? <GroupResult key={group.id} sel={{ ...DEFAULT_FORM, name: group.name, partyIds: members, groupId: group.id }} onParty={(pid) => navigate('visual/dashboard', { kind: 'party', id: pid })} /> : <EmptyState title="No parties in this group yet">Add parties to the group in Party Management to see its flow.</EmptyState>)}
+      {kind !== 'overall' && !(party || group) && <EmptyState title="Choose a name">Pick the name above to see the flow, statement and what is left.</EmptyState>}
     </PageStack>
   );
 }
@@ -692,7 +706,7 @@ export function ContributionVisualPage() {
   );
 }
 
-export function TimelinePage() {
+export function TimelinePage({ bare = false }) {
   const { state, fmt } = useFinance();
   const [f, set] = useVizFilters();
   const { openIds } = useOpeners();
@@ -700,7 +714,7 @@ export function TimelinePage() {
   const fl = filterText(f, state, fmt);
   return (
     <PageStack>
-      <VizFilters f={f} set={set} />
+      {!bare && <VizFilters f={f} set={set} />}
       <ViewSwitch
         title="Transaction timeline"
         diagram={<TimelineDiagram events={events} filterLine={fl} onEventClick={(e) => openIds([e.id])} />}
