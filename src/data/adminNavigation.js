@@ -52,12 +52,10 @@ export const NAV_SECTIONS = [
   },
   {
     id: 'ledgers',
-    label: 'Party Accounts',
+    label: 'Party & Balances',
     icon: BookOpen,
     pages: [
-      { id: 'all', label: 'All Balances', perm: 'viewPartyLedger' },
-      { id: 'book', label: 'Account Book', perm: 'viewPartyLedger' },
-      { id: 'statement', label: 'Party Statement', perm: 'viewPartyLedger' },
+      { id: 'all', label: 'Party & Balances', perm: 'viewPartyLedger' },
     ],
   },
   {
@@ -149,9 +147,11 @@ export const ROUTE_ALIASES = {
   'cash/paid': { path: 'cash/new', params: { type: 'out', who: 'one' } },
   'cash/combined-receipt': { path: 'cash/new', params: { type: 'in', who: 'several' } },
   'cash/combined-payment': { path: 'cash/new', params: { type: 'out', who: 'several' } },
-  'ledgers/contribution': { path: 'ledgers/book', params: { tab: 'contribution' } },
-  'ledgers/advance': { path: 'ledgers/book', params: { tab: 'contribution' } },
-  'ledgers/credit': { path: 'ledgers/book', params: { tab: 'credit' } },
+  'ledgers/book': { path: 'ledgers/all' },
+  'ledgers/statement': { path: 'ledgers/all' },
+  'ledgers/contribution': { path: 'ledgers/all' },
+  'ledgers/advance': { path: 'ledgers/all' },
+  'ledgers/credit': { path: 'ledgers/all' },
   // Advances are not used, so old advance links open the cash list instead.
   'advances/all': { path: 'cash/all' },
   'advances/pending': { path: 'cash/all' },
