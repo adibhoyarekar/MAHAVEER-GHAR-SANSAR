@@ -11,7 +11,7 @@ import { useFinance } from '../../finance/FinanceContext.jsx';
 import * as svc from '../../finance/service.js';
 import { computeBooks } from '../../finance/engine.js';
 import { add, sub, sum, toPaise, parseAmount, maxMoney, minMoney } from '../../finance/money.js';
-import { PARTY_TYPES, FORM_RECEIPT_CATEGORIES, FORM_PAYMENT_CATEGORIES, FORM_CREDIT_TYPES } from '../../finance/constants.js';
+import { PARTY_TYPES, FORM_CREDIT_TYPES } from '../../finance/constants.js';
 import { todayIso, nowTime, CATEGORY_LABELS } from '../../finance/format.js';
 import {
   AttachmentField,
@@ -788,15 +788,6 @@ function CombinedReceiptForm({ draft, onDone }) {
             <FormField label="Who handed over the cash?" htmlFor={`${uid}-pd`} hint="A name or note. Optional.">
               <input id={`${uid}-pd`} value={form.payerDescription} onChange={(e) => set({ payerDescription: e.target.value })} className={controlClass} />
             </FormField>
-            <FormField label="What is it for?" htmlFor={`${uid}-c`}>
-              <select id={`${uid}-c`} value={form.category} onChange={(e) => set({ category: e.target.value })} className={controlClass}>
-                {FORM_RECEIPT_CATEGORIES.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.label}
-                  </option>
-                ))}
-              </select>
-            </FormField>
           </div>
 
           <div className="flex flex-wrap items-end gap-4">
@@ -970,15 +961,6 @@ function CombinedPaymentForm({ draft, onDone }) {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <FormField label="Total cash paid (₹)" htmlFor={`${uid}-a`} required error={fieldError(errors, 'amount')}>
               <input id={`${uid}-a`} inputMode="decimal" value={form.amount} onChange={(e) => set({ amount: e.target.value })} className={controlClass + errorRing(fieldError(errors, 'amount'))} placeholder="0.00" />
-            </FormField>
-            <FormField label="What is it for?" htmlFor={`${uid}-c`}>
-              <select id={`${uid}-c`} value={form.category} onChange={(e) => set({ category: e.target.value })} className={controlClass}>
-                {FORM_PAYMENT_CATEGORIES.filter((c) => c.id !== 'settlement').map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.label}
-                  </option>
-                ))}
-              </select>
             </FormField>
             {form.category === 'expense' && (
               <FormField label="Expense category" htmlFor={`${uid}-ec`}>
