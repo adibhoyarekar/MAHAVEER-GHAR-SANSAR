@@ -203,7 +203,7 @@ export function Dashboard({ period: startPeriod }) {
           <DonutChart slices={charts.credits} centerLabel="We have to return" onSelect={(s) => navigate('ledgers/credit', { id: s.key })} />
         </ChartPanel>
         <ChartPanel title="Group-wise performance" description="Due, received (including not yet split group receipts) and outstanding">
-          <BarChart data={charts.groups} series={[{ key: 'due', label: 'Due', color: SERIES.neutral }, { key: 'received', label: 'Received', color: SERIES.in }, { key: 'outstanding', label: 'Still to come', color: SERIES.out }]} onSelect={(d) => navigate('visual/custom', { group: d.key })} />
+          <BarChart data={charts.groups} series={[{ key: 'due', label: 'New amount (we gave)', color: SERIES.neutral }, { key: 'received', label: 'Received back', color: SERIES.in }, { key: 'outstanding', label: 'Still to come', color: SERIES.out }]} onSelect={(d) => navigate('visual/custom', { group: d.key })} />
         </ChartPanel>
       </div>
       {canDeleteData && (
