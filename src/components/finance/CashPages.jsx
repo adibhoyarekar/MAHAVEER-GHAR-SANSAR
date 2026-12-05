@@ -6,14 +6,13 @@ import { useFinance } from '../../finance/FinanceContext.jsx';
 import * as svc from '../../finance/service.js';
 import { cashForPeriod, dailyCashSummary } from '../../finance/engine.js';
 import { CASH_ACCOUNT_NAME, FORM_PAYMENT_CATEGORIES, FORM_RECEIPT_CATEGORIES } from '../../finance/constants.js';
-import { CATEGORY_LABELS, todayIso } from '../../finance/format.js';
+import { CATEGORY_LABELS, monthStart, todayIso } from '../../finance/format.js';
 import { parseAmount, toPaise } from '../../finance/money.js';
 import {
   EmptyRow,
   ExportMenu,
   FigureCard,
   FigureGrid,
-  FilterPanel,
   FormErrors,
   FormField,
   Money,
@@ -85,7 +84,11 @@ export function CashBookPage() {
   const { parties, groups } = usePartyMaps();
   const [f, setF] = useState({ from: route.params.from || '', to: route.params.to || '', partyId: '', category: '', direction: '', min: '', max: '', voucher: '', user: '' });
   const [open, setOpen] = useState(null);
+  const today = todayIso();
+  const [custom, setCustom] = useState(false);
+  const [more, setMore] = useState(false);
   const set = (p) => setF((x) => ({ ...x, ...p }));
+  const activeExtra = ['partyId', 'category', 'direction', 'min', 'max', 'voucher', 'user'].filter((k) => f[k]).length;
   const users = useMemo(() => [...new Set(state.transactions.map((t) => t.createdBy).filter(Boolean))].sort(), [state.transactions]);
   const period = cashForPeriod(books, f.from, f.to);
   const min = parseAmount(f.min);
@@ -124,67 +127,111 @@ export function CashBookPage() {
   const categories = [...FORM_RECEIPT_CATEGORIES, ...FORM_PAYMENT_CATEGORIES].filter((c, i, all) => all.findIndex((x) => x.id === c.id) === i);
   return (
     <PageStack>
-      <FilterPanel>
-        <FormField label="From" htmlFor="cb-from">
-          <input id="cb-from" type="date" value={f.from} onChange={(e) => set({ from: e.target.value })} className={controlClass} />
-        </FormField>
-        <FormField label="To" htmlFor="cb-to">
-          <input id="cb-to" type="date" value={f.to} onChange={(e) => set({ to: e.target.value })} className={controlClass} />
-        </FormField>
-        <FormField label="Party" htmlFor="cb-party">
-          <select id="cb-party" value={f.partyId} onChange={(e) => set({ partyId: e.target.value })} className={controlClass}>
-            <option value="">All</option>
-            {[...state.parties].sort((a, b) => a.name.localeCompare(b.name)).map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </FormField>
-        <FormField label="Category" htmlFor="cb-cat">
-          <select id="cb-cat" value={f.category} onChange={(e) => set({ category: e.target.value })} className={controlClass}>
-            <option value="">All</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-        </FormField>
-        <FormField label="Direction" htmlFor="cb-dir">
-          <select id="cb-dir" value={f.direction} onChange={(e) => set({ direction: e.target.value })} className={controlClass}>
-            <option value="">Both</option>
-            <option value="in">Cash in</option>
-            <option value="out">Cash out</option>
-          </select>
-        </FormField>
-        <FormField label="Amount from" htmlFor="cb-min">
-          <input id="cb-min" inputMode="decimal" value={f.min} onChange={(e) => set({ min: e.target.value })} className={controlClass} />
-        </FormField>
-        <FormField label="Amount to" htmlFor="cb-max">
-          <input id="cb-max" inputMode="decimal" value={f.max} onChange={(e) => set({ max: e.target.value })} className={controlClass} />
-        </FormField>
-        <FormField label="Entry" htmlFor="cb-v">
-          <input id="cb-v" value={f.voucher} onChange={(e) => set({ voucher: e.target.value })} className={controlClass} />
-        </FormField>
-        <FormField label="Entered by" htmlFor="cb-u">
-          <select id="cb-u" value={f.user} onChange={(e) => set({ user: e.target.value })} className={controlClass}>
-            <option value="">Anyone</option>
-            {users.map((u) => (
-              <option key={u}>{u}</option>
-            ))}
-          </select>
-        </FormField>
-      </FilterPanel>
-      <FigureGrid>
-        <FigureCard label="Cash at start" value={fmt.money(period.opening)} />
-        <FigureCard label="Cash received" value={fmt.money(period.received)} tone="in" />
-        <FigureCard label="Cash paid" value={fmt.money(period.paid)} tone="out" />
-        <FigureCard label="Cash at end" value={fmt.money(period.closing)} />
-      </FigureGrid>
       <Panel>
-        <PanelHeader title="Cash register" description={filtered ? 'Running balance is hidden while rows are filtered, because it only makes sense for the full book.' : 'Recorded cash entries in order. Cancelled entries show next to the original and cancel it out.'} actions={<ExportMenu title="Cash register" getTables={tables} filterLine={filterLine} />} />
-        <CashBookLedger rows={rows} opening={period.opening} closing={period.closing} openingLabel={f.from ? fmt.date(f.from) : 'Start of book'} sumIn={sumIn} sumOut={sumOut} filtered={filtered} parties={parties} groups={groups} onOpen={setOpen} />
+        <PanelHeader title="Cash register" description="Every cash entry in date order, with the cash in hand after each one." actions={<ExportMenu title="Cash register" getTables={tables} filterLine={filterLine} />} />
+        <PanelBody className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Period">
+            {[
+              ['all', 'All time', { from: '', to: '' }],
+              ['today', 'Today', { from: today, to: today }],
+              ['month', 'This month', { from: monthStart(today), to: today }],
+            ].map(([id, label, r]) => {
+              const on = !custom && f.from === r.from && f.to === r.to;
+              return (
+                <button key={id} type="button" aria-pressed={on} className={chip(on)} onClick={() => { setCustom(false); set(r); }}>
+                  {label}
+                </button>
+              );
+            })}
+            <button type="button" aria-pressed={custom} className={chip(custom)} onClick={() => setCustom(true)}>
+              Pick dates
+            </button>
+            <button type="button" aria-expanded={more} className="ml-auto text-[12.5px] font-semibold text-[#0F3D2E] underline-offset-2 hover:underline" onClick={() => setMore((v) => !v)}>
+              {more ? 'Hide more filters' : `More filters${activeExtra ? ` (${activeExtra})` : ''}`}
+            </button>
+          </div>
+          {custom && (
+            <div className="grid grid-cols-2 gap-3 sm:max-w-md">
+              <FormField label="From" htmlFor="cb-from">
+                <input id="cb-from" type="date" value={f.from} onChange={(e) => set({ from: e.target.value })} className={controlClass} />
+              </FormField>
+              <FormField label="To" htmlFor="cb-to">
+                <input id="cb-to" type="date" value={f.to} onChange={(e) => set({ to: e.target.value })} className={controlClass} />
+              </FormField>
+            </div>
+          )}
+          {more && (
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <FormField label="Party" htmlFor="cb-party">
+                <select id="cb-party" value={f.partyId} onChange={(e) => set({ partyId: e.target.value })} className={controlClass}>
+                  <option value="">All</option>
+                  {[...state.parties].sort((x, y) => x.name.localeCompare(y.name)).map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </FormField>
+              <FormField label="Category" htmlFor="cb-cat">
+                <select id="cb-cat" value={f.category} onChange={(e) => set({ category: e.target.value })} className={controlClass}>
+                  <option value="">All</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              </FormField>
+              <FormField label="Received or paid" htmlFor="cb-dir">
+                <select id="cb-dir" value={f.direction} onChange={(e) => set({ direction: e.target.value })} className={controlClass}>
+                  <option value="">Both</option>
+                  <option value="in">Received</option>
+                  <option value="out">Paid</option>
+                </select>
+              </FormField>
+              <FormField label="Entered by" htmlFor="cb-u">
+                <select id="cb-u" value={f.user} onChange={(e) => set({ user: e.target.value })} className={controlClass}>
+                  <option value="">Anyone</option>
+                  {users.map((u) => (
+                    <option key={u}>{u}</option>
+                  ))}
+                </select>
+              </FormField>
+              <FormField label="Amount from" htmlFor="cb-min">
+                <input id="cb-min" inputMode="decimal" value={f.min} onChange={(e) => set({ min: e.target.value })} className={controlClass} />
+              </FormField>
+              <FormField label="Amount to" htmlFor="cb-max">
+                <input id="cb-max" inputMode="decimal" value={f.max} onChange={(e) => set({ max: e.target.value })} className={controlClass} />
+              </FormField>
+              <FormField label="Entry number" htmlFor="cb-v">
+                <input id="cb-v" value={f.voucher} onChange={(e) => set({ voucher: e.target.value })} className={controlClass} />
+              </FormField>
+              <div className="flex items-end">
+                <button type="button" className={buttonSecondary} onClick={() => { setCustom(false); setF({ from: '', to: '', partyId: '', category: '', direction: '', min: '', max: '', voucher: '', user: '' }); }}>
+                  Clear all filters
+                </button>
+              </div>
+            </div>
+          )}
+        </PanelBody>
+      </Panel>
+      <section aria-label="Cash summary" className="grid grid-cols-2 overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white lg:grid-cols-4">
+        {[
+          ['Cash at start', period.opening, '', f.from ? `On ${fmt.date(f.from)}, before entries` : 'Start of book'],
+          ['+ Received', period.received, 'text-[#047857]', 'Cash that came in'],
+          ['− Paid', period.paid, 'text-[#B91C1C]', 'Cash that went out'],
+          ['= Cash at end', period.closing, '', f.to ? `At the end of ${fmt.date(f.to)}` : 'Cash in hand today'],
+        ].map(([label, v, tone, hint], i) => (
+          <div key={label} className={`px-5 py-4 ${i % 2 ? 'border-l border-[#E5E7EB]' : ''} ${i >= 2 ? 'border-t border-[#E5E7EB] lg:border-t-0' : ''} ${i === 2 ? 'lg:border-l' : ''} ${i === 3 ? 'bg-[#F3F7F5]' : ''}`}>
+            <div className="text-[12.5px] font-medium text-[#4B5563]">{label}</div>
+            <div className={`font-display mt-1 text-[22px] font-bold tabular-nums sm:text-[24px] ${tone || 'text-[#111827]'}`}>{fmt.money(v)}</div>
+            <div className="mt-0.5 text-[11.5px] text-[#6B7280]">{hint}</div>
+          </div>
+        ))}
+      </section>
+      <Panel>
+        <PanelHeader title="Entries" description={filtered ? `${rows.length} of ${period.entries.length} entries match. The balance column is hidden because it only makes sense for the full register.` : `${rows.length} ${rows.length === 1 ? 'entry' : 'entries'}. Click an entry to see its details.`} />
+        <CashBookLedger rows={rows} opening={period.opening} closing={period.closing} openingLabel={f.from ? `Before ${fmt.date(f.from)}` : 'Start of book'} sumIn={sumIn} sumOut={sumOut} filtered={filtered} parties={parties} groups={groups} onOpen={setOpen} />
       </Panel>
       {open && <TxDetailDialog txId={open} onClose={() => setOpen(null)} />}
     </PageStack>
@@ -307,6 +354,12 @@ function dayHeading(iso) {
   return new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
 }
 
+const chip = (on) =>
+  `rounded-full border px-3.5 py-1.5 text-[12.5px] font-semibold transition ${on ? 'border-[#0F3D2E] bg-[#0F3D2E] text-white' : 'border-[#D1D5DB] bg-white text-[#374151] hover:border-[#9CA3AF]'}`;
+
+const ROW = 'grid grid-cols-[80px_minmax(0,1fr)_104px_104px_116px] items-center gap-x-3';
+
+/** One table: a plain date row for each day, then one row per entry. Received is green, paid is red. */
 function CashBookLedger({ rows, opening, closing, openingLabel, sumIn, sumOut, filtered, parties, groups, onOpen }) {
   const { fmt } = useFinance();
   const days = [];
@@ -316,112 +369,74 @@ function CashBookLedger({ rows, opening, closing, openingLabel, sumIn, sumOut, f
     else days.push({ date: e.tx.date, items: [e] });
   }
   const paise = (list, key) => list.reduce((a, e) => a + toPaise(e[key]), 0) / 100;
+  if (days.length === 0) return <p className="px-5 py-10 text-center text-[14px] text-[#4B5563]">No cash entries for these filters.</p>;
   return (
-    <PanelBody className="space-y-3 !px-3 !py-3 sm:!px-4">
-      <div className="flex items-center justify-between rounded-xl border border-[#D1D5DB] bg-[#F3F4F6] px-4 py-3">
-        <div>
-          <div className="text-[13px] font-semibold text-[#111827]">Cash at start</div>
-          <div className="text-[12px] text-[#6B7280]">{openingLabel}</div>
+    <div className="overflow-x-auto">
+      <div className="min-w-[640px]">
+        <div className={`${ROW} border-b border-[#E5E7EB] bg-[#F9FAFB] px-5 py-2 text-[12px] font-semibold text-[#4B5563]`}>
+          <span>Entry</span>
+          <span>Party and details</span>
+          <span className="text-right">Received</span>
+          <span className="text-right">Paid</span>
+          <span className="text-right">{filtered ? '' : 'Cash after'}</span>
         </div>
-        <div className="font-display text-[17px] font-bold tabular-nums text-[#111827]">{fmt.money(opening)}</div>
-      </div>
-
-      {days.length === 0 && <p className="rounded-xl border border-dashed border-[#D1D5DB] px-4 py-10 text-center text-[14px] text-[#4B5563]">No cash records for these filters.</p>}
-
-      {days.map((d) => {
-        const din = paise(d.items, 'cashIn');
-        const dout = paise(d.items, 'cashOut');
-        return (
-          <section key={d.date} aria-label={dayHeading(d.date)} className="overflow-hidden rounded-xl border border-[#D1D5DB] bg-white">
-            <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-[#D1D5DB] bg-[#0F3D2E] px-4 py-2.5 text-white">
-              <div className="min-w-0">
-                <h3 className="font-display text-[14px] font-bold">{dayHeading(d.date)}</h3>
-                <p className="text-[11.5px] text-white/65">{d.items.length} {d.items.length === 1 ? 'entry' : 'entries'}</p>
+        {!filtered && (
+          <div className={`${ROW} border-b border-[#E5E7EB] px-5 py-2.5 text-[13px]`}>
+            <span />
+            <span className="font-semibold text-[#111827]">Cash at start <span className="font-normal text-[#6B7280]">· {openingLabel}</span></span>
+            <span />
+            <span />
+            <span className="text-right font-semibold tabular-nums text-[#111827]">{fmt.money(opening)}</span>
+          </div>
+        )}
+        {days.map((d) => {
+          const din = paise(d.items, 'cashIn');
+          const dout = paise(d.items, 'cashOut');
+          return (
+            <section key={d.date} aria-label={dayHeading(d.date)}>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 border-y border-[#E5E7EB] bg-[#F3F4F6] px-5 py-2">
+                <h3 className="text-[13px] font-semibold text-[#111827]">{dayHeading(d.date)}</h3>
+                <p className="text-[12px] tabular-nums text-[#4B5563]">
+                  {din > 0 && <span className="text-[#047857]">Received {fmt.money(din)}</span>}
+                  {din > 0 && dout > 0 && ' · '}
+                  {dout > 0 && <span className="text-[#B91C1C]">Paid {fmt.money(dout)}</span>}
+                </p>
               </div>
-              <div className="flex items-center gap-3 text-[12px] tabular-nums">
-                {din > 0 && <span className="text-[#86EFAC]">In {fmt.money(din)}</span>}
-                {dout > 0 && <span className="text-[#FCA5A5]">Out {fmt.money(dout)}</span>}
-                {!filtered && <span className="rounded-md bg-white/12 px-2 py-0.5 font-semibold text-white">Day end {fmt.money(d.items[d.items.length - 1].balance)}</span>}
-              </div>
-            </header>
-            <div className="hidden grid-cols-[92px_minmax(0,1fr)_108px_108px_116px_92px] gap-x-3 border-b border-[#E5E7EB] bg-[#F9FAFB] px-4 py-1.5 text-[11.5px] font-semibold text-[#6B7280] sm:grid">
-              <span>Entry</span>
-              <span>Party and details</span>
-              <span className="text-right">Cash in</span>
-              <span className="text-right">Cash out</span>
-              <span className="text-right">{filtered ? '' : 'Balance'}</span>
-              <span>Status</span>
-            </div>
-            <ol>
-              {d.items.map((e) => {
-                const isIn = Boolean(e.cashIn);
-                const reversed = e.tx.reversedBy || e.tx.reversalOf;
-                const who = partyNames(e.tx, parties, groups);
-                const what = e.tx.description || CATEGORY_LABELS[e.tx.category];
-                return (
-                  <li key={e.tx.id} className={`border-b border-[#E5E7EB] last:border-b-0 ${reversed ? 'opacity-60' : ''}`}>
-                    <button type="button" onClick={() => onOpen(e.tx.id)} className={`block w-full border-l-[4px] px-4 py-3 text-left transition hover:bg-[#F9FAFB] focus:outline-none focus-visible:bg-[#F3F4F6] ${isIn ? 'border-l-[#10B981]' : 'border-l-[#F87171]'}`}>
-                      {/* Phone */}
-                      <div className="sm:hidden">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <div className="truncate text-[14px] font-semibold text-[#111827]">{who}</div>
-                            <div className="mt-0.5 line-clamp-2 text-[12.5px] text-[#4B5563]">{what}</div>
-                          </div>
-                          <div className={`shrink-0 text-right font-display text-[16px] font-bold tabular-nums ${isIn ? 'text-[#047857]' : 'text-[#B91C1C]'}`}>
-                            {isIn ? '+' : '−'} {fmt.money(isIn ? e.cashIn : e.cashOut)}
-                            <div className="text-[10.5px] font-semibold text-[#6B7280]">{isIn ? 'Cash in' : 'Cash out'}</div>
-                          </div>
-                        </div>
-                        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-[#6B7280]">
-                            <span className="rounded bg-[#F3F4F6] px-1.5 py-0.5 font-mono text-[11px] text-[#374151]">{e.tx.voucherNo}</span>
-                            <span>{CATEGORY_LABELS[e.tx.category]}</span>
-                            {e.tx.createdBy && <span>by {e.tx.createdBy}</span>}
-                            <StatusPill status={txStatus(e.tx)} />
-                          </div>
-                          {!filtered && <div className="text-[12px] text-[#6B7280]">Balance <span className="font-semibold tabular-nums text-[#111827]">{fmt.money(e.balance)}</span></div>}
-                        </div>
-                      </div>
-                      {/* Wider screens */}
-                      <div className="hidden grid-cols-[92px_minmax(0,1fr)_108px_108px_116px_92px] items-center gap-x-3 sm:grid">
-                        <span className="font-mono text-[12px] text-[#374151]">{e.tx.voucherNo}</span>
+              <ol>
+                {d.items.map((e) => {
+                  const isIn = Boolean(e.cashIn);
+                  const reversed = e.tx.reversedBy || e.tx.reversalOf;
+                  const status = txStatus(e.tx);
+                  return (
+                    <li key={e.tx.id} className={`border-b border-[#EEF0F2] ${reversed ? 'opacity-60' : ''}`}>
+                      <button type="button" onClick={() => onOpen(e.tx.id)} className={`${ROW} w-full px-5 py-3 text-left transition hover:bg-[#F9FAFB] focus:outline-none focus-visible:bg-[#F3F4F6]`}>
+                        <span className="font-mono text-[12px] text-[#4B5563]">{e.tx.voucherNo}</span>
                         <span className="min-w-0">
-                          <span className="block truncate text-[13.5px] font-semibold text-[#111827]">{who}</span>
-                          <span className="block truncate text-[12px] text-[#6B7280]">{what}{e.tx.createdBy ? ` · by ${e.tx.createdBy}` : ''}</span>
+                          <span className="block truncate text-[14px] font-semibold text-[#111827]">{partyNames(e.tx, parties, groups)}</span>
+                          <span className="block truncate text-[12px] text-[#6B7280]">
+                            {e.tx.description || CATEGORY_LABELS[e.tx.category]}
+                            {status !== 'Posted' && <span className="ml-2 align-middle"><StatusPill status={status} /></span>}
+                          </span>
                         </span>
-                        <span className="text-right text-[13.5px] font-semibold tabular-nums text-[#047857]">{isIn ? fmt.money(e.cashIn) : ''}</span>
-                        <span className="text-right text-[13.5px] font-semibold tabular-nums text-[#B91C1C]">{!isIn ? fmt.money(e.cashOut) : ''}</span>
-                        <span className="text-right text-[13px] tabular-nums text-[#111827]">{filtered ? '' : fmt.money(e.balance)}</span>
-                        <span>
-                          <StatusPill status={txStatus(e.tx)} />
-                        </span>
-                      </div>
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
-        );
-      })}
-
-      <div className="overflow-hidden rounded-xl border border-[#D1D5DB] bg-[#F3F4F6]">
-        <div className="grid grid-cols-2 sm:grid-cols-3">
-          <div className="px-4 py-3">
-            <div className="text-[12px] text-[#6B7280]">{filtered ? 'Shown: cash in' : 'Total cash in'}</div>
-            <div className="font-semibold tabular-nums text-[#047857]">{fmt.money(sumIn)}</div>
-          </div>
-          <div className="border-l border-[#D1D5DB] px-4 py-3">
-            <div className="text-[12px] text-[#6B7280]">{filtered ? 'Shown: cash out' : 'Total cash out'}</div>
-            <div className="font-semibold tabular-nums text-[#B91C1C]">{fmt.money(sumOut)}</div>
-          </div>
-          <div className="col-span-2 border-t border-[#D1D5DB] bg-[#0F3D2E] px-4 py-3 text-white sm:col-span-1 sm:border-l sm:border-t-0">
-            <div className="text-[12px] text-white/65">Cash at end</div>
-            <div className="font-display text-[17px] font-bold tabular-nums">{fmt.money(closing)}</div>
-          </div>
+                        <span className="text-right text-[14px] font-semibold tabular-nums text-[#047857]">{isIn ? fmt.money(e.cashIn) : ''}</span>
+                        <span className="text-right text-[14px] font-semibold tabular-nums text-[#B91C1C]">{!isIn ? fmt.money(e.cashOut) : ''}</span>
+                        <span className="text-right text-[13px] tabular-nums text-[#374151]">{filtered ? '' : fmt.money(e.balance)}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          );
+        })}
+        <div className={`${ROW} border-t-2 border-[#D1D5DB] bg-[#F9FAFB] px-5 py-3 text-[13.5px] font-semibold`}>
+          <span />
+          <span className="text-[#111827]">{filtered ? 'Total of the entries shown' : 'Total'}</span>
+          <span className="text-right tabular-nums text-[#047857]">{fmt.money(sumIn)}</span>
+          <span className="text-right tabular-nums text-[#B91C1C]">{fmt.money(sumOut)}</span>
+          <span className="text-right tabular-nums text-[#111827]">{filtered ? '' : fmt.money(closing)}</span>
         </div>
       </div>
-    </PanelBody>
+    </div>
   );
 }
