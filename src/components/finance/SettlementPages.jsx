@@ -198,12 +198,11 @@ export function PartySettlementPage() {
   );
 }
 
-function PositionFields({ pos, adjustment = 0 }) {
+function PositionFields({ pos }) {
   const { fmt } = useFinance();
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <ReadOnlyField label="We have to get" value={fmt.money(pos.contributionReceivable)} />
-      <ReadOnlyField label="Correction" value={fmt.money(adjustment)} hint="Credit used against this party’s own balance, approved by Admin from the due-to-party account." />
       <ReadOnlyField label="Amount to collect" value={fmt.money(pos.amountToCollect)} />
       <ReadOnlyField label="Amount to pay" value={fmt.money(pos.amountToPay)} />
     </div>
@@ -272,10 +271,6 @@ function SettlementRecord({ settlement: s }) {
   const party = books.parties.get(s.partyId)?.party;
   const live = calculateSettlement(books, s.partyId);
   const progress = settlementProgress(state, s);
-  const adjustment = sum(
-    state.transactions.filter((t) => t.status === 'Posted' && !t.reversedBy && !t.reversalOf && t.category === 'credit_use' && t.allocations.some((a) => a.partyId === s.partyId) && t.date >= s.date),
-    (t) => t.amount
-  );
   const move = (status, reason) => {
     const r = run(svc.updateSettlementStatus, { settlementId: s.id, status, reason });
     if (!r.ok) return setErrors(r.errors);
@@ -307,7 +302,7 @@ function SettlementRecord({ settlement: s }) {
         </div>
         <div>
           <h3 className="mb-2 text-[13px] font-semibold text-[#111827]">Position when prepared</h3>
-          <PositionFields pos={s.position} adjustment={adjustment} />
+          <PositionFields pos={s.position} />
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <ReadOnlyField label="Cash collected under this settle-up" value={fmt.money(progress.collected)} />

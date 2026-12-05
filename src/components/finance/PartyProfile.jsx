@@ -171,9 +171,9 @@ export function PartyStatement({ partyId }) {
     },
     {
       title: 'We have to get account',
-      columns: [{ label: 'Date' }, { label: 'Entry' }, { label: 'Charge', align: 'right' }, { label: 'Received', align: 'right' }, { label: 'Correction', align: 'right' }, { label: 'Remaining', align: 'right' }],
-      rows: [['', 'At start', '', '', '', fmt.money(contributionPeriod.opening)], ...contributionPeriod.rows.map((e) => [fmt.date(e.date), e.voucherNo, e.charge ? fmt.money(e.charge) : '', e.received ? fmt.money(e.received) : '', e.adjustment ? fmt.money(e.adjustment) : '', fmt.money(maxMoney(e.remaining, 0))])],
-      totalRow: ['', 'Closing', '', '', '', fmt.money(maxMoney(contributionPeriod.closing, 0))],
+      columns: [{ label: 'Date' }, { label: 'Entry' }, { label: 'Charge', align: 'right' }, { label: 'Received', align: 'right' }, { label: 'Remaining', align: 'right' }],
+      rows: [['', 'At start', '', '', fmt.money(contributionPeriod.opening)], ...contributionPeriod.rows.map((e) => [fmt.date(e.date), e.voucherNo, e.charge ? fmt.money(e.charge) : '', e.received ? fmt.money(e.received) : '', fmt.money(maxMoney(e.remaining, 0))])],
+      totalRow: ['', 'Closing', '', '', fmt.money(maxMoney(contributionPeriod.closing, 0))],
     },
     {
       title: 'We have to return',
@@ -312,16 +312,16 @@ export function LedgerTable({ partyId }) {
     <Panel>
       <PanelHeader
         title="We have to get account"
-        description="Old balance + new amount − received − correction = still to come. Anything paid above what was due is shown as credit created, not as a negative due."
+        description="Old balance + new amount − received = still to come. Anything paid above that shows as We have to return, not as a negative balance."
         actions={
           <ExportMenu
             title={`We have to get account — ${s.party.name}`}
             getTables={() => [
               {
                 title: 'We have to get account',
-                columns: [{ label: 'Date' }, { label: 'Entry' }, { label: 'Old balance / new amount', align: 'right' }, { label: 'Received', align: 'right' }, { label: 'Correction', align: 'right' }, { label: 'Remaining', align: 'right' }],
-                rows: [['', 'At start', fmt.money(p.opening), '', '', fmt.money(p.opening)], ...p.rows.map((e) => [fmt.date(e.date), e.voucherNo, e.charge ? fmt.money(e.charge) : '', e.received ? fmt.money(e.received) : '', e.adjustment ? fmt.money(e.adjustment) : '', fmt.money(maxMoney(e.remaining, 0))])],
-                totalRow: ['', 'Closing', '', '', '', fmt.money(maxMoney(p.closing, 0))],
+                columns: [{ label: 'Date' }, { label: 'Entry' }, { label: 'Old balance / new amount', align: 'right' }, { label: 'Received', align: 'right' }, { label: 'Remaining', align: 'right' }],
+                rows: [['', 'At start', fmt.money(p.opening), '', fmt.money(p.opening)], ...p.rows.map((e) => [fmt.date(e.date), e.voucherNo, e.charge ? fmt.money(e.charge) : '', e.received ? fmt.money(e.received) : '', fmt.money(maxMoney(e.remaining, 0))])],
+                totalRow: ['', 'Closing', '', '', fmt.money(maxMoney(p.closing, 0))],
               },
             ]}
           />
@@ -345,7 +345,6 @@ export function LedgerTable({ partyId }) {
             <Th>Entry</Th>
             <Th align="right">Old balance / new amount</Th>
             <Th align="right">Received</Th>
-            <Th align="right">Correction</Th>
             <Th align="right">Remaining</Th>
           </>
         }
@@ -355,7 +354,6 @@ export function LedgerTable({ partyId }) {
           <Td>At start</Td>
           <Td align="right">{fmt.money(p.opening)}</Td>
           <Td align="right" />
-          <Td align="right" />
           <Td align="right">{fmt.money(p.opening)}</Td>
         </tr>
         {p.rows.map((e) => (
@@ -364,7 +362,6 @@ export function LedgerTable({ partyId }) {
             <Td className="font-mono text-[12px]">{e.voucherNo}</Td>
             <Td align="right">{e.charge ? <span className="text-[#1D4ED8]">{fmt.money(e.charge)}</span> : ''}</Td>
             <Td align="right">{e.received ? <Money value={e.received} tone="in" /> : ''}</Td>
-            <Td align="right">{e.adjustment ? fmt.money(e.adjustment) : ''}</Td>
             <Td align="right">
               <Money value={maxMoney(e.remaining, 0)} tone={e.remaining > 0 ? 'out' : undefined} />
             </Td>
@@ -373,7 +370,6 @@ export function LedgerTable({ partyId }) {
         <tr className="border-t-2 border-[#E5E7EB] bg-[#F9FAFB] font-semibold">
           <Td>At end</Td>
           <Td />
-          <Td align="right" />
           <Td align="right" />
           <Td align="right" />
           <Td align="right">{fmt.money(maxMoney(p.closing, 0))}</Td>
@@ -447,11 +443,6 @@ export function CreditLedger({ partyId }) {
                       <button type="button" className="text-[#6D28D9]" onClick={() => setAction({ type: 'refund', creditType: c.type, max: s.creditTotals[c.type] })}>
                         Refund
                       </button>
-                      {isAdmin && (
-                        <button type="button" className="text-[#0F3D2E]" onClick={() => setAction({ type: 'adjust', creditType: c.type, max: s.creditTotals[c.type] })}>
-                          Adjust
-                        </button>
-                      )}
                     </div>
                   )}
                 </Td>
@@ -538,14 +529,36 @@ function CreditActionDialog({ partyId, action, onClose, onDone, run }) {
 /* Diagrams for one party                                              */
 /* ------------------------------------------------------------------ */
 
-export function contributionSteps(sum1, txIdsFor) {
-  return [
-    { label: 'Old balance', amount: sum1.openingContributionDue, op: 'start', tone: 'neutral', note: 'We had to get this before' },
-    { label: 'New amount (we gave)', amount: sum1.contributionCharges, op: 'add', tone: 'info', note: 'Given by us, added on top', txIds: txIdsFor?.('charge') },
-    { label: 'Received back', amount: sum1.contributionApplied, op: 'sub', tone: 'in', note: 'Cash the party gave back to us', txIds: txIdsFor?.('received') },
-    { label: 'Correction', amount: sum1.contributionAdjusted, op: 'sub', tone: 'neutral', note: 'Reduced after approval' },
-    { label: 'Still to come', amount: sum1.contributionOutstanding, op: 'total', tone: 'out', note: 'Still left to get from the party' },
-  ];
+const MAX_FLOW_ENTRIES = 12;
+
+/**
+ * Steps of the We-have-to-get flow. With a party's entries, every amount we gave and
+ * every amount received back is its own box, in date order; without them (company
+ * view) the amounts are totals.
+ */
+export function contributionSteps(sum1, txIdsFor, entries, fmt) {
+  const still = { label: 'Still to come', amount: sum1.contributionOutstanding, op: 'total', tone: 'out', note: 'Nothing left to get or give' };
+  if (!entries) {
+    return [
+      { label: 'Old balance', amount: sum1.openingContributionDue, op: 'start', tone: 'neutral', note: 'We had to get this before' },
+      { label: 'New amount (we gave)', amount: sum1.contributionCharges, op: 'add', tone: 'info', note: 'Given by us, added on top' },
+      { label: 'Received back', amount: sum1.contributionApplied, op: 'sub', tone: 'in', note: 'Cash the party gave back to us' },
+      { ...still, note: 'Still left to get' },
+    ];
+  }
+  const list = entries.filter((e) => e.charge || e.received || e.adjustment);
+  const older = list.length > MAX_FLOW_ENTRIES ? list.slice(0, list.length - MAX_FLOW_ENTRIES) : [];
+  const shown = list.slice(older.length);
+  const start = older.length ? maxMoney(older[older.length - 1].remaining, 0) : sum1.openingContributionDue;
+  const steps = [{ label: 'Old balance', amount: start, op: 'start', tone: 'neutral', note: older.length ? `Includes ${older.length} earlier entries` : 'We had to get this before' }];
+  for (const e of shown) {
+    const when = fmt ? fmt.date(e.date) : e.date;
+    if (e.charge) steps.push({ label: `New amount (we gave) · ${when}`, amount: e.charge, op: 'add', tone: 'info', note: `${e.voucherNo} · given by us, added on top`, txIds: [e.txId] });
+    else if (e.received) steps.push({ label: `Received back · ${when}`, amount: e.received, op: 'sub', tone: 'in', note: `${e.voucherNo} · cash the party gave back`, txIds: [e.txId] });
+    else steps.push({ label: `Adjusted · ${when}`, amount: e.adjustment, op: 'sub', tone: 'neutral', note: `${e.voucherNo} · older entry, no cash`, txIds: [e.txId] });
+  }
+  steps.push({ ...still, note: sum1.contributionOutstanding > 0 ? 'Still left to get from the party' : 'Nothing left to get' });
+  return steps;
 }
 
 export function PartyDiagrams({ partyId, viz }) {
@@ -554,9 +567,11 @@ export function PartyDiagrams({ partyId, viz }) {
   const sum1 = viz.summary;
   const idsOf = (kind) => s.entries.contribution.filter((e) => e.kind === kind).map((e) => e.txId);
   const openIds = (ids) => ids && ids.length && navigate('cash/all', { ids: ids.join(',') });
-  const steps = contributionSteps(sum1, idsOf);
+  const steps = contributionSteps(sum1, idsOf, s.entries.contribution, fmt);
   const credits = [];
-  if (sum1.contributionCredit > 0 || s.contribution.creditCreated > 0) credits.push({ label: 'We have to return', amount: sum1.contributionCredit, tone: 'credit', from: 2 });
+  const paidBack = sum(s.credits, (c) => c.refunded);
+  if (sum1.contributionCredit > 0 || s.contribution.creditCreated > 0) credits.push({ label: 'We have to return', amount: s.totalCredit, tone: 'credit', from: steps.length - 2, note: 'Paid above what was due' });
+  if (paidBack > 0) credits.push({ label: 'Paid back to party', amount: paidBack, tone: 'out', from: steps.length - 2, note: 'Cash we gave back' });
   return (
     <PageStack>
       <Panel>
@@ -569,7 +584,7 @@ export function PartyDiagrams({ partyId, viz }) {
         <Panel>
           <PanelHeader title="We have to get flow" />
           <PanelBody>
-            <StepFlowDiagram title={`We have to get flow — ${s.party.name}`} steps={steps} branch={credits} onStepClick={(st) => openIds(st.txIds)} caption="Old balance + new amount (we gave) − received back − correction = still to come. Anything paid above what was due moves to We have to return." />
+            <StepFlowDiagram title={`We have to get flow — ${s.party.name}`} steps={steps} branch={credits} onStepClick={(st) => openIds(st.txIds)} caption="Each amount we gave and each amount received back is listed one by one. Old balance + new amount − received back = still to come. Anything paid above what was due moves to We have to return." />
           </PanelBody>
         </Panel>
       </div>
