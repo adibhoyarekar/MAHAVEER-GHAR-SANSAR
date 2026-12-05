@@ -337,7 +337,6 @@ export function TransactionsPage({ preset = {} }) {
               <Th>Date</Th>
               <Th>Entry</Th>
               <Th mobile="wide">Party / payee</Th>
-              <Th>Category</Th>
               <Th align="right">Cash in</Th>
               <Th align="right">Cash out</Th>
               <Th>Status</Th>
@@ -346,7 +345,7 @@ export function TransactionsPage({ preset = {} }) {
           }
         >
           {list.length === 0 ? (
-            <EmptyRow colSpan={8}>No transactions match these filters.</EmptyRow>
+            <EmptyRow colSpan={7}>No transactions match these filters.</EmptyRow>
           ) : (
             list.slice(0, 500).map((t) => (
               <tr key={t.id} className={`cursor-pointer transition hover:bg-[#F9FAFB] ${t.reversedBy || t.reversalOf ? 'opacity-60' : ''}`} onClick={() => navigate(route.path, { ...route.params, tx: t.id })}>
@@ -356,7 +355,6 @@ export function TransactionsPage({ preset = {} }) {
                   <div className="truncate font-medium text-[#111827]">{partyNames(t, parties, groups)}</div>
                   {t.description && <div className="truncate text-[12px] text-[#6B7280]">{t.description}</div>}
                 </Td>
-                <Td>{CATEGORY_LABELS[t.category] || t.category}</Td>
                 <Td align="right">{t.direction === 'in' ? <Money value={t.amount} tone="in" /> : !t.direction && t.kind === 'contribution_due' ? <span className="text-[12px] text-[#1D4ED8]">due {fmt.money(t.amount)}</span> : ''}</Td>
                 <Td align="right">{t.direction === 'out' ? <Money value={t.amount} tone="out" /> : !t.direction && t.kind === 'adjustment' ? <span className="text-[12px] text-[#6D28D9]">adj {fmt.money(t.amount)}</span> : ''}</Td>
                 <Td>
