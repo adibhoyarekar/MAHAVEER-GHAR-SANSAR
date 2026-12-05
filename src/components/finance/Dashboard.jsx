@@ -193,16 +193,16 @@ export function Dashboard({ period: startPeriod }) {
         <ChartPanel title="Cash balance over time" description="Closing balance of each day with cash movement">
           <LineChart label="Cash in hand at end of day" points={charts.balance.map((p) => ({ x: p.date, label: fmt.date(p.date), y: p.balance }))} onSelect={(p) => navigate('cashmgmt/book', { to: p.x })} />
         </ChartPanel>
-        <ChartPanel title="Party contributions" description="Contribution cash received in the period, by party">
+        <ChartPanel title="Party cash received" description="Cash received in the period, by party">
           <HBarChart rows={charts.contributions} legend={[{ label: 'Party has given', color: SERIES.in }]} onSelect={openParty} />
         </ChartPanel>
-        <ChartPanel title="Party outstanding balances" description="Contribution unpaid today">
+        <ChartPanel title="Party outstanding balances" description="Still to come today">
           <HBarChart rows={charts.outstanding} parts={[{ key: 'contribution', label: 'We have to get', color: SERIES.out }]} onSelect={openParty} />
         </ChartPanel>
         <ChartPanel title="We have to return, by party" description="Money to return today">
           <DonutChart slices={charts.credits} centerLabel="We have to return" onSelect={(s) => navigate('ledgers/credit', { id: s.key })} />
         </ChartPanel>
-        <ChartPanel title="Group-wise contribution performance" description="Due, received (including not yet split group receipts) and outstanding">
+        <ChartPanel title="Group-wise performance" description="Due, received (including not yet split group receipts) and outstanding">
           <BarChart data={charts.groups} series={[{ key: 'due', label: 'Due', color: SERIES.neutral }, { key: 'received', label: 'Received', color: SERIES.in }, { key: 'outstanding', label: 'Still to come', color: SERIES.out }]} onSelect={(d) => navigate('visual/custom', { group: d.key })} />
         </ChartPanel>
       </div>

@@ -254,7 +254,7 @@ function summarizeTx(t, state) {
 const KIND_LABEL = {
   cash_in: 'Cash received',
   cash_out: 'Cash paid',
-  contribution_due: 'Contribution due',
+  contribution_due: 'New amount',
   adjustment: 'Adjustment',
 };
 

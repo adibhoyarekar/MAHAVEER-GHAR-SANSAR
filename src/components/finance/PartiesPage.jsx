@@ -285,7 +285,7 @@ export function PartyForm({ partyId }) {
               </Notice>
             )}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {money('openingContributionDue', 'Old unpaid contribution (₹, at start)')}
+              {money('openingContributionDue', 'Old balance (₹, at start)')}
               {text('effectiveDate', 'Effective date', { type: 'date', disabled: !canOpening })}
               <FormField label="Notes about starting balances" htmlFor={`${uid}-on`} className="sm:col-span-2">
                 <input id={`${uid}-on`} value={form.openingNotes} onChange={(e) => set({ openingNotes: e.target.value })} className={controlClass} disabled={!canOpening} />
@@ -297,7 +297,7 @@ export function PartyForm({ partyId }) {
             <section className="space-y-4">
               <h3 className="font-display text-[14px] font-semibold text-[#111827]">Calculated balances (read only)</h3>
               <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                <ReadOnlyField label="Contribution still unpaid" value={fmt.money(maxMoney(s.contribution.outstanding, 0))} />
+                <ReadOnlyField label="Still to come" value={fmt.money(maxMoney(s.contribution.outstanding, 0))} />
                 <ReadOnlyField label="We have to return" value={fmt.money(s.totalCredit)} />
               </div>
             </section>
@@ -449,7 +449,7 @@ export function GroupsPage() {
                 </select>
               </FormField>
               {editing.type === 'financial' && (
-                <FormField label="Old unpaid group contribution (₹)" htmlFor={`${uid}-o`} error={fieldError(errors, 'openingDue')} hint="A due owed by the group as a whole, on top of members' own dues.">
+                <FormField label="Old group balance (₹)" htmlFor={`${uid}-o`} error={fieldError(errors, 'openingDue')} hint="A due owed by the group as a whole, on top of members' own dues.">
                   <input id={`${uid}-o`} inputMode="decimal" value={editing.openingDue} onChange={(e) => setEditing({ ...editing, openingDue: e.target.value })} className={controlClass} />
                 </FormField>
               )}

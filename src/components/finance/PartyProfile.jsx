@@ -162,8 +162,8 @@ export function PartyStatement({ partyId }) {
     {
       title: `Statement — ${s.party.name}`,
       summary: [
-        ['Contribution unpaid at start', fmt.money(contributionPeriod.opening)],
-        ['Contribution unpaid at end', fmt.money(maxMoney(contributionPeriod.closing, 0))],
+        ['Old balance at start', fmt.money(contributionPeriod.opening)],
+        ['Still to come at end', fmt.money(maxMoney(contributionPeriod.closing, 0))],
         ['Money available', fmt.money(s.totalCredit)],
       ],
       columns: [{ label: 'Date' }, { label: 'Entry' }, { label: 'Account' }, { label: 'Category' }, { label: 'Description' }, { label: 'Cash in', align: 'right' }, { label: 'Cash out', align: 'right' }, { label: 'Non-cash', align: 'right' }, { label: 'Contribution unpaid after', align: 'right' }, { label: 'We have to return' }, { label: 'Status' }],
@@ -312,7 +312,7 @@ export function LedgerTable({ partyId }) {
     <Panel>
       <PanelHeader
         title="We have to get account"
-        description="Old unpaid amount + new charges − contributions applied − approved adjustments = remaining. Anything paid above what was due is shown as credit created, not as a negative due."
+        description="Old balance + new amount − received − correction = still to come. Anything paid above what was due is shown as credit created, not as a negative due."
         actions={
           <ExportMenu
             title={`We have to get account — ${s.party.name}`}
@@ -328,7 +328,7 @@ export function LedgerTable({ partyId }) {
         }
       />
       <PanelBody className="space-y-4">
-        <Progress label="Contribution paid" done={s.contribution.applied + s.contribution.adjustments} total={totalDue} detail={`Remaining ${fmt.money(maxMoney(s.contribution.outstanding, 0))}`} />
+        <Progress label="Paid" done={s.contribution.applied + s.contribution.adjustments} total={totalDue} detail={`Remaining ${fmt.money(maxMoney(s.contribution.outstanding, 0))}`} />
         <div className="grid max-w-md grid-cols-2 gap-3">
           <FormField label="From" htmlFor="cl-from">
             <input id="cl-from" type="date" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} className={controlClass} />
@@ -540,11 +540,11 @@ function CreditActionDialog({ partyId, action, onClose, onDone, run }) {
 
 export function contributionSteps(sum1, txIdsFor) {
   return [
-    { label: 'Old unpaid contribution (at start)', amount: sum1.openingContributionDue, op: 'start', tone: 'neutral' },
-    { label: 'New contribution charges', amount: sum1.contributionCharges, op: 'add', tone: 'info', txIds: txIdsFor?.('charge') },
-    { label: 'Contributions received', amount: sum1.contributionApplied, op: 'sub', tone: 'in', txIds: txIdsFor?.('received') },
-    { label: 'Approved adjustments', amount: sum1.contributionAdjusted, op: 'sub', tone: 'neutral' },
-    { label: 'Contribution still unpaid', amount: sum1.contributionOutstanding, op: 'total', tone: 'out' },
+    { label: 'Old balance', amount: sum1.openingContributionDue, op: 'start', tone: 'neutral' },
+    { label: 'New amount', amount: sum1.contributionCharges, op: 'add', tone: 'info', txIds: txIdsFor?.('charge') },
+    { label: 'Received', amount: sum1.contributionApplied, op: 'sub', tone: 'in', txIds: txIdsFor?.('received') },
+    { label: 'Correction', amount: sum1.contributionAdjusted, op: 'sub', tone: 'neutral' },
+    { label: 'Still to come', amount: sum1.contributionOutstanding, op: 'total', tone: 'out' },
   ];
 }
 
@@ -567,9 +567,9 @@ export function PartyDiagrams({ partyId, viz }) {
       </Panel>
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <Panel>
-          <PanelHeader title="Contribution flow" />
+          <PanelHeader title="We have to get flow" />
           <PanelBody>
-            <StepFlowDiagram title={`Contribution flow — ${s.party.name}`} steps={steps} branch={credits} onStepClick={(st) => openIds(st.txIds)} caption="Old unpaid amount + new charges − contributions applied − adjustments = outstanding. Anything paid above what was due moves to We have to return." />
+            <StepFlowDiagram title={`We have to get flow — ${s.party.name}`} steps={steps} branch={credits} onStepClick={(st) => openIds(st.txIds)} caption="Old balance + new amount − received − correction = still to come. Anything paid above what was due moves to We have to return." />
           </PanelBody>
         </Panel>
       </div>
@@ -577,7 +577,7 @@ export function PartyDiagrams({ partyId, viz }) {
         <Panel>
           <PanelHeader title="Progress" />
           <PanelBody className="space-y-5">
-            <Progress label="Contribution payment progress" done={add(sum1.contributionApplied, sum1.contributionAdjusted)} total={add(sum1.openingContributionDue, sum1.contributionCharges)} />
+            <Progress label="Payment progress" done={add(sum1.contributionApplied, sum1.contributionAdjusted)} total={add(sum1.openingContributionDue, sum1.contributionCharges)} />
           </PanelBody>
         </Panel>
         <Panel>

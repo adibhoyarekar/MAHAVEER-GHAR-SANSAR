@@ -384,7 +384,7 @@ export function VoucherSettingsPage() {
   const [opening, setOpening] = useState({ amount: String(state.config.openingCash ?? 0), date: state.config.openingCashDate || todayIso(), reason: '' });
   const [errors, setErrors] = useState([]);
   const [msg, setMsg] = useState('');
-  const labels = { cashReceived: 'Cash received', cashPaid: 'Cash paid', contributionDue: 'Contribution due', adjustment: 'Adjustment', reversal: 'Reversal', settlement: 'Settlement' };
+  const labels = { cashReceived: 'Cash received', cashPaid: 'Cash paid', contributionDue: 'New amount', adjustment: 'Adjustment', reversal: 'Reversal', settlement: 'Settlement' };
   const hasCash = books.cashBook.length > 0;
   return (
     <PageStack>
