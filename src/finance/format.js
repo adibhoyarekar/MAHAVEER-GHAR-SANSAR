@@ -73,7 +73,7 @@ export const CATEGORY_LABELS = {
   expense: 'Expense',
   refund: 'Money paid back to party',
   settlement: 'Settle-up payment',
-  other_credit: 'Other amount approved',
+  other_credit: 'We have to return',
   credit_use: 'Adjusted against dues',
   advance_writeoff: 'Advance given up',
 };
@@ -89,7 +89,7 @@ export const KIND_LABELS = {
 };
 
 export const CREDIT_LABELS = {
-  excess_contribution: 'Extra contribution paid',
+  excess_contribution: 'We have to return',
   excess_advance_return: 'Extra advance returned',
   other_approved: 'Other approved amount',
 };

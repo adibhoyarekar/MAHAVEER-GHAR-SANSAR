@@ -1007,7 +1007,7 @@ function StepFlowChart({ title, steps, branch, onStepClick, filterLine, caption 
   if (extra) {
     branch.forEach((b, i) => {
       all.push({ id: `b${i}`, col: 1, title: b.label, amount: fmt.money(b.amount), sub: b.note || 'Kept apart. It is never mixed into the total on the left.', tone: b.tone || 'credit', dashed: true, raw: b.txIds?.length ? b : null });
-      allEdges.push({ id: `be${i}`, from: `s${Math.min(b.from ?? 1, steps.length - 1)}`, to: `b${i}`, label: 'extra', tone: b.tone || 'credit', dashed: true });
+      allEdges.push({ id: `be${i}`, from: `s${Math.min(b.from ?? 1, steps.length - 1)}`, to: `b${i}`, label: 'return', tone: b.tone || 'credit', dashed: true });
     });
   }
   return (

@@ -75,8 +75,8 @@ function buildReport(id, ctx) {
       const c = ledgerForPeriod(s, 'contribution', f.from, f.to);
       const pos = calculateSettlement(books, f.partyId);
       return [
-        { title: `${s.party.name} (${s.party.code})`, columns: [L('Item'), R('Amount')], rows: [['Contribution unpaid at start of period', fmt.money(c.opening)], ['Contribution unpaid at end of period', fmt.money(maxMoney(c.closing, 0))], ['Extra contribution paid', fmt.money(pos.contributionCredit)], ['Other amount', fmt.money(pos.otherCredit)], ['We have to get', fmt.money(pos.amountToCollect)], ['We have to return', fmt.money(pos.amountToPay)]] },
-        { title: 'We have to get account', columns: [L('Date'), L('Entry'), R('Charge'), R('Received'), R('Adjustment'), R('Extra paid'), R('Remaining')], rows: c.rows.map((e) => [fmt.date(e.date), e.voucherNo, fmt.money(e.charge), fmt.money(e.received), fmt.money(e.adjustment), fmt.money(e.creditCreated), fmt.money(maxMoney(e.remaining, 0))]) },
+        { title: `${s.party.name} (${s.party.code})`, columns: [L('Item'), R('Amount')], rows: [['Contribution unpaid at start of period', fmt.money(c.opening)], ['Contribution unpaid at end of period', fmt.money(maxMoney(c.closing, 0))], ['We have to get', fmt.money(pos.amountToCollect)], ['We have to return', fmt.money(pos.amountToPay)]] },
+        { title: 'We have to get account', columns: [L('Date'), L('Entry'), R('Charge'), R('Received'), R('Adjustment'), R('Remaining')], rows: c.rows.map((e) => [fmt.date(e.date), e.voucherNo, fmt.money(e.charge), fmt.money(e.received), fmt.money(e.adjustment), fmt.money(maxMoney(e.remaining, 0))]) },
         { title: 'We have to return', columns: [L('Date'), L('Type'), L('Source'), R('Original'), R('Used'), R('Refunded'), R('Available')], rows: s.credits.map((x) => [fmt.date(x.date), CREDIT_LABELS[x.type], x.sourceLabel, fmt.money(x.original), fmt.money(x.used), fmt.money(x.refunded), fmt.money(x.available)]) },
       ];
     }
@@ -100,8 +100,8 @@ function buildReport(id, ctx) {
         return { s, p, charges: sum(p.rows, (e) => e.charge), received: sum(p.rows, (e) => e.received) };
       });
       return [
-        { title: 'Totals', columns: [L('Item'), R('Amount')], rows: [['Total we have to get', fmt.money(t.grossContributionReceivable)], ['Extra contribution paid', fmt.money(t.contributionCredits)], ['Contribution to collect after extra paid', fmt.money(t.netContributionReceivable)], ['Group receipts not yet split', fmt.money(t.groupPoolTotal)]] },
-        { title: 'By party', columns: [L('Code'), L('Party'), R('Opening'), R('Charges'), R('Received'), R('Still unpaid at end'), R('Credit')], rows: rows.map((r) => [r.s.party.code, r.s.party.name, fmt.money(r.p.opening), fmt.money(r.charges), fmt.money(r.received), fmt.money(maxMoney(r.p.closing, 0)), fmt.money(r.s.creditTotals.excess_contribution)]), totalRow: ['', 'Total', fmt.money(sum(rows, (r) => r.p.opening)), fmt.money(sum(rows, (r) => r.charges)), fmt.money(sum(rows, (r) => r.received)), fmt.money(sum(rows, (r) => maxMoney(r.p.closing, 0))), fmt.money(t.contributionCredits)] },
+        { title: 'Totals', columns: [L('Item'), R('Amount')], rows: [['Total we have to get', fmt.money(t.grossContributionReceivable)], ['We have to return', fmt.money(t.contributionCredits)], ['Group receipts not yet split', fmt.money(t.groupPoolTotal)]] },
+        { title: 'By party', columns: [L('Code'), L('Party'), R('Opening'), R('Charges'), R('Received'), R('Still unpaid at end'), R('We have to return')], rows: rows.map((r) => [r.s.party.code, r.s.party.name, fmt.money(r.p.opening), fmt.money(r.charges), fmt.money(r.received), fmt.money(maxMoney(r.p.closing, 0)), fmt.money(r.s.creditTotals.excess_contribution)]), totalRow: ['', 'Total', fmt.money(sum(rows, (r) => r.p.opening)), fmt.money(sum(rows, (r) => r.charges)), fmt.money(sum(rows, (r) => r.received)), fmt.money(sum(rows, (r) => maxMoney(r.p.closing, 0))), fmt.money(t.contributionCredits)] },
       ];
     }
     case 'receipts':

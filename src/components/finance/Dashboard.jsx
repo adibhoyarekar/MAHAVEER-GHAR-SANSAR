@@ -170,7 +170,7 @@ export function Dashboard({ period: startPeriod }) {
         </div>
       </section>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
-        <FigureCard label="We have to get" value={fmt.money(t.grossContributionReceivable)} tone="out" hint={`Net ${fmt.money(t.netContributionReceivable)} after extra paid`} onClick={() => navigate('ledgers/contribution')} />
+        <FigureCard label="We have to get" value={fmt.money(t.grossContributionReceivable)} tone="out" onClick={() => navigate('ledgers/contribution')} />
         <FigureCard label="We have to return" value={fmt.money(t.totalCredits)} tone="credit" onClick={() => navigate('ledgers/credit')} />
         <FigureCard label="Receipts not yet split" value={fmt.money(t.unallocatedReceipts)} tone={t.unallocatedReceipts ? 'pending' : undefined} onClick={() => navigate('settlement/unallocated')} />
         <FigureCard label="Active parties" value={String(t.activeParties)} onClick={() => navigate('parties/all')} />

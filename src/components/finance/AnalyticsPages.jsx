@@ -604,8 +604,8 @@ export function ContributionVisualPage() {
           <StepFlowDiagram
             title="Contribution flow"
             steps={contributionSteps(c)}
-            branch={books.totals.contributionCredits ? [{ label: 'Extra contribution paid', amount: books.totals.contributionCredits, tone: 'credit', from: 2 }] : []}
-            caption={`Received includes ${fmt.money(books.totals.groupPoolTotal)} of group receipts not yet split to members. Net amount to collect after extra paid: ${fmt.money(books.totals.netContributionReceivable)}.`}
+            branch={books.totals.contributionCredits ? [{ label: 'We have to return', amount: books.totals.contributionCredits, tone: 'credit', from: 2 }] : []}
+            caption={`Received includes ${fmt.money(books.totals.groupPoolTotal)} of group receipts not yet split to members.`}
           />
         }
         chart={<HBarChart rows={rows.map((s) => ({ key: s.party.id, label: s.party.name, paid: s.contribution.applied, outstanding: maxMoney(s.contribution.outstanding, 0) }))} parts={[{ key: 'paid', label: 'Applied', color: SERIES.in }, { key: 'outstanding', label: 'Still to come', color: SERIES.out }]} onSelect={(r) => navigate('ledgers/contribution', { id: r.key })} />}
@@ -679,9 +679,7 @@ export function SettlementVisualPage() {
             { label: 'Total to collect', amount: collect, op: 'total', tone: 'out' },
           ]}
           branch={[
-            { label: 'Extra contribution paid', amount: sum(list, (x) => x.pos.contributionCredit), tone: 'credit', from: 0 },
-            { label: 'Other amount', amount: sum(list, (x) => x.pos.otherCredit), tone: 'credit', from: 0 },
-            { label: 'Total to refund', amount: pay, tone: 'credit', from: 0 },
+            { label: 'We have to return', amount: pay, tone: 'credit', from: 0 },
           ]}
           caption={`Collect ${fmt.money(collect)} and refund ${fmt.money(pay)} are shown separately and never offset automatically.`}
         />
