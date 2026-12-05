@@ -586,7 +586,7 @@ export function FigureCard({ label, value, hint, tone, icon: Icon, onClick }) {
   const color = tone === 'in' ? 'text-[#047857]' : tone === 'out' ? 'text-[#B91C1C]' : tone === 'credit' ? 'text-[#6D28D9]' : tone === 'pending' ? 'text-[#C2410C]' : 'text-[#111827]';
   const Tag = onClick ? 'button' : 'div';
   return (
-    <Tag type={onClick ? 'button' : undefined} onClick={onClick} className={`rounded-2xl border border-[#E5E7EB] bg-white p-3.5 text-left sm:p-5 ${onClick ? 'transition hover:border-[#0F3D2E]/40 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-[#0F3D2E]/20' : ''}`}>
+    <Tag type={onClick ? 'button' : undefined} onClick={onClick} className={`flex h-full w-full min-w-0 flex-col items-stretch justify-start rounded-2xl border border-[#E5E7EB] bg-white p-3.5 text-left sm:p-5 ${onClick ? 'transition hover:border-[#0F3D2E]/40 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-[#0F3D2E]/20' : ''}`}>
       <div className="flex items-start gap-2 text-[12px] font-medium leading-snug text-[#4B5563]">
         {Icon && <Icon className="h-4 w-4 shrink-0 text-[#6B7280]" />}
         <span>{label}</span>
