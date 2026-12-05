@@ -78,9 +78,9 @@ function VoucherHeader({ kindKey, form, set, errors, showTime = true, idLabel = 
   const next = svc.nextVoucherNo(state, kindKey);
   return (
     <FormSection title="Entry details">
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <ReadOnlyField label={idLabel} value="Assigned when saved" />
-      <FormField label="Entry number" htmlFor={`${uid}-v`} error={fieldError(errors, 'voucherNo')} hint={`Leave blank for ${next}`}>
+    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="max-sm:hidden"><ReadOnlyField label={idLabel} value="Assigned when saved" /></div>
+      <FormField label="Entry number" htmlFor={`${uid}-v`} error={fieldError(errors, 'voucherNo')} hint={`Leave blank for ${next}`} className="max-sm:col-span-2">
         <input id={`${uid}-v`} value={form.voucherNo} onChange={(e) => set({ voucherNo: e.target.value.toUpperCase() })} placeholder={next} className={controlClass + errorRing(fieldError(errors, 'voucherNo'))} />
       </FormField>
       <FormField label="Date" htmlFor={`${uid}-d`} required error={fieldError(errors, 'date')}>
@@ -111,7 +111,7 @@ function NotesBlock({ form, set, errors, descriptionLabel = 'Description', descr
         <input id={`${uid}-rem`} value={form.remarks} onChange={(e) => set({ remarks: e.target.value })} className={controlClass} maxLength={200} />
       </FormField>
       {!noAttachment && <AttachmentField value={form.attachment} onChange={(attachment) => set({ attachment })} />}
-      <ReadOnlyField label="Entered by" value={user.name} hint="Taken from the signed-in user." />
+      <div className="max-sm:hidden"><ReadOnlyField label="Entered by" value={user.name} hint="Taken from the signed-in user." /></div>
     </div>
     </FormSection>
   );
@@ -227,12 +227,12 @@ function PreviewDialog({ preview, onClose, onPost, busy }) {
 
 function FormButtons({ busy, onDraft, onPost, onPostAnother, onPreview, onReset, onCancel, canDraft = true, postLabel = 'Save entry' }) {
   return (
-    <div className="flex flex-wrap items-center gap-2.5 border-t border-[#E5E7EB] pt-5">
-      <button type="button" className={buttonPrimary} disabled={busy} onClick={onPost}>
+    <div className="grid grid-cols-2 items-center gap-2.5 border-t border-[#E5E7EB] pt-5 sm:flex sm:flex-wrap">
+      <button type="button" className={`${buttonPrimary} col-span-2 !py-3 sm:col-span-1 sm:!py-2.5`} disabled={busy} onClick={onPost}>
         <Send className="h-4 w-4" /> {busy ? 'Saving…' : postLabel}
       </button>
       {onPostAnother && (
-        <button type="button" className={buttonSecondary} disabled={busy} onClick={onPostAnother}>
+        <button type="button" className={`${buttonSecondary} col-span-2 sm:col-span-1`} disabled={busy} onClick={onPostAnother}>
           <Plus className="h-4 w-4" /> {postLabel} and add another
         </button>
       )}
@@ -250,7 +250,7 @@ function FormButtons({ busy, onDraft, onPost, onPostAnother, onPreview, onReset,
         <RotateCcw className="h-4 w-4" /> Clear form
       </button>
       {onCancel && (
-        <button type="button" className="ml-auto text-[13px] font-semibold text-[#6B7280] hover:text-[#111827]" onClick={onCancel}>
+        <button type="button" className="col-span-2 py-2 text-[13px] font-semibold text-[#6B7280] hover:text-[#111827] sm:col-span-1 sm:ml-auto sm:py-0" onClick={onCancel}>
           Cancel
         </button>
       )}
@@ -430,9 +430,10 @@ function QuickCashEntry({ fixedDirection, onSeveral, draft, onDone }) {
         <PanelBody className="space-y-4">
           <VoucherHeader kindKey={direction === 'in' ? 'cashReceived' : 'cashPaid'} form={form} set={set} errors={errors} />
 
+          <div className={direction === 'in' && form.receiptCategory === 'contribution' ? '' : 'max-sm:hidden'}>
           <FormSection title="Entry type">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <ReadOnlyField label="Type" value={direction === 'in' ? 'Money came in (cash in)' : 'Money went out (cash out)'} />
+              <div className="max-sm:hidden"><ReadOnlyField label="Type" value={direction === 'in' ? 'Money came in (cash in)' : 'Money went out (cash out)'} /></div>
               {direction === 'in' && form.receiptCategory === 'contribution' && (
                 <FormField label="Who paid?" htmlFor={`${uid}-am`}>
                   <select id={`${uid}-am`} value={form.allocationMode} onChange={(e) => (e.target.value === 'split' ? onSeveral() : set({ allocationMode: e.target.value }))} className={controlClass}>
@@ -444,6 +445,7 @@ function QuickCashEntry({ fixedDirection, onSeveral, draft, onDone }) {
               )}
             </div>
           </FormSection>
+          </div>
 
           <FormSection title={direction === 'in' ? 'Who paid and how much?' : 'Paid to whom and how much?'}>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

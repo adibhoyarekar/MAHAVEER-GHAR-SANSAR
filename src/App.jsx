@@ -96,9 +96,11 @@ export default function App() {
     return (
       <FinanceProvider user={user} access={access}>
         {bootstrapNotice && (
-          <div role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-[12px] text-amber-900">
-            {session.email} is now the Admin owner of the books in this browser, because no owner was set. Other people need access granted in Administration → Users.{' '}
-            <button type="button" className="font-semibold underline" onClick={() => setBootstrapNotice(false)}>
+          <div role="status" className="flex items-start gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2 text-left text-[11.5px] leading-snug text-amber-900 sm:justify-center sm:text-center sm:text-[12px]">
+            <span className="min-w-0 flex-1 sm:flex-none">
+              <span className="max-sm:line-clamp-2">{session.email} is now the Admin owner of the books in this browser, because no owner was set. Other people need access granted in Administration → Users.</span>
+            </span>
+            <button type="button" className="shrink-0 font-semibold underline" onClick={() => setBootstrapNotice(false)}>
               Dismiss
             </button>
           </div>

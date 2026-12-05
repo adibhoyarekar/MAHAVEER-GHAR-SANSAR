@@ -2,7 +2,7 @@
  * SVG charts drawn from real figures. Each mark has a tooltip and, where a
  * handler is given, opens the records behind it when clicked.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useFinance } from '../../finance/FinanceContext.jsx';
 
 export const SERIES = {
@@ -65,6 +65,19 @@ function Tip({ tip }) {
   );
 }
 
+/** True on a phone-width screen, so charts can draw at a size where their text stays readable. */
+function useNarrow() {
+  const query = '(max-width: 639px)';
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches);
+  useEffect(() => {
+    const m = window.matchMedia(query);
+    const on = () => setNarrow(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return narrow;
+}
+
 function useTip() {
   const [tip, setTip] = useState(null);
   const show = (e, lines) => {
@@ -82,7 +95,8 @@ export function BarChart({ data, series, height = 220, onSelect, ariaLabel }) {
   const { tip, show, hide } = useTip();
   if (!data.length) return <ChartEmpty />;
   const max = niceMax(Math.max(...data.flatMap((d) => series.map((s) => d.values[s.key] || 0))));
-  const W = Math.max(320, data.length * (series.length * 18 + 22) + 50);
+  const narrow = useNarrow();
+  const W = Math.max(narrow ? 300 : 320, data.length * (series.length * 18 + 22) + 50);
   const H = height;
   const pad = { l: 46, r: 8, t: 10, b: 34 };
   const innerH = H - pad.t - pad.b;
@@ -148,10 +162,32 @@ export function HBarChart({ rows, onSelect, parts, legend }) {
   const labelW = 150;
   const H = rows.length * rowH + 8;
   const legendItems = parts || legend;
+  const phone = (
+    <ul className="space-y-3 sm:hidden">
+      {rows.map((r) => {
+        const segs = parts ? parts.map((p) => ({ ...p, v: r[p.key] || 0 })) : [{ key: 'value', color: r.color || SERIES.brand, v: r.value }];
+        const total = segs.reduce((a, x) => a + x.v, 0);
+        return (
+          <li key={r.key || r.label} className={onSelect ? 'cursor-pointer' : ''} onClick={() => onSelect && onSelect(r)}>
+            <div className="mb-1 flex items-baseline justify-between gap-3 text-[13px]">
+              <span className="min-w-0 truncate font-medium text-[#374151]">{r.label}</span>
+              <span className="shrink-0 font-semibold tabular-nums text-[#111827]">{fmt.money(total)}</span>
+            </div>
+            <div className="flex h-2.5 overflow-hidden rounded-full bg-[#F3F4F6]">
+              {segs.map((x) => (
+                <span key={x.key} style={{ width: `${(x.v / max) * 100}%`, background: x.color }} />
+              ))}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
   return (
     <div className="relative space-y-2">
       {legendItems && <Legend items={legendItems} />}
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img">
+      {phone}
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" className="max-sm:hidden">
         {rows.map((r, i) => {
           const y = i * rowH + 4;
           let x = labelW;
@@ -185,8 +221,9 @@ export function HBarChart({ rows, onSelect, parts, legend }) {
 export function LineChart({ points, color = SERIES.brand, height = 200, onSelect, label = 'Balance' }) {
   const { fmt } = useFinance();
   const { tip, show, hide } = useTip();
+  const narrow = useNarrow();
   if (!points.length) return <ChartEmpty />;
-  const W = 640;
+  const W = narrow ? 340 : 640;
   const H = height;
   const pad = { l: 46, r: 12, t: 12, b: 28 };
   const ys = points.map((p) => p.y);
@@ -195,7 +232,7 @@ export function LineChart({ points, color = SERIES.brand, height = 200, onSelect
   const sx = (i) => pad.l + (points.length === 1 ? (W - pad.l - pad.r) / 2 : (i / (points.length - 1)) * (W - pad.l - pad.r));
   const sy = (v) => pad.t + (1 - (v - min) / (max - min || 1)) * (H - pad.t - pad.b);
   const path = points.map((p, i) => `${i ? 'L' : 'M'}${sx(i).toFixed(1)},${sy(p.y).toFixed(1)}`).join(' ');
-  const step = Math.ceil(points.length / 6);
+  const step = Math.ceil(points.length / (narrow ? 3 : 6));
   return (
     <div className="relative space-y-2">
       <Legend items={[{ label, color }]} />

@@ -376,8 +376,77 @@ function CashBookLedger({ rows, opening, closing, openingLabel, sumIn, sumOut, f
   }
   const paise = (list, key) => list.reduce((a, e) => a + toPaise(e[key]), 0) / 100;
   if (days.length === 0) return <p className="px-5 py-10 text-center text-[14px] text-[#4B5563]">No cash entries for these filters.</p>;
+  const phone = (
+    <div className="sm:hidden">
+      {!filtered && (
+        <div className="flex items-center justify-between border-b border-[#EEF0F2] px-4 py-3 text-[13px]">
+          <span className="font-semibold text-[#111827]">Cash at start <span className="font-normal text-[#6B7280]">· {openingLabel}</span></span>
+          <span className="font-semibold tabular-nums text-[#111827]">{fmt.money(opening)}</span>
+        </div>
+      )}
+      {days.map((d) => {
+        const din = paise(d.items, 'cashIn');
+        const dout = paise(d.items, 'cashOut');
+        return (
+          <section key={d.date} aria-label={dayHeading(d.date)}>
+            <div className="sticky top-[57px] z-10 flex items-baseline justify-between gap-3 border-y border-[#E5E7EB] bg-[#F3F4F6] px-4 py-2">
+              <h3 className="text-[12.5px] font-semibold text-[#111827]">{dayHeading(d.date)}</h3>
+              <p className="text-[11.5px] tabular-nums">
+                {din > 0 && <span className="text-[#047857]">+{fmt.money(din)}</span>}
+                {din > 0 && dout > 0 && <span className="text-[#9CA3AF]"> · </span>}
+                {dout > 0 && <span className="text-[#B91C1C]">−{fmt.money(dout)}</span>}
+              </p>
+            </div>
+            <ol>
+              {d.items.map((e) => {
+                const isIn = Boolean(e.cashIn);
+                const status = txStatus(e.tx);
+                return (
+                  <li key={e.tx.id} className={`border-b border-[#EEF0F2] ${e.tx.reversedBy || e.tx.reversalOf ? 'opacity-60' : ''}`}>
+                    <button type="button" onClick={() => onOpen(e.tx.id)} className="flex w-full items-start gap-3 px-4 py-3 text-left active:bg-[#F3F4F6]">
+                      <span aria-hidden="true" className={`mt-1 h-9 w-1 shrink-0 rounded-full ${isIn ? 'bg-[#10B981]' : 'bg-[#F87171]'}`} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[14px] font-semibold text-[#111827]">{partyNames(e.tx, parties, groups)}</span>
+                        <span className="block truncate text-[12px] text-[#4B5563]">{e.tx.description || CATEGORY_LABELS[e.tx.category]}</span>
+                        <span className="mt-0.5 flex items-center gap-2 text-[11.5px] text-[#6B7280]">
+                          <span className="font-mono">{e.tx.voucherNo}</span>
+                          {status !== 'Posted' && <StatusPill status={status} />}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-right">
+                        <span className={`block text-[15px] font-bold tabular-nums ${isIn ? 'text-[#047857]' : 'text-[#B91C1C]'}`}>{isIn ? '+' : '−'} {fmt.money(isIn ? e.cashIn : e.cashOut)}</span>
+                        {!filtered && <span className="block text-[11px] tabular-nums text-[#6B7280]">cash after {fmt.money(e.balance)}</span>}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        );
+      })}
+      <div className="grid grid-cols-3 gap-2 border-t-2 border-[#D1D5DB] bg-[#F9FAFB] px-4 py-3 text-[12px]">
+        <div>
+          <div className="text-[#6B7280]">{filtered ? 'Shown in' : 'Received'}</div>
+          <div className="font-semibold tabular-nums text-[#047857]">{fmt.money(sumIn)}</div>
+        </div>
+        <div>
+          <div className="text-[#6B7280]">{filtered ? 'Shown out' : 'Paid'}</div>
+          <div className="font-semibold tabular-nums text-[#B91C1C]">{fmt.money(sumOut)}</div>
+        </div>
+        {!filtered && (
+          <div className="text-right">
+            <div className="text-[#6B7280]">Cash at end</div>
+            <div className="font-semibold tabular-nums text-[#111827]">{fmt.money(closing)}</div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
   return (
-    <div className="overflow-x-auto">
+    <>
+      {phone}
+    <div className="overflow-x-auto max-sm:hidden">
       <div className="min-w-[640px]">
         <div className={`${ROW} border-b border-[#E5E7EB] bg-[#F9FAFB] px-5 py-2 text-[12px] font-semibold text-[#4B5563]`}>
           <span>Entry</span>
@@ -444,5 +513,6 @@ function CashBookLedger({ rows, opening, closing, openingLabel, sumIn, sumOut, f
         </div>
       </div>
     </div>
+    </>
   );
 }
