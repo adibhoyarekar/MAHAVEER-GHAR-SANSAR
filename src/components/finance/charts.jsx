@@ -93,9 +93,9 @@ function useTip() {
 export function BarChart({ data, series, height = 220, onSelect, ariaLabel }) {
   const { fmt } = useFinance();
   const { tip, show, hide } = useTip();
+  const narrow = useNarrow();
   if (!data.length) return <ChartEmpty />;
   const max = niceMax(Math.max(...data.flatMap((d) => series.map((s) => d.values[s.key] || 0))));
-  const narrow = useNarrow();
   const W = Math.max(narrow ? 300 : 320, data.length * (series.length * 18 + 22) + 50);
   const H = height;
   const pad = { l: 46, r: 8, t: 10, b: 34 };
