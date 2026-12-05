@@ -94,9 +94,9 @@ function PositionsTable({ title, list, columns = 'all' }) {
             getTables={() => [
               {
                 title,
-                columns: [{ label: 'Party' }, { label: 'We have to get', align: 'right' }, { label: 'Extra contribution paid', align: 'right' }, { label: 'Other amount', align: 'right' }, { label: 'We have to get', align: 'right' }, { label: 'We have to return', align: 'right' }, { label: 'Open settle-up' }],
-                rows: list.map((x) => [x.party.name, fmt.money(x.pos.contributionReceivable), fmt.money(x.pos.contributionCredit), fmt.money(x.pos.otherCredit), fmt.money(x.pos.amountToCollect), fmt.money(x.pos.amountToPay), open.get(x.party.id)?.number || '']),
-                totalRow: ['Total', fmt.money(sum(list, (x) => x.pos.contributionReceivable)), fmt.money(sum(list, (x) => x.pos.contributionCredit)), fmt.money(sum(list, (x) => x.pos.otherCredit)), fmt.money(sum(list, (x) => x.pos.amountToCollect)), fmt.money(sum(list, (x) => x.pos.amountToPay)), ''],
+                columns: [{ label: 'Party' }, { label: 'We have to get', align: 'right' }, { label: 'We have to return', align: 'right' }, { label: 'Open settle-up' }],
+                rows: list.map((x) => [x.party.name, fmt.money(x.pos.amountToCollect), fmt.money(x.pos.amountToPay), open.get(x.party.id)?.number || '']),
+                totalRow: ['Total', fmt.money(sum(list, (x) => x.pos.amountToCollect)), fmt.money(sum(list, (x) => x.pos.amountToPay)), ''],
               },
             ]}
           />
@@ -106,8 +106,6 @@ function PositionsTable({ title, list, columns = 'all' }) {
         head={
           <>
             <Th mobile="wide">Party</Th>
-            {show('contribution') && <Th align="right">We have to get</Th>}
-            {show('credit') && <Th align="right">We have to return</Th>}
             <Th align="right">We have to get</Th>
             {show('credit') && <Th align="right">We have to return</Th>}
             <Th>Settle-up</Th>
@@ -115,7 +113,7 @@ function PositionsTable({ title, list, columns = 'all' }) {
         }
       >
         {list.length === 0 ? (
-          <EmptyRow colSpan={7}>Nothing to settle.</EmptyRow>
+          <EmptyRow colSpan={4}>Nothing to settle.</EmptyRow>
         ) : (
           list.map((x) => (
             <tr key={x.party.id} className="cursor-pointer hover:bg-[#F9FAFB]" onClick={() => navigate('settlement/party', { id: x.party.id })}>
@@ -123,16 +121,6 @@ function PositionsTable({ title, list, columns = 'all' }) {
                 <div className="font-medium text-[#111827]">{x.party.name}</div>
                 <div className="font-mono text-[12px] text-[#6B7280]">{x.party.code}</div>
               </Td>
-              {show('contribution') && (
-                <Td align="right">
-                  <Money value={x.pos.contributionReceivable} tone={x.pos.contributionReceivable ? 'out' : undefined} />
-                </Td>
-              )}
-              {show('credit') && (
-                <Td align="right">
-                  <Money value={x.pos.amountToPay} tone={x.pos.amountToPay ? 'credit' : undefined} />
-                </Td>
-              )}
               <Td align="right">
                 <Money value={x.pos.amountToCollect} strong />
               </Td>
