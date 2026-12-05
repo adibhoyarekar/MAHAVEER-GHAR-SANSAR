@@ -16,9 +16,9 @@ import { TransactionsPage } from './TransactionsPage.jsx';
 import { CashEntryPage } from './TxForms.jsx';
 import { SavedDraftsPage } from './SavedDrafts.jsx';
 import { PartyBalancesPage } from './LedgerPages.jsx';
-import { PartySettlementPage, PendingMoneyPage, SettlementDashboard, SettlementHistory } from './SettlementPages.jsx';
+import { PendingMoneyPage } from './SettlementPages.jsx';
 import { CashBookPage, CompanyCashPage, DayClosingPage } from './CashPages.jsx';
-import { AnalyticsOverview, ContributionVisualPage, CustomGroupPage, MoneyFlowPage, PartyVisualPage, SettlementVisualPage, TimelinePage } from './AnalyticsPages.jsx';
+import { AnalyticsOverview, ContributionVisualPage, CustomGroupPage, MoneyFlowPage, PartyVisualPage, TimelinePage } from './AnalyticsPages.jsx';
 import { ReportPage } from './ReportsPage.jsx';
 import { AuditPage, BackupPage, DataManagementPage, ImportExportPage, UsersPage, VoucherSettingsPage } from './AdminPages.jsx';
 
@@ -30,10 +30,6 @@ const PAGES = {
   'cash/all': () => <TransactionsPage key="all" />,
   'drafts/list': () => <SavedDraftsPage />,
   'ledgers/all': (r) => <PartyBalancesPage key={r.params.id || 'all'} />,
-  'settlement/dashboard': () => <SettlementDashboard />,
-  'settlement/party': (r) => <PartySettlementPage key={`${r.params.id || ''}-${r.params.settlement || ''}-${r.params.done || ''}`} />,
-  'settlement/open': (r) => <PendingMoneyPage key={r.params.tab || 'collect'} />,
-  'settlement/history': (r) => <SettlementHistory key={r.params.status || 'all'} />,
   'cashmgmt/company': () => <CompanyCashPage />,
   'cashmgmt/book': (r) => <CashBookPage key={`${r.params.from || ''}-${r.params.to || ''}`} />,
   'cashmgmt/closing': () => <DayClosingPage />,
@@ -43,7 +39,6 @@ const PAGES = {
   'visual/custom': (r) => <CustomGroupPage key={r.params.group || 'custom'} />,
   'visual/contribution': () => <ContributionVisualPage />,
   'visual/timeline': () => <TimelinePage />,
-  'visual/settlement': () => <SettlementVisualPage />,
   ...Object.fromEntries(Object.keys(REPORTS).map((id) => [`reports/${id}`, () => <ReportPage key={id} report={id} />])),
   'admin/users': () => <UsersPage />,
   'admin/vouchers': () => <VoucherSettingsPage />,
@@ -55,6 +50,7 @@ const PAGES = {
 
 /** Pages reached by link only (not in the sidebar). */
 const HIDDEN = {
+  'settlement/open': { title: 'Receipts not yet split', section: 'Cash Transactions', perm: 'viewSettlement', render: (r) => <PendingMoneyPage key={r.params.tab || 'split'} /> },
   'cash/new': { title: 'New Cash Entry', section: 'Cash Transactions', perm: ['createCashReceipt', 'createCashPayment', 'createCombinedReceipt', 'createCombinedPayment'], render: (r) => <CashEntryPage key={`${r.params.type || ''}-${r.params.who || ''}`} /> },
   'parties/add': { title: 'Add party', section: 'Party Management', perm: 'addParty', render: () => <PartyForm key="new" /> },
   'parties/edit': { title: 'Edit party', section: 'Party Management', perm: 'editParty', render: (r) => <PartyForm key={r.params.id} partyId={r.params.id} /> },

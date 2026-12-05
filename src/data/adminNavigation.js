@@ -4,7 +4,6 @@ import {
   ArrowLeftRight,
   FileText,
   BookOpen,
-  Scale,
   Wallet,
   Network,
   FileBarChart,
@@ -59,17 +58,6 @@ export const NAV_SECTIONS = [
     ],
   },
   {
-    id: 'settlement',
-    label: 'Settle-up',
-    icon: Scale,
-    pages: [
-      { id: 'dashboard', label: 'Settle-up Overview', perm: 'viewSettlement' },
-      { id: 'party', label: 'Settle-up by Party', perm: 'viewSettlement' },
-      { id: 'open', label: 'Pending Money', perm: 'viewSettlement' },
-      { id: 'history', label: 'Settle-up History', perm: 'viewSettlement' },
-    ],
-  },
-  {
     id: 'cashmgmt',
     label: 'Cash Management',
     icon: Wallet,
@@ -90,7 +78,6 @@ export const NAV_SECTIONS = [
       { id: 'custom', label: 'Group Flow', perm: 'viewReports' },
       { id: 'contribution', label: 'Contribution Flow', perm: 'viewReports' },
       { id: 'timeline', label: 'Cash Timeline', perm: 'viewReports' },
-      { id: 'settlement', label: 'Settle-up Flow', perm: 'viewReports' },
     ],
   },
   {
@@ -107,7 +94,6 @@ export const NAV_SECTIONS = [
       { id: 'payments', label: 'Cash Paid Report', perm: 'viewReports' },
       { id: 'outstanding', label: 'Still to come report', perm: 'viewReports' },
       { id: 'credit', label: 'We have to return report', perm: 'viewReports' },
-      { id: 'settlement', label: 'Settle-up Report', perm: 'viewReports' },
     ],
   },
   {
@@ -160,9 +146,15 @@ export const ROUTE_ALIASES = {
   'advances/return': { path: 'cash/new', params: { type: 'in', who: 'one' } },
   'visual/advance': { path: 'visual/overview' },
   'reports/advance': { path: 'reports/daily' },
-  'settlement/collections': { path: 'settlement/open', params: { tab: 'collect' } },
-  'settlement/recoveries': { path: 'settlement/open', params: { tab: 'collect' } },
-  'settlement/credits': { path: 'settlement/open', params: { tab: 'owed' } },
+  // The Settle-up section is gone: balances and amounts to return live in Party & Balances.
+  'settlement/dashboard': { path: 'ledgers/all' },
+  'settlement/party': { path: 'ledgers/all' },
+  'settlement/history': { path: 'ledgers/all' },
+  'settlement/collections': { path: 'ledgers/all' },
+  'settlement/recoveries': { path: 'ledgers/all' },
+  'settlement/credits': { path: 'ledgers/all' },
+  'visual/settlement': { path: 'visual/overview' },
+  'reports/settlement': { path: 'reports/daily' },
   'settlement/unallocated': { path: 'settlement/open', params: { tab: 'split' } },
 };
 

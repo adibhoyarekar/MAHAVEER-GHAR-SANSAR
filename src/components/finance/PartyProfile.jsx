@@ -92,14 +92,12 @@ export function PartyProfile({ partyId, initialTab = 'statement' }) {
           { id: 'contribution', label: 'We have to get account' },
           { id: 'credit', label: 'We have to return account' },
           { id: 'visual', label: 'Diagrams' },
-          { id: 'settlement', label: 'Settle-up' },
         ]}
       />
       {tab === 'statement' && <PartyStatement partyId={partyId} />}
       {tab === 'contribution' && <LedgerTable partyId={partyId} ledger="contribution" />}
       {tab === 'credit' && <CreditLedger partyId={partyId} />}
       {tab === 'visual' && <PartyDiagrams partyId={partyId} viz={viz} />}
-      {tab === 'settlement' && <SettlementBreakdown partyId={partyId} onOpen={() => navigate('settlement/party', { id: partyId })} />}
     </PageStack>
   );
 }
