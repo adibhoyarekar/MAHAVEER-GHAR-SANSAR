@@ -361,7 +361,7 @@ function quickFromDraft(tx) {
   };
 }
 
-function QuickCashEntry({ fixedDirection, onSeveral, draft, onDone }) {
+function QuickCashEntry({ fixedDirection, draft, onDone }) {
   const { state, books, settings, can, navigate } = useFinance();
   const [form, setForm] = useState(() => (draft ? quickFromDraft(draft) : blankQuick(fixedDirection)));
   const [preview, setPreview] = useState(null);
@@ -428,23 +428,6 @@ function QuickCashEntry({ fixedDirection, onSeveral, draft, onDone }) {
         />
         <PanelBody className="space-y-4">
           <VoucherHeader kindKey={direction === 'in' ? 'cashReceived' : 'cashPaid'} form={form} set={set} errors={errors} />
-
-          <div className={direction === 'in' && form.receiptCategory === 'contribution' ? '' : 'max-sm:hidden'}>
-          <FormSection title="Entry type">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="max-sm:hidden"><ReadOnlyField label="Type" value={direction === 'in' ? 'Money came in (cash in)' : 'Money went out (cash out)'} /></div>
-              {direction === 'in' && form.receiptCategory === 'contribution' && (
-                <FormField label="Who paid?" htmlFor={`${uid}-am`}>
-                  <select id={`${uid}-am`} value={form.allocationMode} onChange={(e) => (e.target.value === 'split' ? onSeveral() : set({ allocationMode: e.target.value }))} className={controlClass}>
-                    <option value="single">One party</option>
-                    <option value="group">Whole group — split later</option>
-                    {onSeveral && <option value="split">Several parties…</option>}
-                  </select>
-                </FormField>
-              )}
-            </div>
-          </FormSection>
-          </div>
 
           <FormSection title={direction === 'in' ? 'Who paid and how much?' : 'Paid to whom and how much?'}>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -638,21 +621,20 @@ function EditDraftEntry({ draftId }) {
 function NewCashEntry() {
   const { can, route } = useFinance();
   const allowedNow = {
-    in: { one: can('createCashReceipt'), several: can('createCombinedReceipt') },
-    out: { one: can('createCashPayment'), several: can('createCombinedPayment') },
+    in: { one: can('createCashReceipt'), several: can('createCombinedReceipt'), group: can('createCombinedReceipt') },
+    out: { one: can('createCashPayment'), several: can('createCombinedPayment'), group: false },
   };
   const firstAllowed = () => {
-    for (const type of ['in', 'out']) for (const who of ['one', 'several']) if (allowedNow[type][who]) return { type, who };
+    for (const type of ['in', 'out']) for (const who of ['one', 'several', 'group']) if (allowedNow[type][who]) return { type, who };
     return null;
   };
-  const wanted = { type: route.params.type === 'out' ? 'out' : 'in', who: route.params.who === 'several' ? 'several' : 'one' };
+  const wanted = { type: route.params.type === 'out' ? 'out' : 'in', who: ['several', 'group'].includes(route.params.who) ? route.params.who : 'one' };
   const [choice, setChoice] = useState(() => (allowedNow[wanted.type][wanted.who] ? wanted : firstAllowed()));
   if (!choice) {
     return <Notice tone="warning" title="You cannot record cash entries">Ask the Admin for a cash entry permission.</Notice>;
   }
   const pickType = (type) => setChoice({ type, who: allowedNow[type][choice.who] ? choice.who : allowedNow[type].one ? 'one' : 'several' });
   const pickWho = (who) => setChoice({ type: choice.type, who });
-  const canSeveralIn = allowedNow.in.several;
   return (
     <PageStack>
       <ClosedDayNotice />
@@ -691,10 +673,11 @@ function NewCashEntry() {
           </div>
           <div>
             <div className="mb-1.5 text-[12px] font-medium text-[#4B5563]">For</div>
-            <div role="radiogroup" aria-label="How many parties?" className="grid grid-cols-2 gap-1 rounded-xl bg-[#F3F4F6] p-1 sm:max-w-md">
+            <div role="radiogroup" aria-label="How many parties?" className={`grid gap-1 rounded-xl bg-[#F3F4F6] p-1 sm:max-w-lg ${choice.type === 'in' ? 'grid-cols-3' : 'grid-cols-2'}`}>
               {[
                 { id: 'one', label: 'One party' },
                 { id: 'several', label: 'Several together' },
+                ...(choice.type === 'in' ? [{ id: 'group', label: 'Whole group' }] : []),
               ].map((o) => {
                 const sel = choice.who === o.id;
                 return (
@@ -705,7 +688,7 @@ function NewCashEntry() {
                     aria-checked={sel}
                     disabled={!allowedNow[choice.type][o.id]}
                     onClick={() => pickWho(o.id)}
-                    className={`rounded-lg px-3 py-2 text-[13.5px] font-semibold transition focus:outline-none focus:ring-2 focus:ring-[#0F3D2E]/25 disabled:cursor-not-allowed disabled:opacity-45 ${sel ? 'bg-white text-[#0F3D2E] shadow-sm' : 'text-[#4B5563] hover:text-[#111827]'}`}
+                    className={`rounded-lg px-2 py-2 text-[13px] font-semibold transition focus:outline-none sm:px-3 sm:text-[13.5px] focus:ring-2 focus:ring-[#0F3D2E]/25 disabled:cursor-not-allowed disabled:opacity-45 ${sel ? 'bg-white text-[#0F3D2E] shadow-sm' : 'text-[#4B5563] hover:text-[#111827]'}`}
                   >
                     {o.label}
                   </button>
@@ -715,13 +698,16 @@ function NewCashEntry() {
             <p className="mt-1.5 text-[12px] text-[#6B7280]">
               {choice.who === 'one'
                 ? choice.type === 'in' ? 'One party paid you.' : 'One party, or an expense with no party.'
-                : choice.type === 'in' ? 'One amount received from many parties.' : 'One amount paid out to many parties.'}
+                : choice.who === 'group'
+                  ? 'One amount from a group. Divide it between the members right here.'
+                  : choice.type === 'in' ? 'One amount received from several parties.' : 'One amount paid out to several parties.'}
             </p>
           </div>
         </PanelBody>
       </Panel>
-      {choice.who === 'one' && <QuickCashEntry key={`${choice.type}-one`} fixedDirection={choice.type} onSeveral={choice.type === 'in' && canSeveralIn ? () => pickWho('several') : undefined} />}
-      {choice.type === 'in' && choice.who === 'several' && <CombinedReceiptForm key="in-several" />}
+      {choice.who === 'one' && <QuickCashEntry key={`${choice.type}-one`} fixedDirection={choice.type} />}
+      {choice.type === 'in' && choice.who === 'several' && <CombinedReceiptForm key="in-several" variant="several" />}
+      {choice.type === 'in' && choice.who === 'group' && <CombinedReceiptForm key="in-group" variant="group" />}
       {choice.type === 'out' && choice.who === 'several' && <CombinedPaymentForm key="out-several" />}
     </PageStack>
   );
@@ -743,10 +729,10 @@ function Figure({ label, value, hint }) {
 
 const blankRow = () => ({ key: Math.random().toString(36).slice(2), partyId: '', amount: '', purpose: '', recoverable: 'yes', expectedReturnDate: '' });
 
-function CombinedReceiptForm({ draft, onDone }) {
+function CombinedReceiptForm({ draft, onDone, variant }) {
   const { state, books, navigate } = useFinance();
   const uid = useId();
-  const blank = (date) => ({ voucherNo: '', date: date || todayIso(), time: nowTime(), groupId: '', amount: '', payerDescription: '', category: 'contribution', allocationMode: 'manual', rows: [blankRow()], allocationNotes: '', description: '', remarks: '', attachment: '' });
+  const blank = (date) => ({ voucherNo: '', date: date || todayIso(), time: nowTime(), groupId: '', amount: '', payerDescription: '', category: 'contribution', allocationMode: variant === 'group' ? 'saved' : 'manual', rows: variant === 'group' ? [] : [blankRow()], allocationNotes: '', description: '', remarks: '', attachment: '' });
   const [form, setForm] = useState(() =>
     draft
       ? {
@@ -775,15 +761,18 @@ function CombinedReceiptForm({ draft, onDone }) {
   const allocated = sum(form.rows, (r) => amountOf(r.amount));
   const unallocated = sub(total, allocated);
 
-  const applyMode = (mode) => {
+  const applyMode = (mode, groupId = form.groupId) => {
+    const group = state.groups.find((g) => g.id === groupId);
+    const members = group ? state.parties.filter((p) => p.groupId === group.id && p.status !== 'Inactive') : [];
     if (mode === 'saved' && group) {
-      set({ allocationMode: mode, rows: members.length ? members.map((m) => ({ ...blankRow(), partyId: m.id })) : [blankRow()] });
+      set({ groupId, allocationMode: mode, rows: members.length ? members.map((m) => ({ ...blankRow(), partyId: m.id })) : [blankRow()] });
     } else if (mode === 'pending') {
-      set({ allocationMode: mode, rows: [] });
+      set({ groupId, allocationMode: mode, rows: [] });
     } else if (mode === 'outstanding' && group) {
       // Split by what each member still owes, oldest first, up to the amount.
       let left = total;
       set({
+        groupId,
         allocationMode: mode,
         rows: members.map((m) => {
           const owe = maxMoney(books.parties.get(m.id)?.contribution.outstanding || 0, 0);
@@ -793,7 +782,7 @@ function CombinedReceiptForm({ draft, onDone }) {
         }),
       });
     } else {
-      set({ allocationMode: mode, rows: form.rows.length ? form.rows : [blankRow()] });
+      set({ groupId, allocationMode: mode, rows: form.rows.length ? form.rows : [blankRow()] });
     }
   };
 
@@ -817,21 +806,23 @@ function CombinedReceiptForm({ draft, onDone }) {
       <SavedNotice saved={saved} onClose={() => setSaved(null)} />
       <FormErrors errors={errors} />
       <Panel>
-        <PanelHeader title="Money came in — several parties" description="One amount of cash received from several parties together. It adds to company cash once. Any part not yet split stays visible as a group receipt that is not yet split." />
+        <PanelHeader title={variant === 'group' ? 'Money came in — whole group' : 'Money came in — several parties'} description={variant === 'group' ? 'One amount of cash received from a group. Choose the group, then divide it between its members now. It adds to company cash once.' : 'One amount of cash received from several parties together. It adds to company cash once.'} />
         <PanelBody className="space-y-4">
           <VoucherHeader kindKey="cashReceived" form={form} set={set} errors={errors} idLabel="Entry ID" />
           <FormSection title="Who paid and how much?">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <FormField label="Group" htmlFor={`${uid}-g`} error={fieldError(errors, 'groupId')} hint="Needed if any part is not yet split.">
-              <select id={`${uid}-g`} value={form.groupId} onChange={(e) => set({ groupId: e.target.value })} className={controlClass + errorRing(fieldError(errors, 'groupId'))}>
-                <option value="">No group</option>
-                {state.groups.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name} ({g.type === 'financial' ? 'financial' : 'reporting'})
-                  </option>
-                ))}
-              </select>
-            </FormField>
+            {variant !== 'several' && (
+              <FormField label="Group" htmlFor={`${uid}-g`} required={variant === 'group'} error={fieldError(errors, 'groupId')} hint={variant === 'group' ? 'The members are listed below so you can divide the amount now.' : 'Needed if any part is not yet split.'}>
+                <select id={`${uid}-g`} value={form.groupId} onChange={(e) => (variant === 'group' ? applyMode(form.allocationMode === 'pending' ? 'saved' : form.allocationMode, e.target.value) : set({ groupId: e.target.value }))} className={controlClass + errorRing(fieldError(errors, 'groupId'))}>
+                  <option value="">{variant === 'group' ? 'Choose a group' : 'No group'}</option>
+                  {state.groups.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name} ({g.type === 'financial' ? 'financial' : 'reporting'})
+                    </option>
+                  ))}
+                </select>
+              </FormField>
+            )}
             <FormField label="Total amount (₹)" htmlFor={`${uid}-a`} required error={fieldError(errors, 'amount')}>
               <input id={`${uid}-a`} inputMode="decimal" value={form.amount} onChange={(e) => set({ amount: e.target.value })} className={controlClass + errorRing(fieldError(errors, 'amount'))} placeholder="0.00" />
             </FormField>
@@ -840,6 +831,7 @@ function CombinedReceiptForm({ draft, onDone }) {
             </FormField>
           </div>
 
+          {variant !== 'several' && (
           <div className="flex flex-wrap items-end gap-4">
             <FormField label="How to divide it" htmlFor={`${uid}-m`}>
               <select id={`${uid}-m`} value={form.allocationMode} onChange={(e) => applyMode(e.target.value)} className={controlClass}>
@@ -850,11 +842,12 @@ function CombinedReceiptForm({ draft, onDone }) {
                 <option value="outstanding" disabled={!group}>
                   By what each member owes
                 </option>
-                <option value="pending">Split later</option>
+                {variant !== 'group' && <option value="pending">Split later</option>}
               </select>
             </FormField>
-            <p className="max-w-xl pb-2 text-[12px] text-[#6B7280]">Partial split is allowed: the rest stays against the group. Split it later from Settle-up → Pending Money → Not yet split, without a second cash entry.</p>
+            <p className="max-w-xl pb-2 text-[12px] text-[#6B7280]">{variant === 'group' ? 'Anything you do not divide stays against the group.' : 'Partial split is allowed: the rest stays against the group. Split it later from Settle-up → Pending Money → Not yet split, without a second cash entry.'}</p>
           </div>
+          )}
 
           <AllocationTable rows={form.rows} setRows={(rows) => set({ rows })} errors={errors} ledger="contribution" parties={group && form.allocationMode !== 'manual' ? members : state.parties} />
 
@@ -895,8 +888,8 @@ function AllocationTable({ rows, setRows, errors, ledger, parties }) {
   const rowError = (i) => (errors || []).find((e) => e.field && e.field.startsWith(`allocations.${i}.`))?.message;
   return (
     <div className="space-y-3">
-      <div className="overflow-x-auto rounded-xl border border-[#E5E7EB]">
-        <table className="w-full min-w-[720px] text-[13px]">
+      <div className="overflow-x-auto rounded-xl border border-[#E5E7EB] max-sm:overflow-visible">
+        <table className="lf-table lf-stack w-full text-[13px] sm:min-w-[720px]">
           <thead className="bg-[#F9FAFB] text-[12px] text-[#4B5563]">
             <tr>
               <th className="px-3 py-2 text-left font-semibold">Party</th>
@@ -922,16 +915,16 @@ function AllocationTable({ rows, setRows, errors, ledger, parties }) {
               const err = rowError(i);
               return (
                 <tr key={r.key} className={err ? 'bg-[#FEF2F2]' : ''}>
-                  <td className="px-3 py-2">
+                  <td className="px-3 py-2" data-label="Party">
                     <PartySearchSelect value={r.partyId} onChange={(partyId) => update(r.key, { partyId })} parties={parties} />
                     {err && <div className="mt-1 text-[12px] text-[#B91C1C]">{err}</div>}
                   </td>
-                  <td className="px-3 py-2">
+                  <td className="px-3 py-2" data-label="Amount (₹)">
                     <input aria-label={`Row ${i + 1} amount`} inputMode="decimal" value={r.amount} onChange={(e) => update(r.key, { amount: e.target.value })} className={controlClass} placeholder="0.00" />
                   </td>
-                  {ledger !== 'none' && <td className="px-3 py-2 text-right tabular-nums">{s ? <Money value={before} /> : '—'}</td>}
-                  {ledger !== 'none' && <td className="px-3 py-2 text-right tabular-nums">{s ? <Money value={after} /> : '—'}</td>}
-                  <td className="px-3 py-2 text-right">
+                  {ledger !== 'none' && <td className="px-3 py-2 text-right tabular-nums" data-label={ledger === 'due' ? 'To collect' : 'Balance before'}>{s ? <Money value={before} /> : '—'}</td>}
+                  {ledger !== 'none' && <td className="px-3 py-2 text-right tabular-nums" data-label={ledger === 'due' ? 'Remaining after' : 'Balance after'}>{s ? <Money value={after} /> : '—'}</td>}
+                  <td className="px-3 py-2 text-right" data-label="">
                     <button type="button" aria-label={`Remove row ${i + 1}`} onClick={() => setRows(rows.filter((x) => x.key !== r.key))} className="rounded-lg p-1.5 text-[#6B7280] hover:bg-[#F3F4F6] hover:text-[#B91C1C]">
                       <Trash2 className="h-4 w-4" />
                     </button>
