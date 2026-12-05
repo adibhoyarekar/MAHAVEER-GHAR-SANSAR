@@ -65,19 +65,7 @@ function openingCreditRecords(party) {
       refunded: 0,
     });
   }
-  if (toPaise(party.openingAdvanceReturnCredit) > 0) {
-    records.push({
-      id: `opening-arc-${party.id}`,
-      partyId: party.id,
-      type: 'excess_advance_return',
-      sourceTxId: null,
-      sourceLabel: 'Opening balance',
-      date,
-      original: round2(party.openingAdvanceReturnCredit),
-      used: 0,
-      refunded: 0,
-    });
-  }
+  // Advances are not used, so a stored opening advance-return credit is not counted.
   if (toPaise(party.otherApprovedPayable) > 0) {
     records.push({
       id: `opening-oth-${party.id}`,
@@ -96,7 +84,9 @@ function openingCreditRecords(party) {
 
 function newAccumulator(party) {
   const openingDue = round2(party.openingContributionDue || 0);
-  const openingAdvance = round2(party.openingAdvanceReceivable || 0);
+  // The company does not give or take advances, so a stored opening advance
+  // (from an old import) is never counted anywhere.
+  const openingAdvance = 0;
   const advances = [];
   if (toPaise(openingAdvance) > 0) {
     advances.push({
