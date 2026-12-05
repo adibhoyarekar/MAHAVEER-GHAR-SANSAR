@@ -89,7 +89,8 @@ export function BarChart({ data, series, height = 220, onSelect, ariaLabel }) {
   const groupW = (W - pad.l - pad.r) / data.length;
   const barW = Math.min(26, (groupW - 10) / series.length);
   return (
-    <div className="relative">
+    <div className="relative space-y-2">
+      <Legend items={series} />
       <div className="overflow-x-auto">
         <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ minWidth: Math.min(W, 640) }} role="img" aria-label={ariaLabel}>
           {[0, 0.25, 0.5, 0.75, 1].map((f) => (
@@ -137,7 +138,7 @@ export function BarChart({ data, series, height = 220, onSelect, ariaLabel }) {
 }
 
 /** Horizontal bars: one row per item, optionally stacked parts. */
-export function HBarChart({ rows, onSelect, parts }) {
+export function HBarChart({ rows, onSelect, parts, legend }) {
   const { fmt } = useFinance();
   const { tip, show, hide } = useTip();
   if (!rows.length) return <ChartEmpty />;
@@ -146,8 +147,10 @@ export function HBarChart({ rows, onSelect, parts }) {
   const W = 640;
   const labelW = 150;
   const H = rows.length * rowH + 8;
+  const legendItems = parts || legend;
   return (
-    <div className="relative">
+    <div className="relative space-y-2">
+      {legendItems && <Legend items={legendItems} />}
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img">
         {rows.map((r, i) => {
           const y = i * rowH + 4;
@@ -194,7 +197,8 @@ export function LineChart({ points, color = SERIES.brand, height = 200, onSelect
   const path = points.map((p, i) => `${i ? 'L' : 'M'}${sx(i).toFixed(1)},${sy(p.y).toFixed(1)}`).join(' ');
   const step = Math.ceil(points.length / 6);
   return (
-    <div className="relative">
+    <div className="relative space-y-2">
+      <Legend items={[{ label, color }]} />
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={label}>
         {[0, 0.5, 1].map((f) => {
           const v = min + (max - min) * f;

@@ -192,10 +192,10 @@ export function Dashboard({ period: startPeriod }) {
           )}
         </ChartPanel>
         <ChartPanel title="Cash balance over time" description="Closing balance of each day with cash movement">
-          <LineChart points={charts.balance.map((p) => ({ x: p.date, label: fmt.date(p.date), y: p.balance }))} onSelect={(p) => navigate('cashmgmt/book', { to: p.x })} />
+          <LineChart label="Cash in hand at end of day" points={charts.balance.map((p) => ({ x: p.date, label: fmt.date(p.date), y: p.balance }))} onSelect={(p) => navigate('cashmgmt/book', { to: p.x })} />
         </ChartPanel>
         <ChartPanel title="Party contributions" description="Contribution cash received in the period, by party">
-          <HBarChart rows={charts.contributions} onSelect={openParty} />
+          <HBarChart rows={charts.contributions} legend={[{ label: 'Party has given', color: SERIES.in }]} onSelect={openParty} />
         </ChartPanel>
         <ChartPanel title="Party outstanding balances" description="Contribution unpaid today">
           <HBarChart rows={charts.outstanding} parts={[{ key: 'contribution', label: 'We have to get', color: SERIES.out }]} onSelect={openParty} />
