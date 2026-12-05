@@ -79,11 +79,10 @@ export function PartyProfile({ partyId, initialTab = 'statement' }) {
         </PanelBody>
       </Panel>
       <FigureGrid>
-        <FigureCard label="Old unpaid contribution (at start)" value={fmt.money(sum1.openingContributionDue)} hint={sum1.contributionCharges ? `+ ${fmt.money(sum1.contributionCharges)} new charges` : 'No new charges'} />
-        <FigureCard label="Contribution paid" value={fmt.money(sum1.contributionPaid)} tone="in" />
-        <FigureCard label="Contribution still unpaid" value={fmt.money(sum1.contributionOutstanding)} tone="out" onClick={() => setTab('contribution')} />
-        <FigureCard label="Extra contribution paid" value={fmt.money(sum1.contributionCredit)} tone="credit" onClick={() => setTab('credit')} />
-        <FigureCard label="Total we have to return" value={fmt.money(sum1.totalCredit)} tone="credit" hint={sum1.otherCredit ? `incl. ${fmt.money(sum1.otherCredit)} other approved` : undefined} onClick={() => setTab('credit')} />
+        <FigureCard label="Old balance (at start)" value={fmt.money(sum1.openingContributionDue)} hint={sum1.contributionCharges ? `+ ${fmt.money(sum1.contributionCharges)} new amount` : 'No new amount'} />
+        <FigureCard label="Party has given" value={fmt.money(sum1.contributionPaid)} tone="in" />
+        <FigureCard label="Still to come" value={fmt.money(sum1.contributionOutstanding)} tone="out" onClick={() => setTab('contribution')} />
+        <FigureCard label="We have to return" value={fmt.money(sum1.totalCredit)} tone="credit" hint={sum1.otherCredit ? `incl. ${fmt.money(sum1.otherCredit)} other approved` : undefined} onClick={() => setTab('credit')} />
       </FigureGrid>
       <Tabs
         value={tab}
