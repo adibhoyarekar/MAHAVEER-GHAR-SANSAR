@@ -271,7 +271,9 @@ function AmountLabel({ x, y, text, color }) {
 }
 
 export function FlowLegend({ keys }) {
-  const list = (keys || Object.keys(FLOW_STYLES).filter((k) => !k.startsWith('advance'))).map((k) => ({ key: k, ...FLOW_STYLES[k] }));
+  const list = (keys || Object.keys(FLOW_STYLES))
+    .map((k) => ({ key: k, ...FLOW_STYLES[k] }))
+    .filter((s, i, all) => all.findIndex((x) => x.label === s.label) === i);
   return (
     <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-[12px] text-[#4B5563]">
       {list.map((s) => (

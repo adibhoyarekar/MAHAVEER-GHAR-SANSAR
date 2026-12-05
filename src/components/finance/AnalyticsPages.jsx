@@ -7,7 +7,7 @@
 import { useMemo, useState } from 'react';
 import { useFinance } from '../../finance/FinanceContext.jsx';
 import { STORAGE_KEYS } from '../../finance/store.js';
-import { FLOW_STYLES, generateCashFlowData, generateGroupVisualizationData, generatePartyVisualizationData, generateSankeyData, generateTimeline, generateWaterfallData, monthlyCash } from '../../finance/viz.js';
+import { FLOWS_IN, FLOWS_OUT, generateCashFlowData, generateGroupVisualizationData, generatePartyVisualizationData, generateSankeyData, generateTimeline, generateWaterfallData, monthlyCash } from '../../finance/viz.js';
 import { calculateSettlement } from '../../finance/engine.js';
 import { CATEGORY_LABELS, monthLabel } from '../../finance/format.js';
 import { add, maxMoney, sum } from '../../finance/money.js';
@@ -39,7 +39,7 @@ import { BarChart, HBarChart, SERIES } from './charts.jsx';
 import { MoneyFlowDiagram, RelationshipDiagram, SankeyDiagram, StepFlowDiagram, TimelineDiagram, WaterfallDiagram } from './diagrams.jsx';
 import { PartyPicker } from './PartiesPage.jsx';
 import { PartyDiagrams, contributionSteps } from './PartyProfile.jsx';
-import { StatementFlow, usePeriod } from './StatementFlow.jsx';
+import { LeftSummary, usePeriod } from './StatementFlow.jsx';
 
 /* ---- shared filter bar ---- */
 
@@ -59,13 +59,10 @@ function VizFilters({ f, set, withParties = true }) {
         <input id="vz-to" type="date" value={f.to} onChange={(e) => set({ to: e.target.value })} className={controlClass} />
       </FormField>
       <FormField label="Flow type" htmlFor="vz-cat">
-        <select id="vz-cat" value={f.categories[0] || ''} onChange={(e) => set({ categories: e.target.value ? [e.target.value] : [] })} className={controlClass}>
+        <select id="vz-cat" value={f.categories.length === 0 ? '' : f.categories.includes('contribution') ? 'in' : 'out'} onChange={(e) => set({ categories: e.target.value === 'in' ? FLOWS_IN : e.target.value === 'out' ? FLOWS_OUT : [] })} className={controlClass}>
           <option value="">All flows</option>
-          {Object.entries(FLOW_STYLES).filter(([k]) => !k.startsWith('advance')).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v.label}
-            </option>
-          ))}
+          <option value="in">Received</option>
+          <option value="out">We give them</option>
         </select>
       </FormField>
       {withParties && (
@@ -150,19 +147,15 @@ function useOpeners() {
 /* Overview + money flow                                               */
 /* ------------------------------------------------------------------ */
 
-export function AnalyticsOverview() {
+/** The company money flow: cash in and out, the flow chart, monthly chart and table. Also used for one party or group. */
+function MoneyFlowSection({ f, title = 'Company money flow' }) {
   const { state, books, fmt } = useFinance();
-  const [f, set] = useVizFilters();
-  const [period, setPeriod] = useState('daily');
   const { openIds, openNode } = useOpeners();
   const flow = useMemo(() => generateCashFlowData(state, books, f), [state, books, f]);
-  const sankey = useMemo(() => generateSankeyData(state, books, f), [state, books, f]);
-  const waterfall = useMemo(() => generateWaterfallData(books, f, period), [books, f, period]);
   const fl = filterText(f, state, fmt);
   const monthly = monthlyCash(state, f);
   return (
-    <PageStack>
-      <VizFilters f={f} set={set} />
+    <>
       <FigureGrid>
         <FigureCard label="Cash in (filtered)" value={fmt.money(flow.totalIn)} tone="in" />
         <FigureCard label="Cash out (filtered)" value={fmt.money(flow.totalOut)} tone="out" />
@@ -170,8 +163,8 @@ export function AnalyticsOverview() {
         <FigureCard label="Cash in hand today" value={fmt.money(books.totals.currentCash)} />
       </FigureGrid>
       <ViewSwitch
-        title="Company money flow"
-        diagram={<MoneyFlowDiagram title="Company money flow" flow={flow} filterLine={fl} onEdgeClick={(e) => openIds(e.txIds)} onNodeClick={openNode} />}
+        title={title}
+        diagram={<MoneyFlowDiagram title={title} flow={flow} filterLine={fl} onEdgeClick={(e) => openIds(e.txIds)} onNodeClick={openNode} />}
         chart={<BarChart data={monthly.map((m) => ({ key: m.month, label: monthLabel(m.month), values: { in: m.cashIn, out: m.cashOut } }))} series={[{ key: 'in', label: 'Cash in', color: SERIES.in }, { key: 'out', label: 'Cash out', color: SERIES.out }]} />}
         table={
           <>
@@ -182,45 +175,16 @@ export function AnalyticsOverview() {
           </>
         }
       />
-      <ViewSwitch
-        title="Sankey money flow"
-        diagram={<SankeyDiagram title="Sankey money flow" data={sankey} filterLine={fl} onLinkClick={(l) => openIds(l.txIds)} />}
-        table={
-          <Table head={<><Th>Source / destination</Th><Th align="right">Into cash</Th><Th align="right">Out of cash</Th></>}>
-            {sankey.sources.map((s) => (
-              <tr key={`s-${s.id}`}>
-                <Td>{s.label}</Td>
-                <Td align="right">{fmt.money(s.amount)}</Td>
-                <Td />
-              </tr>
-            ))}
-            {sankey.targets.map((s) => (
-              <tr key={`t-${s.id}`}>
-                <Td>{s.label}</Td>
-                <Td />
-                <Td align="right">{fmt.money(s.amount)}</Td>
-              </tr>
-            ))}
-          </Table>
-        }
-      />
-      <ViewSwitch title="Party relationships" diagram={<RelationshipDiagram title="Party relationships" flow={flow} books={books} parties={state.parties.filter((p) => flow.nodes.some((n) => n.partyId === p.id))} filterLine={fl} onNodeClick={openNode} onEdgeClick={(e) => openIds(e.txIds)} />} table={<FlowTable flow={flow} onOpen={openIds} />} />
-      <Panel>
-        <PanelHeader
-          title="Cash balance waterfall"
-          actions={
-            <select aria-label="Waterfall period" value={period} onChange={(e) => setPeriod(e.target.value)} className={`${controlClass} w-36`}>
-              <option value="daily">Daily</option>
-              <option value="weekly">Weekly</option>
-              <option value="monthly">Monthly</option>
-              <option value="voucher">Per entry</option>
-            </select>
-          }
-        />
-        <PanelBody>
-          <WaterfallDiagram title="Cash balance waterfall" data={waterfall} filterLine={fl} onBarClick={(b) => openIds(b.txIds)} />
-        </PanelBody>
-      </Panel>
+    </>
+  );
+}
+
+export function AnalyticsOverview() {
+  const [f, set] = useVizFilters();
+  return (
+    <PageStack>
+      <VizFilters f={f} set={set} />
+      <MoneyFlowSection f={f} />
     </PageStack>
   );
 }
@@ -311,6 +275,7 @@ export function VisualDashboardPage() {
   const party = kind === 'individual' || kind === 'party' ? books.parties.get(id) : null;
   const members = group ? state.parties.filter((p) => p.groupId === group.id).map((p) => p.id) : [];
   const period = usePeriod();
+  const scope = useMemo(() => ({ from: period.from, to: period.to, partyIds: party ? [id] : members, categories: [] }), [period.from, period.to, party, id, members]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <PageStack>
       <Panel>
@@ -340,15 +305,11 @@ export function VisualDashboardPage() {
         </>
       )}
       {(party || (group && members.length > 0)) && (
-        <StatementFlow
-          key={`${kind}-${id}-${period.from}-${period.to}`}
-          title={party ? party.party.name : group.name}
-          partyIds={party ? [id] : members}
-          from={period.from}
-          to={period.to}
-          onOpenEntries={(ids) => navigate('cash/all', ids.length === 1 ? { tx: ids[0] } : { ids: ids.join(',') })}
-          onParty={(pid) => navigate('visual/dashboard', { kind: 'party', id: pid })}
-        />
+        <>
+          <MoneyFlowSection f={scope} title={`Money flow — ${party ? party.party.name : group.name}`} />
+          <TimelinePage bare filters={scope} />
+          <LeftSummary partyIds={party ? [id] : members} onParty={(pid) => navigate('visual/dashboard', { kind: 'party', id: pid })} />
+        </>
       )}
       {group && members.length === 0 && <EmptyState title="No parties in this group yet">Add parties to the group in Party Management to see its flow.</EmptyState>}
       {kind !== 'overall' && !(party || group) && <EmptyState title="Choose a name">Pick the name above to see the flow, statement and what is left.</EmptyState>}
@@ -703,9 +664,10 @@ export function ContributionVisualPage() {
   );
 }
 
-export function TimelinePage({ bare = false }) {
+export function TimelinePage({ bare = false, filters = null }) {
   const { state, fmt } = useFinance();
-  const [f, set] = useVizFilters();
+  const [own, set] = useVizFilters();
+  const f = filters || own;
   const { openIds } = useOpeners();
   const events = useMemo(() => generateTimeline(state, f), [state, f]);
   const fl = filterText(f, state, fmt);

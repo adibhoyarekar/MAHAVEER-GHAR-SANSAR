@@ -1,18 +1,13 @@
 /**
- * The complete statement of one party, or of every party in a group, drawn as a
- * flow: each entry is a box in date order. A period filter narrows it (today,
- * this month, one date, a date range). At the end it shows what we have to get
- * and what we have to return.
+ * Period filter (today, this month, one date, a date range) and the closing
+ * summary of what we have to get and what we have to return.
  */
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useFinance } from '../../finance/FinanceContext.jsx';
-import { calculateSettlement, ledgerForPeriod } from '../../finance/engine.js';
+import { calculateSettlement } from '../../finance/engine.js';
 import { todayIso } from '../../finance/format.js';
-import { maxMoney, sum } from '../../finance/money.js';
-import { StepFlowDiagram } from './diagrams.jsx';
-import { EmptyState, FigureCard, FigureGrid, FormField, Money, PageStack, Panel, PanelBody, PanelHeader, Table, Td, Th, controlClass } from './kit.jsx';
-
-const MAX_ENTRIES = 150;
+import { sum } from '../../finance/money.js';
+import { FigureCard, FigureGrid, FormField, Money, Panel, PanelBody, PanelHeader, Table, Td, Th, controlClass } from './kit.jsx';
 
 const PERIODS = [
   { id: 'all', label: 'All time' },
@@ -65,55 +60,8 @@ export function usePeriod() {
   return { from, to, control };
 }
 
-export function StatementFlow({ title, partyIds, from, to, onOpenEntries, onParty }) {
-  const { state, books, fmt } = useFinance();
-  const ids = useMemo(() => new Set(partyIds), [partyIds]);
-  const several = partyIds.length > 1;
-  const view = useMemo(() => {
-    const names = new Map(state.parties.map((p) => [p.id, p.name]));
-    const after = new Map();
-    for (const id of partyIds) for (const e of books.parties.get(id)?.entries.contribution || []) after.set(e.txId, e.remaining);
-    const all = state.transactions
-      .filter((t) => t.status === 'Posted' && t.allocations.some((a) => ids.has(a.partyId)) && (!from || t.date >= from) && (!to || t.date <= to))
-      .sort((x, y) => (x.date === y.date ? x.seq - y.seq : x.date < y.date ? -1 : 1));
-    const shown = all.length > MAX_ENTRIES ? all.slice(all.length - MAX_ENTRIES) : all;
-    const periods = partyIds.map((id) => ledgerForPeriod(books.parties.get(id), 'contribution', from, to));
-    const steps = [{ label: 'Old balance', amount: sum(periods, (p) => p.opening), op: 'start', tone: 'neutral', note: 'We had to get this before' }];
-    for (const t of shown) {
-      const mine = t.allocations.filter((a) => ids.has(a.partyId));
-      const amount = sum(mine, (a) => a.amount);
-      const who = [...new Set(mine.map((a) => names.get(a.partyId)).filter(Boolean))].join(', ');
-      const remaining = after.get(t.id);
-      const kind = t.kind === 'contribution_due' ? { word: 'New amount (we gave)', tone: 'info' } : t.direction === 'in' ? { word: 'Received back', tone: 'in' } : t.direction === 'out' ? { word: 'Paid out', tone: 'out' } : { word: 'Adjusted', tone: 'neutral' };
-      const note = [t.voucherNo, several ? who : '', remaining !== undefined && !several ? `Still to come ${fmt.money(maxMoney(remaining, 0))}` : ''].filter(Boolean).join(' · ');
-      steps.push({ label: `${kind.word} · ${fmt.date(t.date)}`, amount, tone: kind.tone, note, txIds: [t.id] });
-    }
-    steps.push({ label: 'Still to come', amount: sum(periods, (p) => maxMoney(p.closing, 0)), op: 'total', tone: 'out', note: 'Left to get at the end of this period' });
-    return { steps, count: all.length, shown: shown.length };
-  }, [state, books, fmt, ids, partyIds, several, from, to]);
-  const when = [from && `From ${fmt.date(from)}`, to && from !== to && `To ${fmt.date(to)}`].filter(Boolean).join(' ') || 'From the start to today';
-  return (
-    <PageStack>
-      <Panel>
-        <PanelHeader title={`Statement flow — ${title}`} description={`${when} · ${view.count} entr${view.count === 1 ? 'y' : 'ies'}`} />
-        <PanelBody>
-          {view.count === 0 ? (
-            <EmptyState title="No entries in this period">Change the period above to see more.</EmptyState>
-          ) : (
-            <>
-              {view.count > view.shown && <p className="mb-3 text-[13px] text-[#B45309]">Showing the latest {view.shown} of {view.count} entries. Pick a shorter period to see the rest.</p>}
-              <StepFlowDiagram title={`Statement — ${title}`} steps={view.steps} onStepClick={(st) => st.txIds && onOpenEntries?.(st.txIds)} caption="Every entry in date order. Click a box to open the entry." />
-            </>
-          )}
-        </PanelBody>
-      </Panel>
-      <LeftSummary partyIds={partyIds} onParty={onParty} />
-    </PageStack>
-  );
-}
-
 /** What is left today: how much we have to get and how much we have to return. */
-function LeftSummary({ partyIds, onParty }) {
+export function LeftSummary({ partyIds, onParty }) {
   const { books, fmt } = useFinance();
   const rows = partyIds.map((id) => ({ s: books.parties.get(id), pos: calculateSettlement(books, id) })).filter((x) => x.s);
   const get = sum(rows, (x) => x.pos.amountToCollect);

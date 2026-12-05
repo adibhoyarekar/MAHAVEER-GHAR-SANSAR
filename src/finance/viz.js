@@ -10,15 +10,18 @@ import { allocationsOf, calculateSettlement, isLedgerEffective, unallocatedOf } 
 import { CATEGORY_LABELS, monthKey } from './format.js';
 
 export const FLOW_STYLES = {
-  contribution: { label: 'Received back', color: '#047857', dash: '' },
-  advance_return: { label: 'Advance returned', color: '#0E7490', dash: '' },
-  other_in: { label: 'Other receipt', color: '#4D7C0F', dash: '4 3' },
-  advance: { label: 'Advance given', color: '#B91C1C', dash: '' },
-  expense: { label: 'Expense', color: '#9A3412', dash: '6 3' },
-  refund: { label: 'Credit refund', color: '#7C3AED', dash: '' },
-  settlement: { label: 'Settlement payment', color: '#6D28D9', dash: '2 3' },
-  other_out: { label: 'Other payment', color: '#78716C', dash: '4 3' },
+  // Money in is always "Received" and money out is always "We give them".
+  contribution: { label: 'Received', color: '#047857', dash: '' },
+  advance_return: { label: 'Received', color: '#047857', dash: '' },
+  other_in: { label: 'Received', color: '#047857', dash: '' },
+  advance: { label: 'We give them', color: '#B91C1C', dash: '' },
+  expense: { label: 'We give them', color: '#B91C1C', dash: '' },
+  refund: { label: 'We give them', color: '#B91C1C', dash: '' },
+  settlement: { label: 'We give them', color: '#B91C1C', dash: '' },
+  other_out: { label: 'We give them', color: '#B91C1C', dash: '' },
 };
+export const FLOWS_IN = ['contribution', 'advance_return', 'other_in'];
+export const FLOWS_OUT = ['advance', 'expense', 'refund', 'settlement', 'other_out'];
 
 export function flowKey(t) {
   if (t.direction === 'in') {
