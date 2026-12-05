@@ -597,8 +597,8 @@ export function FigureCard({ label, value, hint, tone, icon: Icon, onClick }) {
   );
 }
 
-export function FigureGrid({ children }) {
-  return <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">{children}</div>;
+export function FigureGrid({ children, wide = false }) {
+  return <div className={`grid grid-cols-2 gap-3 sm:gap-4 ${wide ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>{children}</div>;
 }
 
 export function DateRange({ from, to, onChange, idPrefix = 'range' }) {
