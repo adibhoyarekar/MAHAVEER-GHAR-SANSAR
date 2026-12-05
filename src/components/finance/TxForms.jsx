@@ -16,7 +16,6 @@ import { todayIso, nowTime, CATEGORY_LABELS } from '../../finance/format.js';
 import {
   AttachmentField,
   Dialog,
-  ChoiceGroup,
   FormErrors,
   FormField,
   FormSection,
@@ -658,27 +657,66 @@ function NewCashEntry() {
     <PageStack>
       <ClosedDayNotice />
       <Panel>
-        <PanelHeader title="New cash entry" description="Choose what happened. The form below changes to match. Each saved entry changes your cash in hand once." />
-        <PanelBody>
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <ChoiceGroup
-              label="What happened?"
-              value={choice.type}
-              onChange={pickType}
-              options={[
-                { id: 'in', label: 'Money came in', hint: 'Cash received from a party', tone: 'in', disabled: !allowedNow.in.one && !allowedNow.in.several },
-                { id: 'out', label: 'Money went out', hint: 'Cash paid to a party or for an expense', tone: 'out', disabled: !allowedNow.out.one && !allowedNow.out.several },
-              ]}
-            />
-            <ChoiceGroup
-              label="How many parties?"
-              value={choice.who}
-              onChange={pickWho}
-              options={[
-                { id: 'one', label: 'One party', hint: choice.type === 'in' ? 'One party paid you' : 'One party, or an expense with no party', disabled: !allowedNow[choice.type].one },
-                { id: 'several', label: 'Several parties together', hint: choice.type === 'in' ? 'One amount from many parties' : 'One amount paid out to many parties', disabled: !allowedNow[choice.type].several },
-              ]}
-            />
+        <PanelBody className="space-y-5">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="font-display text-[17px] font-semibold text-[#111827]">New cash entry</h2>
+            <span className="text-[12px] text-[#6B7280]">Changes cash in hand once</span>
+          </div>
+          <div role="radiogroup" aria-label="What happened?" className="grid grid-cols-2 gap-3">
+            {[
+              { id: 'in', label: 'Money in', sub: 'Cash received', Icon: ArrowDownLeft, on: 'border-[#047857] bg-[#ECFDF5] ring-2 ring-[#047857]/20', icon: 'bg-[#047857] text-white', off: 'bg-[#D1FAE5] text-[#047857]', ok: allowedNow.in.one || allowedNow.in.several },
+              { id: 'out', label: 'Money out', sub: 'Cash paid', Icon: ArrowUpRight, on: 'border-[#B91C1C] bg-[#FEF2F2] ring-2 ring-[#B91C1C]/20', icon: 'bg-[#B91C1C] text-white', off: 'bg-[#FEE2E2] text-[#B91C1C]', ok: allowedNow.out.one || allowedNow.out.several },
+            ].map((o) => {
+              const sel = choice.type === o.id;
+              return (
+                <button
+                  key={o.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={sel}
+                  disabled={!o.ok}
+                  onClick={() => pickType(o.id)}
+                  className={`flex items-center gap-3 rounded-2xl border p-3.5 text-left transition focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-45 max-sm:flex-col max-sm:items-start max-sm:gap-2 ${sel ? o.on : 'border-[#E5E7EB] bg-white hover:border-[#9CA3AF]'}`}
+                >
+                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${sel ? o.icon : o.off}`}>
+                    <o.Icon className="h-5 w-5" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[15px] font-semibold leading-tight text-[#111827]">{o.label}</span>
+                    <span className="mt-0.5 block text-[12px] text-[#4B5563]">{o.ok ? o.sub : 'Ask the Admin for access.'}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div>
+            <div className="mb-1.5 text-[12px] font-medium text-[#4B5563]">For</div>
+            <div role="radiogroup" aria-label="How many parties?" className="grid grid-cols-2 gap-1 rounded-xl bg-[#F3F4F6] p-1 sm:max-w-md">
+              {[
+                { id: 'one', label: 'One party' },
+                { id: 'several', label: 'Several together' },
+              ].map((o) => {
+                const sel = choice.who === o.id;
+                return (
+                  <button
+                    key={o.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={sel}
+                    disabled={!allowedNow[choice.type][o.id]}
+                    onClick={() => pickWho(o.id)}
+                    className={`rounded-lg px-3 py-2 text-[13.5px] font-semibold transition focus:outline-none focus:ring-2 focus:ring-[#0F3D2E]/25 disabled:cursor-not-allowed disabled:opacity-45 ${sel ? 'bg-white text-[#0F3D2E] shadow-sm' : 'text-[#4B5563] hover:text-[#111827]'}`}
+                  >
+                    {o.label}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-1.5 text-[12px] text-[#6B7280]">
+              {choice.who === 'one'
+                ? choice.type === 'in' ? 'One party paid you.' : 'One party, or an expense with no party.'
+                : choice.type === 'in' ? 'One amount received from many parties.' : 'One amount paid out to many parties.'}
+            </p>
           </div>
         </PanelBody>
       </Panel>
