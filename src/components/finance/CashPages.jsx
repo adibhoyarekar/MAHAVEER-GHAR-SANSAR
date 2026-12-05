@@ -9,6 +9,7 @@ import { CASH_ACCOUNT_NAME, FORM_PAYMENT_CATEGORIES, FORM_RECEIPT_CATEGORIES } f
 import { CATEGORY_LABELS, monthStart, todayIso } from '../../finance/format.js';
 import { parseAmount, toPaise } from '../../finance/money.js';
 import {
+  ConfirmDialog,
   EmptyRow,
   ExportMenu,
   FigureCard,
@@ -243,7 +244,7 @@ export function CashBookPage() {
 /* ------------------------------------------------------------------ */
 
 export function DayClosingPage() {
-  const { state, books, fmt, run, actor, can, isAdmin } = useFinance();
+  const { state, books, fmt, run, actor, can } = useFinance();
   const [date, setDate] = useState(todayIso());
   const [notes, setNotes] = useState('');
   const [errors, setErrors] = useState([]);
@@ -262,10 +263,15 @@ export function DayClosingPage() {
   return (
     <PageStack>
       <Panel>
-        <PanelHeader title="End-of-day closing" description="Closing a day locks it: no cash record can be added or cancelled on a closed date until an Admin reopens it." />
+        <PanelHeader title="End-of-day closing" description="Closing a day locks it: nobody can add, change or cancel a cash entry dated that day until it is reopened here. If it is not reopened, the next date opens by itself as usual." />
         <PanelBody className="space-y-5">
           <FormErrors errors={errors} />
           {msg && <Notice tone="success" title={msg} onClose={() => setMsg('')} />}
+          {closed && (
+            <Notice tone="warning" title={`${fmt.date(date)} is closed`}>
+              Closed by {closed.closedBy}. Nobody can add, change or cancel a cash entry dated {fmt.date(date)} until you reopen it. Entries for the next date are not affected.
+            </Notice>
+          )}
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
             <FormField label="Date" htmlFor="dc-date" required>
               <input id="dc-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className={controlClass} />
@@ -281,7 +287,7 @@ export function DayClosingPage() {
           </FormField>
           <div className="flex justify-end gap-2">
             {closed ? (
-              isAdmin && (
+              can('cashVerification') && (
                 <button type="button" className={buttonSecondary} onClick={() => setReopen(date)}>
                   Reopen day
                 </button>
