@@ -149,7 +149,7 @@ export function generateSankeyData(state, books, filters = {}) {
   const inTotal = sum(sources, (s) => s.amount);
   const outTotal = sum(targets, (t) => t.amount);
   const closing = sub(inTotal, outTotal);
-  if (!partyFiltered && toPaise(closing) > 0) targets.push({ id: 'closing', label: 'Cash still in hand', flow: 'closing', amount: closing, txIds: [] });
+  if (!partyFiltered && toPaise(closing) > 0) targets.push({ id: 'closing', label: 'Cash still with us', flow: 'closing', amount: closing, txIds: [] });
   sources.sort((a, b) => b.amount - a.amount);
   targets.sort((a, b) => b.amount - a.amount);
   return { sources, targets, totalIn: flow.totalIn, totalOut: flow.totalOut, opening, closing };

@@ -539,7 +539,7 @@ export function SankeyDiagram({ data, title = 'Sankey money flow', onLinkClick, 
   };
 
   return (
-    <DiagramFrame title={title} width={W} height={H} filterLine={filterLine} caption={`Left side adds up to ${fmt.money(totalL)} (cash received${data.opening ? ' plus opening cash' : ''}); right side adds up to ${fmt.money(totalR)} (cash paid${data.closing > 0 ? ' plus cash still in hand' : ''}). Group receipts not yet split appear as the group, not as invented member amounts.`}>
+    <DiagramFrame title={title} width={W} height={H} filterLine={filterLine} caption={`Left side adds up to ${fmt.money(totalL)} (cash received${data.opening ? ' plus opening cash' : ''}); right side adds up to ${fmt.money(totalR)} (cash paid${data.closing > 0 ? ' plus cash still with us' : ''}). Group receipts not yet split appear as the group, not as invented member amounts.`}>
       {L.map((s) => {
         const h = s.amount * scale;
         const d = band(lx + colW, s.y, s.h, cxL, cl, h);

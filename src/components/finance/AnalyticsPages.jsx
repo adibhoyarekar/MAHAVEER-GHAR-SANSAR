@@ -165,7 +165,7 @@ function MoneyFlowSection({ f, partyIds = null, title = 'Company money flow' }) 
         <FigureCard label="Cash in (filtered)" value={fmt.money(flow.totalIn)} tone="in" />
         <FigureCard label="Cash out (filtered)" value={fmt.money(flow.totalOut)} tone="out" />
         <FigureCard label="Parties in this flow" value={String(flow.nodes.length)} hint="Parties and groups cash moved with" />
-        <FigureCard label="Cash in hand today" value={fmt.money(books.totals.currentCash)} />
+        <FigureCard label="Cash with us today" value={fmt.money(books.totals.currentCash)} />
         <FigureCard label="We have to get" value={fmt.money(toGet)} tone="out" hint="Today, after every entry" />
         <FigureCard label="We have to return" value={fmt.money(toReturn)} tone="credit" hint="Today, after every entry" />
       </FigureGrid>

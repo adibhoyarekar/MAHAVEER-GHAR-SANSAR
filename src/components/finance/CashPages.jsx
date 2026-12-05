@@ -1,5 +1,5 @@
 /**
- * Company Cash in Hand: overview, cash book and day closing.
+ * Company Cash with us: overview, cash book and day closing.
  */
 import { useMemo, useState } from 'react';
 import { useFinance } from '../../finance/FinanceContext.jsx';
@@ -129,7 +129,7 @@ export function CashBookPage() {
   return (
     <PageStack>
       <Panel>
-        <PanelHeader title="Cash register" description="Every cash entry in date order, with the cash in hand after each one." actions={<ExportMenu title="Cash register" getTables={tables} filterLine={filterLine} />} />
+        <PanelHeader title="Cash register" description="Every cash entry in date order, with the cash with us after each one." actions={<ExportMenu title="Cash register" getTables={tables} filterLine={filterLine} />} />
         <PanelBody className="space-y-4">
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Period">
             {[
@@ -221,7 +221,7 @@ export function CashBookPage() {
           ['Cash at start', period.opening, '', f.from ? `On ${fmt.date(f.from)}, before entries` : 'Start of book'],
           ['+ Received', period.received, 'text-[#047857]', 'Cash that came in'],
           ['− Paid', period.paid, 'text-[#B91C1C]', 'Cash that went out'],
-          ['= Cash at end', period.closing, '', f.to ? `At the end of ${fmt.date(f.to)}` : 'Cash in hand today'],
+          ['= Cash at end', period.closing, '', f.to ? `At the end of ${fmt.date(f.to)}` : 'Cash with us today'],
         ].map(([label, v, tone, hint], i) => (
           <div key={label} className={`px-5 py-4 ${i % 2 ? 'border-l border-[#E5E7EB]' : ''} ${i >= 2 ? 'border-t border-[#E5E7EB] lg:border-t-0' : ''} ${i === 2 ? 'lg:border-l' : ''} ${i === 3 ? 'bg-[#F3F7F5]' : ''}`}>
             <div className="text-[12.5px] font-medium text-[#4B5563]">{label}</div>

@@ -380,7 +380,7 @@ function makePreview(form) {
   return `${d} · ₹${n}`;
 }
 
-/** Company cash in hand at the start of the books. Lives at the top of Import & Export, with the other "first-time set-up" tools. */
+/** Company cash with us at the start of the books. Lives at the top of Import & Export, with the other "first-time set-up" tools. */
 function OpeningCashPanel() {
   const { state, books, fmt, run, isAdmin } = useFinance();
   const [opening, setOpening] = useState({ amount: String(state.config.openingCash ?? 0), date: state.config.openingCashDate || todayIso(), reason: '' });
@@ -389,7 +389,7 @@ function OpeningCashPanel() {
   const hasCash = books.cashBook.length > 0;
   return (
     <Panel>
-      <PanelHeader title="Cash at start" description={`Cash in hand at the start of the books (before any entry). Cash in hand now: ${fmt.money(books.totals.currentCash)}.${isAdmin ? '' : ' Only the Admin can change this.'}`} />
+      <PanelHeader title="Cash at start" description={`Cash with us at the start of the books (before any entry). Cash with us now: ${fmt.money(books.totals.currentCash)}.${isAdmin ? '' : ' Only the Admin can change this.'}`} />
       <PanelBody className="space-y-4">
         <FormErrors errors={errors} />
         {msg && <Notice tone="success" title={msg} onClose={() => setMsg('')} />}
@@ -607,7 +607,7 @@ export function ImportExportPage() {
           ['Cash in minus cash out', sub(cashInSum, cashOutSum)],
           ['We have to get (today)', narrowed ? sum(positions, (x) => x.amountToCollect) : books.totals.grossContributionReceivable],
           ['We have to return (today)', narrowed ? sum(positions, (x) => x.amountToPay) : books.totals.totalCredits],
-          ...(narrowed ? [] : [['Cash in hand (today)', books.totals.currentCash], ['Receipts not yet split (today)', books.totals.unallocatedReceipts]]),
+          ...(narrowed ? [] : [['Cash with us (today)', books.totals.currentCash], ['Receipts not yet split (today)', books.totals.unallocatedReceipts]]),
         ],
       });
     }

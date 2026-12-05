@@ -1,6 +1,6 @@
 /** Shared vocabulary for the cash-only financial model. */
 
-export const CASH_ACCOUNT_NAME = 'Company Cash in Hand';
+export const CASH_ACCOUNT_NAME = 'Company Cash';
 
 export const TX_STATUS = {
   DRAFT: 'Draft',

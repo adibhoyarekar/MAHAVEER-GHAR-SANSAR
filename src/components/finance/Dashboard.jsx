@@ -183,9 +183,9 @@ export function Dashboard({ period: startPeriod }) {
           {books.warnings.slice(0, 3).join(' ')}
         </Notice>
       )}
-      <section aria-label="Company cash in hand" className="relative overflow-hidden rounded-3xl bg-[#0F3D2E] text-white">
+      <section aria-label="Company cash with us" className="relative overflow-hidden rounded-3xl bg-[#0F3D2E] text-white">
         <button type="button" onClick={() => navigate('cashmgmt/book')} className="relative block w-full px-5 pb-4 pt-5 text-left sm:px-7 sm:pt-6">
-          <span className="text-[13px] font-medium text-white/70">Cash in hand</span>
+          <span className="text-[13px] font-medium text-white/70">Cash with us</span>
           <span className="font-display mt-1 block text-[38px] font-extrabold leading-none tracking-tight tabular-nums sm:text-[46px]">{fmt.money(t.currentCash)}</span>
         </button>
         <div className="relative grid grid-cols-2 border-t border-white/12 sm:grid-cols-4">
@@ -219,7 +219,7 @@ export function Dashboard({ period: startPeriod }) {
       </div>
       {(range.from || range.to) && (
         <p className="text-[12px] text-[#6B7280]">
-          Selected period: received {fmt.money(period.received)}, paid {fmt.money(period.paid)}, closing {fmt.money(period.closing)}. The figures and charts below follow this period; We have to get and We have to return are as at the end of it. Cash in hand and the four received/paid figures above stay as they are.
+          Selected period: received {fmt.money(period.received)}, paid {fmt.money(period.paid)}, closing {fmt.money(period.closing)}. The figures and charts below follow this period; We have to get and We have to return are as at the end of it. Cash with us and the four received/paid figures above stay as they are.
         </p>
       )}
       <div className="grid grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-2">
@@ -231,7 +231,7 @@ export function Dashboard({ period: startPeriod }) {
           )}
         </ChartPanel>
         <ChartPanel title="Cash balance over time" description="Closing balance of each day with cash movement">
-          <LineChart label="Cash in hand at end of day" points={charts.balance.map((p) => ({ x: p.date, label: fmt.date(p.date), y: p.balance }))} onSelect={(p) => navigate('cashmgmt/book', { to: p.x })} />
+          <LineChart label="Cash with us at end of day" points={charts.balance.map((p) => ({ x: p.date, label: fmt.date(p.date), y: p.balance }))} onSelect={(p) => navigate('cashmgmt/book', { to: p.x })} />
         </ChartPanel>
         <ChartPanel title="Party cash received" description="Cash received in the period, by party">
           <HBarChart rows={charts.contributions} legend={[{ label: 'Party has given', color: SERIES.in }]} onSelect={openParty} />
