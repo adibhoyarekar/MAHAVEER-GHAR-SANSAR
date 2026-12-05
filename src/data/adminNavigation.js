@@ -72,6 +72,7 @@ export const NAV_SECTIONS = [
     label: 'Charts & Flow',
     icon: Network,
     pages: [
+      { id: 'dashboard', label: 'Visual Dashboard', perm: 'viewReports' },
       { id: 'overview', label: 'Charts Overview', perm: 'viewReports' },
       { id: 'money-flow', label: 'Money Flow', perm: 'viewReports' },
       { id: 'party', label: 'Party Flow', perm: 'viewReports' },

@@ -18,7 +18,7 @@ import { SavedDraftsPage } from './SavedDrafts.jsx';
 import { PartyBalancesPage } from './LedgerPages.jsx';
 import { PendingMoneyPage } from './SettlementPages.jsx';
 import { CashBookPage, CompanyCashPage, DayClosingPage } from './CashPages.jsx';
-import { AnalyticsOverview, ContributionVisualPage, CustomGroupPage, MoneyFlowPage, PartyVisualPage, TimelinePage } from './AnalyticsPages.jsx';
+import { AnalyticsOverview, ContributionVisualPage, CustomGroupPage, MoneyFlowPage, PartyVisualPage, TimelinePage, VisualDashboardPage } from './AnalyticsPages.jsx';
 import { ReportPage } from './ReportsPage.jsx';
 import { AuditPage, BackupPage, DataManagementPage, ImportExportPage, UsersPage, VoucherSettingsPage } from './AdminPages.jsx';
 
@@ -39,6 +39,7 @@ const PAGES = {
   'visual/custom': (r) => <CustomGroupPage key={r.params.group || 'custom'} />,
   'visual/contribution': () => <ContributionVisualPage />,
   'visual/timeline': () => <TimelinePage />,
+  'visual/dashboard': (r) => <VisualDashboardPage key={`${r.params.kind || ''}-${r.params.id || ''}`} />,
   ...Object.fromEntries(Object.keys(REPORTS).map((id) => [`reports/${id}`, () => <ReportPage key={id} report={id} />])),
   'admin/users': () => <UsersPage />,
   'admin/vouchers': () => <VoucherSettingsPage />,

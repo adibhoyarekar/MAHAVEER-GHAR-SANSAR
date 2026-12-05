@@ -38,7 +38,7 @@ import {
 import { BarChart, HBarChart, SERIES } from './charts.jsx';
 import { MoneyFlowDiagram, RelationshipDiagram, SankeyDiagram, StepFlowDiagram, TimelineDiagram, WaterfallDiagram } from './diagrams.jsx';
 import { PartyPicker } from './PartiesPage.jsx';
-import { PartyDiagrams, contributionSteps } from './PartyProfile.jsx';
+import { PartyDiagrams, PartyStatement, contributionSteps } from './PartyProfile.jsx';
 
 /* ---- shared filter bar ---- */
 
@@ -279,6 +279,71 @@ function loadSelections() {
 }
 
 const DEFAULT_FORM = { name: '', partyIds: [], from: '', to: '', contribution: true, credit: true, cash: true, settlement: true, type: 'auto', save: 'no' };
+
+/* ------------------------------------------------------------------ */
+/* Visual dashboard: who first, then flow, chart and statement         */
+/* ------------------------------------------------------------------ */
+
+const WHO_KINDS = [
+  { id: 'individual', label: 'Individual' },
+  { id: 'party', label: 'Party' },
+  { id: 'group', label: 'Whole group' },
+];
+
+/**
+ * One page for showing a customer or client their money. Pick who it is (individual,
+ * party or whole group), pick the name, and see the flow, charts and the statement.
+ * Everything is read from the same books as the statements, so the numbers match.
+ */
+export function VisualDashboardPage() {
+  const { state, books, route, navigate } = useFinance();
+  const kind = WHO_KINDS.some((k) => k.id === route.params.kind) ? route.params.kind : 'individual';
+  const id = route.params.id || '';
+  const [view, setView] = useState('flow');
+  const go = (patch) => navigate('visual/dashboard', { kind, ...patch });
+  const names = (list) => [...list].sort((a, b) => a.name.localeCompare(b.name));
+  const people = names(state.parties.filter((p) => (kind === 'individual' ? p.type === 'Individual' : p.type !== 'Individual')));
+  const group = kind === 'group' ? state.groups.find((g) => g.id === id) : null;
+  const party = kind !== 'group' && id ? books.parties.get(id) : null;
+  const viz = useMemo(() => (party ? generatePartyVisualizationData(state, books, id) : null), [state, books, id, party]);
+  const members = group ? state.parties.filter((p) => p.groupId === group.id).map((p) => p.id) : [];
+  return (
+    <PageStack>
+      <Panel>
+        <PanelHeader title="Visual dashboard" description="Choose who you want to show, then pick the name. The flow, charts and statement all come from the same records." />
+        <PanelBody className="space-y-4">
+          <Tabs tabs={WHO_KINDS} value={kind} onChange={(k) => navigate('visual/dashboard', { kind: k })} />
+          <FormField label={kind === 'group' ? 'Group' : kind === 'individual' ? 'Individual' : 'Party'} htmlFor="vd-pick">
+            <select id="vd-pick" value={id} onChange={(e) => go({ id: e.target.value })} className={`${controlClass} max-w-md`}>
+              <option value="">{kind === 'group' ? 'Choose a group' : 'Choose a name'}</option>
+              {(kind === 'group' ? names(state.groups) : people).map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.name}
+                  {x.code ? ` (${x.code})` : ''}
+                </option>
+              ))}
+            </select>
+          </FormField>
+        </PanelBody>
+      </Panel>
+      {kind !== 'group' && viz && (
+        <>
+          <Tabs
+            tabs={[
+              { id: 'flow', label: 'Flow and charts' },
+              { id: 'statement', label: 'Statement' },
+            ]}
+            value={view}
+            onChange={setView}
+          />
+          {view === 'flow' ? <PartyDiagrams partyId={id} viz={viz} /> : <PartyStatement partyId={id} />}
+        </>
+      )}
+      {kind === 'group' && group && (members.length ? <GroupResult key={group.id} sel={{ ...DEFAULT_FORM, name: group.name, partyIds: members, groupId: group.id }} onParty={(pid) => navigate('ledgers/all', { id: pid })} /> : <EmptyState title="No parties in this group yet">Add parties to the group in Party Management to see its flow.</EmptyState>)}
+      {!(viz || group) && <EmptyState title="Choose who to show">Pick individual, party or whole group above, then the name.</EmptyState>}
+    </PageStack>
+  );
+}
 
 export function CustomGroupPage() {
   const { state, books, fmt, route, logEvent, navigate } = useFinance();
