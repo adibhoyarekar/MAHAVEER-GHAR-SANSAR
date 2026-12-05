@@ -20,7 +20,7 @@ import { PendingMoneyPage } from './SettlementPages.jsx';
 import { CashBookPage, CompanyCashPage, DayClosingPage } from './CashPages.jsx';
 import { VisualDashboardPage } from './AnalyticsPages.jsx';
 import { ReportPage } from './ReportsPage.jsx';
-import { AuditPage, BackupPage, DataManagementPage, ImportExportPage, UsersPage, VoucherSettingsPage } from './AdminPages.jsx';
+import { AuditPage, DataManagementPage, ImportExportPage, UsersPage } from './AdminPages.jsx';
 
 const PAGES = {
   'dashboard/overview': (r) => <Dashboard key={r.params.period || 'overview'} period={r.params.period} />,
@@ -36,9 +36,7 @@ const PAGES = {
   'visual/dashboard': (r) => <VisualDashboardPage key={`${r.params.kind || ''}-${r.params.id || ''}`} />,
   ...Object.fromEntries(Object.keys(REPORTS).map((id) => [`reports/${id}`, () => <ReportPage key={id} report={id} />])),
   'admin/users': () => <UsersPage />,
-  'admin/vouchers': () => <VoucherSettingsPage />,
   'admin/import-export': () => <ImportExportPage />,
-  'admin/backup': () => <BackupPage />,
   'admin/audit': () => <AuditPage />,
   'admin/data': () => <DataManagementPage />,
 };
