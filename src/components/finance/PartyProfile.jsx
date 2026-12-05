@@ -90,7 +90,7 @@ export function PartyProfile({ partyId, initialTab = 'statement' }) {
         onChange={setTab}
         tabs={[
           { id: 'statement', label: 'Complete statement' },
-          { id: 'contribution', label: 'Contribution account' },
+          { id: 'contribution', label: 'We have to get account' },
           { id: 'credit', label: 'We have to return account' },
           { id: 'visual', label: 'Diagrams' },
           { id: 'settlement', label: 'Settle-up' },
@@ -173,8 +173,8 @@ export function PartyStatement({ partyId }) {
       rows: rows.map((r) => [fmt.date(r.t.date), r.t.voucherNo, r.ledger, CATEGORY_LABELS[r.t.category] || r.t.category, r.t.description, r.cashIn ? fmt.money(r.cashIn) : '', r.cashOut ? fmt.money(r.cashOut) : '', !r.t.direction ? fmt.money(r.amount) : '', r.contributionAfter !== null ? fmt.money(maxMoney(r.contributionAfter, 0)) : '', r.creditNote, txStatus(r.t)]),
     },
     {
-      title: 'Contribution account',
-      columns: [{ label: 'Date' }, { label: 'Entry' }, { label: 'Charge', align: 'right' }, { label: 'Received', align: 'right' }, { label: 'Correction', align: 'right' }, { label: 'Balance created', align: 'right' }, { label: 'Remaining', align: 'right' }],
+      title: 'We have to get account',
+      columns: [{ label: 'Date' }, { label: 'Entry' }, { label: 'Charge', align: 'right' }, { label: 'Received', align: 'right' }, { label: 'Correction', align: 'right' }, { label: 'Extra paid', align: 'right' }, { label: 'Remaining', align: 'right' }],
       rows: [['', 'At start', '', '', '', '', fmt.money(contributionPeriod.opening)], ...contributionPeriod.rows.map((e) => [fmt.date(e.date), e.voucherNo, e.charge ? fmt.money(e.charge) : '', e.received ? fmt.money(e.received) : '', e.adjustment ? fmt.money(e.adjustment) : '', e.creditCreated ? fmt.money(e.creditCreated) : '', fmt.money(maxMoney(e.remaining, 0))])],
       totalRow: ['', 'Closing', '', '', '', '', fmt.money(maxMoney(contributionPeriod.closing, 0))],
     },
@@ -314,15 +314,15 @@ export function LedgerTable({ partyId }) {
   return (
     <Panel>
       <PanelHeader
-        title="Contribution account"
+        title="We have to get account"
         description="Old unpaid amount + new charges − contributions applied − approved adjustments = remaining. Anything paid above what was due is shown as credit created, not as a negative due."
         actions={
           <ExportMenu
-            title={`Contribution account — ${s.party.name}`}
+            title={`We have to get account — ${s.party.name}`}
             getTables={() => [
               {
-                title: 'Contribution account',
-                columns: [{ label: 'Date' }, { label: 'Entry' }, { label: 'Opening / charge', align: 'right' }, { label: 'Received', align: 'right' }, { label: 'Correction', align: 'right' }, { label: 'Remaining', align: 'right' }, { label: 'Balance created', align: 'right' }],
+                title: 'We have to get account',
+                columns: [{ label: 'Date' }, { label: 'Entry' }, { label: 'Old balance / new amount', align: 'right' }, { label: 'Received', align: 'right' }, { label: 'Correction', align: 'right' }, { label: 'Remaining', align: 'right' }, { label: 'Extra paid', align: 'right' }],
                 rows: [['', 'At start', fmt.money(p.opening), '', '', fmt.money(p.opening), ''], ...p.rows.map((e) => [fmt.date(e.date), e.voucherNo, e.charge ? fmt.money(e.charge) : '', e.received ? fmt.money(e.received) : '', e.adjustment ? fmt.money(e.adjustment) : '', fmt.money(maxMoney(e.remaining, 0)), e.creditCreated ? fmt.money(e.creditCreated) : ''])],
                 totalRow: ['', 'Closing', '', '', '', fmt.money(maxMoney(p.closing, 0)), ''],
               },
@@ -346,11 +346,11 @@ export function LedgerTable({ partyId }) {
           <>
             <Th>Date</Th>
             <Th>Entry</Th>
-            <Th align="right">Opening / new charge</Th>
+            <Th align="right">Old balance / new amount</Th>
             <Th align="right">Received</Th>
             <Th align="right">Correction</Th>
             <Th align="right">Remaining</Th>
-            <Th align="right">Balance created</Th>
+            <Th align="right">Extra paid</Th>
           </>
         }
       >
