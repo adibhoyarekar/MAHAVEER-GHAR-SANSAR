@@ -15,7 +15,7 @@ import { GroupsPage, PartiesList, PartyDetails, PartyForm } from './PartiesPage.
 import { TransactionsPage } from './TransactionsPage.jsx';
 import { CashEntryPage } from './TxForms.jsx';
 import { SavedDraftsPage } from './SavedDrafts.jsx';
-import { AccountBookPage, AllLedgers, StatementPage } from './LedgerPages.jsx';
+import { PartyBalancesPage } from './LedgerPages.jsx';
 import { PartySettlementPage, PendingMoneyPage, SettlementDashboard, SettlementHistory } from './SettlementPages.jsx';
 import { CashBookPage, CompanyCashPage, DayClosingPage } from './CashPages.jsx';
 import { AnalyticsOverview, ContributionVisualPage, CustomGroupPage, MoneyFlowPage, PartyVisualPage, SettlementVisualPage, TimelinePage } from './AnalyticsPages.jsx';
@@ -29,9 +29,7 @@ const PAGES = {
   'parties/details': () => <PartyDetails />,
   'cash/all': () => <TransactionsPage key="all" />,
   'drafts/list': () => <SavedDraftsPage />,
-  'ledgers/all': () => <AllLedgers />,
-  'ledgers/book': (r) => <AccountBookPage key={`${r.params.tab || 'contribution'}-${r.params.id || ''}`} />,
-  'ledgers/statement': () => <StatementPage />,
+  'ledgers/all': (r) => <PartyBalancesPage key={r.params.id || 'all'} />,
   'settlement/dashboard': () => <SettlementDashboard />,
   'settlement/party': (r) => <PartySettlementPage key={`${r.params.id || ''}-${r.params.settlement || ''}-${r.params.done || ''}`} />,
   'settlement/open': (r) => <PendingMoneyPage key={r.params.tab || 'collect'} />,

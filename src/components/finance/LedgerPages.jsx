@@ -98,7 +98,7 @@ export function AllLedgers() {
             <EmptyRow colSpan={5}>No parties match.</EmptyRow>
           ) : (
             list.map((s) => (
-              <tr key={s.party.id} className="cursor-pointer hover:bg-[#F9FAFB]" onClick={() => navigate('ledgers/statement', { id: s.party.id })}>
+              <tr key={s.party.id} className="cursor-pointer hover:bg-[#F9FAFB]" onClick={() => navigate('ledgers/all', { id: s.party.id })}>
                 <Td>
                   <div className="font-medium text-[#111827]">{s.party.name}</div>
                   <div className="font-mono text-[12px] text-[#6B7280]">{s.party.code}</div>
@@ -150,7 +150,7 @@ function LedgerByType({ ledger }) {
   const all = useSummaries();
   const id = route.params.id;
   const [q, setQ] = useState('');
-  const path = 'ledgers/book';
+  const path = 'ledgers/all';
   const open = (extra = {}) => navigate(path, { tab: ledger, ...extra });
   const config = {
     contribution: {
@@ -238,12 +238,63 @@ function LedgerByType({ ledger }) {
   );
 }
 
+/**
+ * Party & Balances: the balances list, the two party accounts and the party
+ * statement together on one page. Pick a party (here or from any list) and
+ * everything below shows that party. It only reads figures; nothing is saved.
+ */
+export function PartyBalancesPage() {
+  const { route, navigate, books, fmt } = useFinance();
+  const id = route.params.id;
+  const heading = (text) => <h2 className="px-1 pt-2 text-[15px] font-semibold text-[#111827]">{text}</h2>;
+  if (!id) {
+    return (
+      <PageStack>
+        <AllLedgers />
+        {heading('Party accounts')}
+        <LedgerByType key="contribution" ledger="contribution" />
+        <LedgerByType key="credit" ledger="credit" />
+        {heading('Party statement')}
+        <PartyPicker label="Choose a party" value="" onPick={(pid) => navigate('ledgers/all', { id: pid })} compact />
+        <EmptyState title="Choose a party">The statement lists every record with each account’s balance after it.</EmptyState>
+      </PageStack>
+    );
+  }
+  const s = books.parties.get(id);
+  return (
+    <PageStack>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <PartyPicker label="Party" value={id} onPick={(pid) => navigate('ledgers/all', { id: pid })} compact />
+        <button type="button" className={buttonSecondary} onClick={() => navigate('ledgers/all')}>
+          All parties
+        </button>
+      </div>
+      {!s ? (
+        <EmptyState title="That party is not there any more">Choose another party above.</EmptyState>
+      ) : (
+        <>
+          <FigureGrid>
+            <FigureCard label="We have to get" value={fmt.money(add(s.contribution.opening, s.contribution.charges))} />
+            <FigureCard label="Party has given" value={fmt.money(s.contribution.received)} tone="in" />
+            <FigureCard label="Still to come" value={fmt.money(maxMoney(s.contribution.outstanding, 0))} tone={s.contribution.outstanding > 0 ? 'out' : undefined} />
+            <FigureCard label="We have to return" value={fmt.money(s.totalCredit)} tone={s.totalCredit > 0 ? 'credit' : undefined} />
+          </FigureGrid>
+          <LedgerTable key={`c-${id}`} partyId={id} />
+          <CreditLedger key={`r-${id}`} partyId={id} />
+          {heading('Party statement')}
+          <PartyStatement key={`s-${id}`} partyId={id} />
+        </>
+      )}
+    </PageStack>
+  );
+}
+
 export function StatementPage() {
   const { route, navigate } = useFinance();
   const id = route.params.id;
   return (
     <PageStack>
-      <PartyPicker label="Party" value={id} onPick={(pid) => navigate('ledgers/statement', { id: pid })} compact />
+      <PartyPicker label="Party" value={id} onPick={(pid) => navigate('ledgers/all', { id: pid })} compact />
       {id ? <PartyStatement key={id} partyId={id} /> : <EmptyState title="Choose a party">The statement lists every record with each account’s balance after it.</EmptyState>}
     </PageStack>
   );
@@ -278,7 +329,7 @@ export function CreditList({ onlyAvailable = true }) {
           <EmptyRow colSpan={7}>No credits.</EmptyRow>
         ) : (
           rows.map((c) => (
-            <tr key={c.id} className="cursor-pointer hover:bg-[#F9FAFB]" onClick={() => navigate('ledgers/credit', { id: c.party.id })}>
+            <tr key={c.id} className="cursor-pointer hover:bg-[#F9FAFB]" onClick={() => navigate('ledgers/all', { id: c.party.id })}>
               <Td>{fmt.date(c.date)}</Td>
               <Td>{c.party.name}</Td>
               <Td>
