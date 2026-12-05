@@ -463,19 +463,19 @@ function GroupResult({ sel, onParty }) {
     totalRow: ['Total', fmt.money(sum(data.members, (m) => m.contributionDue)), fmt.money(sum(data.members, (m) => m.paid)), fmt.money(s.memberOutstanding), fmt.money(s.totalCredits)],
   };
   const groupSteps = [
-    { label: 'Old balance', amount: s.openingContribution, op: 'start', tone: 'neutral' },
-    { label: 'New amount', amount: s.contributionCharges, op: 'add', tone: 'info' },
-    { label: 'Received from members', amount: s.contributionsReceived, op: 'sub', tone: 'in' },
+    { label: 'Old balance', amount: s.openingContribution, op: 'start', tone: 'neutral', note: 'We had to get this before' },
+    { label: 'New amount (we gave)', amount: s.contributionCharges, op: 'add', tone: 'info', note: 'Given by us, added on top' },
+    { label: 'Received back', amount: s.contributionsReceived, op: 'sub', tone: 'in', note: 'Cash the members gave back to us' },
     ...(s.groupPool ? [{ label: 'Group receipt (not yet split)', amount: s.groupPool, op: 'sub', tone: 'pending', note: 'Split among parties pending' }] : []),
-    { label: 'Gross outstanding', amount: s.grossOutstanding, op: 'total', tone: 'out' },
+    { label: 'Still to come', amount: s.grossOutstanding, op: 'total', tone: 'out', note: 'Still left to get' },
   ];
   return (
     <PageStack>
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-6">
         <FigureCard label="Selected parties" value={String(s.count)} />
         <FigureCard label="Old balance" value={fmt.money(s.openingContribution)} />
-        <FigureCard label="New amount" value={fmt.money(s.contributionCharges)} />
-        <FigureCard label="Received" value={fmt.money(s.contributionsReceived)} tone="in" />
+        <FigureCard label="New amount (we gave)" value={fmt.money(s.contributionCharges)} />
+        <FigureCard label="Received back" value={fmt.money(s.contributionsReceived)} tone="in" />
         <FigureCard label="Total still to come" value={fmt.money(s.grossOutstanding)} tone="out" hint={s.groupPool ? `After ${fmt.money(s.groupPool)} not yet split group receipt` : undefined} />
         <FigureCard label="We have to return" value={fmt.money(s.totalCredits)} tone="credit" />
         <FigureCard label="Cash received" value={fmt.money(s.cashReceived)} tone="in" />
@@ -608,7 +608,7 @@ export function ContributionVisualPage() {
             caption={`Received includes ${fmt.money(books.totals.groupPoolTotal)} of group receipts not yet split to members.`}
           />
         }
-        chart={<HBarChart rows={rows.map((s) => ({ key: s.party.id, label: s.party.name, paid: s.contribution.applied, outstanding: maxMoney(s.contribution.outstanding, 0) }))} parts={[{ key: 'paid', label: 'Received', color: SERIES.in }, { key: 'outstanding', label: 'Still to come', color: SERIES.out }]} onSelect={(r) => navigate('ledgers/contribution', { id: r.key })} />}
+        chart={<HBarChart rows={rows.map((s) => ({ key: s.party.id, label: s.party.name, paid: s.contribution.applied, outstanding: maxMoney(s.contribution.outstanding, 0) }))} parts={[{ key: 'paid', label: 'Received back', color: SERIES.in }, { key: 'outstanding', label: 'Still to come', color: SERIES.out }]} onSelect={(r) => navigate('ledgers/contribution', { id: r.key })} />}
         table={
           <Table head={<><Th mobile="wide">Party</Th><Th align="right">Due</Th><Th align="right">Received</Th><Th align="right">Still to come</Th><Th align="right">We have to return</Th></>}>
             {rows.map((s) => (
@@ -675,7 +675,7 @@ export function SettlementVisualPage() {
         <StepFlowDiagram
           title="Finish settle-up"
           steps={[
-            { label: 'We have to get', amount: sum(list, (x) => x.pos.contributionReceivable), op: 'start', tone: 'out' },
+            { label: 'We have to get', amount: sum(list, (x) => x.pos.contributionReceivable), op: 'start', tone: 'out', note: 'Still left to get from the parties' },
             { label: 'Total to collect', amount: collect, op: 'total', tone: 'out' },
           ]}
           branch={[

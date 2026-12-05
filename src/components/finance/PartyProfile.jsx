@@ -540,11 +540,11 @@ function CreditActionDialog({ partyId, action, onClose, onDone, run }) {
 
 export function contributionSteps(sum1, txIdsFor) {
   return [
-    { label: 'Old balance', amount: sum1.openingContributionDue, op: 'start', tone: 'neutral' },
-    { label: 'New amount', amount: sum1.contributionCharges, op: 'add', tone: 'info', txIds: txIdsFor?.('charge') },
-    { label: 'Received', amount: sum1.contributionApplied, op: 'sub', tone: 'in', txIds: txIdsFor?.('received') },
-    { label: 'Correction', amount: sum1.contributionAdjusted, op: 'sub', tone: 'neutral' },
-    { label: 'Still to come', amount: sum1.contributionOutstanding, op: 'total', tone: 'out' },
+    { label: 'Old balance', amount: sum1.openingContributionDue, op: 'start', tone: 'neutral', note: 'We had to get this before' },
+    { label: 'New amount (we gave)', amount: sum1.contributionCharges, op: 'add', tone: 'info', note: 'Given by us, added on top', txIds: txIdsFor?.('charge') },
+    { label: 'Received back', amount: sum1.contributionApplied, op: 'sub', tone: 'in', note: 'Cash the party gave back to us', txIds: txIdsFor?.('received') },
+    { label: 'Correction', amount: sum1.contributionAdjusted, op: 'sub', tone: 'neutral', note: 'Reduced after approval' },
+    { label: 'Still to come', amount: sum1.contributionOutstanding, op: 'total', tone: 'out', note: 'Still left to get from the party' },
   ];
 }
 
@@ -569,7 +569,7 @@ export function PartyDiagrams({ partyId, viz }) {
         <Panel>
           <PanelHeader title="We have to get flow" />
           <PanelBody>
-            <StepFlowDiagram title={`We have to get flow — ${s.party.name}`} steps={steps} branch={credits} onStepClick={(st) => openIds(st.txIds)} caption="Old balance + new amount − received − correction = still to come. Anything paid above what was due moves to We have to return." />
+            <StepFlowDiagram title={`We have to get flow — ${s.party.name}`} steps={steps} branch={credits} onStepClick={(st) => openIds(st.txIds)} caption="Old balance + new amount (we gave) − received back − correction = still to come. Anything paid above what was due moves to We have to return." />
           </PanelBody>
         </Panel>
       </div>
@@ -623,7 +623,7 @@ export function SettlementBreakdown({ partyId, onOpen }) {
         <StepFlowDiagram
           title={`Settle-up — ${s.party.name}`}
           steps={[
-            { label: 'We have to get', amount: pos.contributionReceivable, op: 'start', tone: 'out' },
+            { label: 'We have to get', amount: pos.contributionReceivable, op: 'start', tone: 'out', note: 'Still left to get from the party' },
             { label: 'Amount to collect', amount: pos.collect, op: 'total', tone: 'out' },
           ]}
           branch={[

@@ -10,7 +10,7 @@ import { allocationsOf, calculateSettlement, isLedgerEffective, unallocatedOf } 
 import { CATEGORY_LABELS, monthKey } from './format.js';
 
 export const FLOW_STYLES = {
-  contribution: { label: 'Received', color: '#047857', dash: '' },
+  contribution: { label: 'Received back', color: '#047857', dash: '' },
   advance_return: { label: 'Advance returned', color: '#0E7490', dash: '' },
   other_in: { label: 'Other receipt', color: '#4D7C0F', dash: '4 3' },
   advance: { label: 'Advance given', color: '#B91C1C', dash: '' },
