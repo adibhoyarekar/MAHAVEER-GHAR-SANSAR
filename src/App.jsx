@@ -3,6 +3,7 @@ import { Download, ShieldAlert } from 'lucide-react';
 import { BrandHeader } from './components/BrandHeader';
 import { SignInForm } from './components/SignInForm';
 import { RegisterForm } from './components/RegisterForm';
+import { UpdateBanner } from './components/UpdateBanner.jsx';
 import { FinanceProvider } from './finance/FinanceContext.jsx';
 import { FinanceShell } from './components/finance/FinanceShell.jsx';
 import { loadOwnerEmail, loadRequests, loadUsers, resolveAccess, saveOwnerEmail, saveRequests } from './finance/permissions.js';
@@ -32,7 +33,7 @@ function displayName(email, record) {
   return local.map((p) => p.charAt(0).toUpperCase() + p.slice(1).toLowerCase()).join(' ') || email;
 }
 
-export default function App() {
+function AppContent() {
   const [mode, setMode] = useState('signin');
   const [session, setSession] = useState(loadSession);
   const [requests, setRequests] = useState(loadRequests);
@@ -177,5 +178,14 @@ function AuthFrame({ children, installPrompt, onInstallClick }) {
       </main>
       <footer className="mx-auto w-full max-w-md text-center text-xs text-[#9CA3AF]">LedgerFlow · cash books</footer>
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <>
+      <AppContent />
+      <UpdateBanner />
+    </>
   );
 }

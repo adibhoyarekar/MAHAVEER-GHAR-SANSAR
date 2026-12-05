@@ -90,8 +90,9 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['icon.svg', 'pwa-192x192.png', 'pwa-512x512.png'],
+      workbox: { globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'] },
       manifest: {
         name: 'LedgerFlow — Accounting ERP',
         short_name: 'LedgerFlow',
