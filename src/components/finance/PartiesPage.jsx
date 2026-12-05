@@ -223,7 +223,7 @@ export function PartyForm({ partyId }) {
   const { state, books, fmt, run, navigate, isAdmin, can } = useFinance();
   const existing = partyId ? state.parties.find((p) => p.id === partyId) : null;
   const uid = useId();
-  const [form, setForm] = useState(() => (existing ? { ...EMPTY_PARTY, ...existing, groupId: existing.groupId || '', advanceLimit: existing.advanceLimit ?? '', openingChangeReason: '' } : { ...EMPTY_PARTY, code: nextCode(state.parties), effectiveDate: new Date().toISOString().slice(0, 10) }));
+  const [form, setForm] = useState(() => (existing ? { ...EMPTY_PARTY, ...existing, type: PARTY_TYPES.includes(existing.type) ? existing.type : existing.type === 'Group' ? 'Business' : 'Individual', groupId: existing.groupId || '', advanceLimit: existing.advanceLimit ?? '', openingChangeReason: '' } : { ...EMPTY_PARTY, code: nextCode(state.parties), effectiveDate: new Date().toISOString().slice(0, 10) }));
   const [errors, setErrors] = useState([]);
   const { busy, submit } = useSubmit();
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));

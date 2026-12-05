@@ -93,7 +93,7 @@ export const FIELD_MAPPING = [
 
 function mapPartyType(t) {
   if (t === 'Customer' || t === 'Supplier') return 'Business';
-  return 'Other';
+  return 'Individual';
 }
 
 function suggestionFor(voucher) {
