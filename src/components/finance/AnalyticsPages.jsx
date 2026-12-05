@@ -148,19 +148,26 @@ function useOpeners() {
 /* ------------------------------------------------------------------ */
 
 /** The company money flow: cash in and out, the flow chart, monthly chart and table. Also used for one party or group. */
-function MoneyFlowSection({ f, title = 'Company money flow' }) {
+function MoneyFlowSection({ f, partyIds = null, title = 'Company money flow' }) {
   const { state, books, fmt } = useFinance();
   const { openIds, openNode } = useOpeners();
   const flow = useMemo(() => generateCashFlowData(state, books, f), [state, books, f]);
   const fl = filterText(f, state, fmt);
   const monthly = monthlyCash(state, f);
+  const ids = partyIds || [...books.parties.keys()];
+  const left = ids.map((pid) => books.parties.get(pid) && calculateSettlement(books, pid)).filter(Boolean);
+  // Overall uses the same company totals as the Dashboard and Party & Balances; a party or group sums its own settle-up positions.
+  const toGet = partyIds ? sum(left, (x) => x.amountToCollect) : books.totals.grossContributionReceivable;
+  const toReturn = partyIds ? sum(left, (x) => x.amountToPay) : books.totals.totalCredits;
   return (
     <>
-      <FigureGrid>
+      <FigureGrid wide>
         <FigureCard label="Cash in (filtered)" value={fmt.money(flow.totalIn)} tone="in" />
         <FigureCard label="Cash out (filtered)" value={fmt.money(flow.totalOut)} tone="out" />
         <FigureCard label="Parties in this flow" value={String(flow.nodes.length)} hint="Parties and groups cash moved with" />
         <FigureCard label="Cash in hand today" value={fmt.money(books.totals.currentCash)} />
+        <FigureCard label="We have to get" value={fmt.money(toGet)} tone="out" hint="Today, after every entry" />
+        <FigureCard label="We have to return" value={fmt.money(toReturn)} tone="credit" hint="Today, after every entry" />
       </FigureGrid>
       <ViewSwitch
         title={title}
@@ -306,7 +313,7 @@ export function VisualDashboardPage() {
       )}
       {(party || (group && members.length > 0)) && (
         <>
-          <MoneyFlowSection f={scope} title={`Money flow — ${party ? party.party.name : group.name}`} />
+          <MoneyFlowSection f={scope} partyIds={party ? [id] : members} title={`Money flow — ${party ? party.party.name : group.name}`} />
           <TimelinePage bare filters={scope} />
           <LeftSummary partyIds={party ? [id] : members} onParty={(pid) => navigate('visual/dashboard', { kind: 'party', id: pid })} />
         </>

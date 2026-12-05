@@ -7,7 +7,7 @@ import { useFinance } from '../../finance/FinanceContext.jsx';
 import { calculateSettlement } from '../../finance/engine.js';
 import { todayIso } from '../../finance/format.js';
 import { sum } from '../../finance/money.js';
-import { FigureCard, FigureGrid, FormField, Money, Panel, PanelBody, PanelHeader, Table, Td, Th, controlClass } from './kit.jsx';
+import { FormField, Money, Panel, PanelBody, PanelHeader, Table, Td, Th, controlClass } from './kit.jsx';
 
 const PERIODS = [
   { id: 'all', label: 'All time' },
@@ -60,35 +60,28 @@ export function usePeriod() {
   return { from, to, control };
 }
 
-/** What is left today: how much we have to get and how much we have to return. */
+/** Party by party: how much we have to get and return (shown for several parties; the totals sit with the flow figures). */
 export function LeftSummary({ partyIds, onParty }) {
-  const { books, fmt } = useFinance();
+  const { books } = useFinance();
   const rows = partyIds.map((id) => ({ s: books.parties.get(id), pos: calculateSettlement(books, id) })).filter((x) => x.s);
-  const get = sum(rows, (x) => x.pos.amountToCollect);
-  const give = sum(rows, (x) => x.pos.amountToPay);
+  if (rows.length < 2) return null;
   return (
     <Panel>
-      <PanelHeader title="What is left" description="Today, after every entry." />
-      <PanelBody className="space-y-4">
-        <FigureGrid>
-          <FigureCard label="We have to get" value={fmt.money(get)} tone="out" />
-          <FigureCard label="We have to return" value={fmt.money(give)} tone="credit" />
-        </FigureGrid>
-        {rows.length > 1 && (
-          <Table head={<><Th mobile="wide">Party</Th><Th align="right">We have to get</Th><Th align="right">We have to return</Th></>}>
-            {rows.map((x) => (
-              <tr key={x.s.party.id} className={onParty ? 'cursor-pointer hover:bg-[#F9FAFB]' : ''} onClick={() => onParty?.(x.s.party.id)}>
-                <Td>{x.s.party.name}</Td>
-                <Td align="right">
-                  <Money value={x.pos.amountToCollect} tone={x.pos.amountToCollect ? 'out' : undefined} />
-                </Td>
-                <Td align="right">
-                  <Money value={x.pos.amountToPay} tone={x.pos.amountToPay ? 'credit' : undefined} />
-                </Td>
-              </tr>
-            ))}
-          </Table>
-        )}
+      <PanelHeader title="What is left, party by party" description="Today, after every entry." />
+      <PanelBody>
+        <Table head={<><Th mobile="wide">Party</Th><Th align="right">We have to get</Th><Th align="right">We have to return</Th></>}>
+          {rows.map((x) => (
+            <tr key={x.s.party.id} className={onParty ? 'cursor-pointer hover:bg-[#F9FAFB]' : ''} onClick={() => onParty?.(x.s.party.id)}>
+              <Td>{x.s.party.name}</Td>
+              <Td align="right">
+                <Money value={x.pos.amountToCollect} tone={x.pos.amountToCollect ? 'out' : undefined} />
+              </Td>
+              <Td align="right">
+                <Money value={x.pos.amountToPay} tone={x.pos.amountToPay ? 'credit' : undefined} />
+              </Td>
+            </tr>
+          ))}
+        </Table>
       </PanelBody>
     </Panel>
   );
