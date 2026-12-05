@@ -160,6 +160,13 @@ export function Dashboard({ period: startPeriod }) {
           <RefreshCw className="h-4 w-4" /> <span className="hidden sm:inline">Refresh</span>
         </button>
       </div>
+      {canEnterCash && (
+        <div className="flex justify-end sm:hidden">
+          <button type="button" className={`${buttonPrimary} whitespace-nowrap`} onClick={() => navigate('cash/new')}>
+            <Plus className="h-4 w-4" /> New cash entry
+          </button>
+        </div>
+      )}
       {custom && (
         <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
           <FormField label="From" htmlFor="db-from">
