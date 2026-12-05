@@ -38,7 +38,8 @@ import {
 import { BarChart, HBarChart, SERIES } from './charts.jsx';
 import { MoneyFlowDiagram, RelationshipDiagram, SankeyDiagram, StepFlowDiagram, TimelineDiagram, WaterfallDiagram } from './diagrams.jsx';
 import { PartyPicker } from './PartiesPage.jsx';
-import { PartyDiagrams, PartyStatement, contributionSteps } from './PartyProfile.jsx';
+import { PartyDiagrams, contributionSteps } from './PartyProfile.jsx';
+import { StatementFlow, usePeriod } from './StatementFlow.jsx';
 
 /* ---- shared filter bar ---- */
 
@@ -165,7 +166,7 @@ export function AnalyticsOverview() {
       <FigureGrid>
         <FigureCard label="Cash in (filtered)" value={fmt.money(flow.totalIn)} tone="in" />
         <FigureCard label="Cash out (filtered)" value={fmt.money(flow.totalOut)} tone="out" />
-        <FigureCard label="Other side" value={String(flow.nodes.length)} />
+        <FigureCard label="Parties in this flow" value={String(flow.nodes.length)} hint="Parties and groups cash moved with" />
         <FigureCard label="Cash in hand today" value={fmt.money(books.totals.currentCash)} />
       </FigureGrid>
       <ViewSwitch
@@ -308,9 +309,8 @@ export function VisualDashboardPage() {
   const people = names(state.parties.filter((p) => (kind === 'individual' ? p.type === 'Individual' : p.type !== 'Individual')));
   const group = kind === 'group' ? state.groups.find((g) => g.id === id) : null;
   const party = kind === 'individual' || kind === 'party' ? books.parties.get(id) : null;
-  const viz = useMemo(() => (party ? generatePartyVisualizationData(state, books, id) : null), [state, books, id, party]);
   const members = group ? state.parties.filter((p) => p.groupId === group.id).map((p) => p.id) : [];
-  const pos = party ? calculateSettlement(books, id) : null;
+  const period = usePeriod();
   return (
     <PageStack>
       <Panel>
@@ -330,6 +330,7 @@ export function VisualDashboardPage() {
               </select>
             </FormField>
           )}
+          {kind !== 'overall' && period.control}
         </PanelBody>
       </Panel>
       {kind === 'overall' && (
@@ -338,22 +339,18 @@ export function VisualDashboardPage() {
           <TimelinePage bare />
         </>
       )}
-      {party && viz && (
-        <>
-          <PartyDiagrams partyId={id} viz={viz} showSettle={false} />
-          <PartyStatement partyId={id} />
-          <Panel>
-            <PanelHeader title={`${party.party.name} — what is left`} />
-            <PanelBody>
-              <FigureGrid>
-                <FigureCard label="We have to get" value={fmt.money(pos.amountToCollect)} tone="out" />
-                <FigureCard label="We have to return" value={fmt.money(pos.amountToPay)} tone="credit" />
-              </FigureGrid>
-            </PanelBody>
-          </Panel>
-        </>
+      {(party || (group && members.length > 0)) && (
+        <StatementFlow
+          key={`${kind}-${id}-${period.from}-${period.to}`}
+          title={party ? party.party.name : group.name}
+          partyIds={party ? [id] : members}
+          from={period.from}
+          to={period.to}
+          onOpenEntries={(ids) => navigate('cash/all', ids.length === 1 ? { tx: ids[0] } : { ids: ids.join(',') })}
+          onParty={(pid) => navigate('visual/dashboard', { kind: 'party', id: pid })}
+        />
       )}
-      {kind === 'group' && group && (members.length ? <GroupResult key={group.id} sel={{ ...DEFAULT_FORM, name: group.name, partyIds: members, groupId: group.id }} onParty={(pid) => navigate('visual/dashboard', { kind: 'party', id: pid })} /> : <EmptyState title="No parties in this group yet">Add parties to the group in Party Management to see its flow.</EmptyState>)}
+      {group && members.length === 0 && <EmptyState title="No parties in this group yet">Add parties to the group in Party Management to see its flow.</EmptyState>}
       {kind !== 'overall' && !(party || group) && <EmptyState title="Choose a name">Pick the name above to see the flow, statement and what is left.</EmptyState>}
     </PageStack>
   );
