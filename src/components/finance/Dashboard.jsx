@@ -17,7 +17,7 @@ import { ConfirmDialog, FigureCard, FormField, Notice, PageStack, Panel, PanelBo
 import { BarChart, DonutChart, HBarChart, LineChart, SERIES, paletteColor } from './charts.jsx';
 
 const chip = (on) =>
-  `shrink-0 rounded-full border px-3.5 py-1.5 text-[12.5px] font-semibold transition ${on ? 'border-[#0F3D2E] bg-[#0F3D2E] text-white' : 'border-[#D1D5DB] bg-white text-[#374151] hover:border-[#9CA3AF]'}`;
+  `shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[12.5px] font-semibold transition max-sm:rounded-lg max-sm:px-1 max-sm:py-2 max-sm:text-[12px] ${on ? 'border-[#0F3D2E] bg-[#0F3D2E] text-white' : 'border-[#D1D5DB] bg-white text-[#374151] hover:border-[#9CA3AF] max-sm:border-transparent max-sm:bg-transparent'}`;
 
 export function Dashboard({ period: startPeriod }) {
   const { state, books, fmt, navigate, reload, isAdmin, actor, replaceState, can, run } = useFinance();
@@ -123,7 +123,7 @@ export function Dashboard({ period: startPeriod }) {
   return (
     <PageStack>
       {canEnterCash && (
-        <div className="flex justify-end">
+        <div className="flex justify-end max-sm:hidden">
           <button type="button" className={`${buttonPrimary} whitespace-nowrap`} onClick={() => navigate('cash/new')}>
             <Plus className="h-4 w-4" /> New cash entry
           </button>
@@ -138,7 +138,7 @@ export function Dashboard({ period: startPeriod }) {
         </Notice>
       )}
       <div className="flex items-center gap-2">
-        <div className="flex min-w-0 flex-1 flex-wrap gap-1.5" role="group" aria-label="Period">
+        <div className="grid min-w-0 flex-1 grid-cols-4 gap-1 rounded-xl bg-[#F3F4F6] p-1 sm:flex sm:flex-wrap sm:gap-1.5 sm:bg-transparent sm:p-0" role="group" aria-label="Period">
           {[
             ['all', 'Overall', { from: '', to: '' }],
             ['today', 'Today', { from: today, to: today }],
@@ -152,7 +152,8 @@ export function Dashboard({ period: startPeriod }) {
             );
           })}
           <button type="button" aria-pressed={custom} className={chip(custom)} onClick={() => setCustom(true)}>
-            Custom dates
+            <span className="sm:hidden">Custom</span>
+            <span className="max-sm:hidden">Custom dates</span>
           </button>
         </div>
         <button type="button" className={`${buttonSecondary} !px-2.5 sm:!px-4`} onClick={refresh} aria-label="Refresh">

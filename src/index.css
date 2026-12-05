@@ -90,6 +90,19 @@
   .lf-table.lf-stack tbody > tr > td:not([data-label])::before {
     display: none;
   }
+  /* The first cell is the card's title: bold, full width, no label, with a
+     thin rule under it so the figures below read as its details. */
+  .lf-table.lf-stack tbody > tr > td:first-child:not([colspan]):not([data-mobile='hide']) {
+    grid-column: 1 / -1;
+    padding-bottom: 0.55rem !important;
+    border-bottom: 1px solid #eef0ee;
+    font-size: 14px;
+    font-weight: 600;
+    color: #111827;
+  }
+  .lf-table.lf-stack tbody > tr > td:first-child:not([colspan]):not([data-mobile='hide'])::before {
+    display: none;
+  }
   .lf-table.lf-stack tbody > tr > td[data-mobile='hide'],
   .lf-table.lf-stack tbody > tr > td[data-mobile='empty'] {
     display: none;
