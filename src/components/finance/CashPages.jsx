@@ -49,7 +49,7 @@ export function CompanyCashPage() {
         Every receipt and payment goes through this one cash account. There are no bank, UPI or cheque accounts.
       </Notice>
       <FigureGrid>
-        <FigureCard label="Cash at start" value={fmt.money(t.openingCash)} hint={state.config.openingCashDate ? `As on ${fmt.date(state.config.openingCashDate)}` : 'Set in Administration'} />
+        <FigureCard label="Cash at start" value={fmt.money(t.openingCash)} hint={state.config.openingCashDate ? `As on ${fmt.date(state.config.openingCashDate)}` : 'Set in Import & Export'} />
         <FigureCard label="Cash received" value={fmt.money(t.cashReceived)} tone="in" onClick={() => navigate('cash/received')} />
         <FigureCard label="Cash paid" value={fmt.money(t.cashPaid)} tone="out" onClick={() => navigate('cash/paid')} />
         <FigureCard label="Cash at end" value={fmt.money(t.currentCash)} onClick={() => navigate('cashmgmt/book')} />

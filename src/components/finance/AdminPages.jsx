@@ -12,7 +12,6 @@ import { useFinance } from '../../finance/FinanceContext.jsx';
 import * as svc from '../../finance/service.js';
 import { calculateSettlement } from '../../finance/engine.js';
 import { ACCESS_MODES, ADMIN_ONLY, PERMISSIONS, ROLES, ROLE_SUGGESTIONS, VIEW_ONLY } from '../../finance/permissions.js';
-import { DEFAULT_PREFIXES } from '../../finance/constants.js';
 import { DATE_FORMATS, DECIMAL_OPTIONS, FINANCIAL_YEAR_STARTS } from '../../utils/settingsStorage.js';
 import { readSpreadsheetFile } from '../../utils/importExcel.js';
 import { buildMultiSheetXlsx, downloadBytes } from '../../utils/exportExcel.js';
@@ -381,63 +380,41 @@ function makePreview(form) {
   return `${d} · ₹${n}`;
 }
 
-export function VoucherSettingsPage() {
+/** Company cash in hand at the start of the books. Lives at the top of Import & Export, with the other "first-time set-up" tools. */
+function OpeningCashPanel() {
   const { state, books, fmt, run, isAdmin } = useFinance();
-  const [prefixes, setPrefixes] = useState(state.config.prefixes);
   const [opening, setOpening] = useState({ amount: String(state.config.openingCash ?? 0), date: state.config.openingCashDate || todayIso(), reason: '' });
   const [errors, setErrors] = useState([]);
   const [msg, setMsg] = useState('');
-  const labels = { cashReceived: 'Cash received', cashPaid: 'Cash paid', contributionDue: 'New amount', adjustment: 'Adjustment', reversal: 'Reversal', settlement: 'Settlement' };
   const hasCash = books.cashBook.length > 0;
   return (
-    <PageStack>
-      <FormErrors errors={errors} />
-      {msg && <Notice tone="success" title={msg} onClose={() => setMsg('')} />}
-      <Panel>
-        <PanelHeader title="Entry numbering" description="Prefixes for new entries. Existing entry numbers never change." />
-        <PanelBody className="space-y-4">
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-            {Object.keys(DEFAULT_PREFIXES).map((k) => (
-              <FormField key={k} label={labels[k] || k} htmlFor={`vp-${k}`} hint={`Next: ${svc.nextVoucherNo({ ...state, config: { ...state.config, prefixes: { ...state.config.prefixes, [k]: prefixes[k] } } }, k)}`}>
-                <input id={`vp-${k}`} value={prefixes[k] || ''} onChange={(e) => setPrefixes({ ...prefixes, [k]: e.target.value.toUpperCase() })} className={controlClass} disabled={!isAdmin} />
-              </FormField>
-            ))}
-          </div>
-          {isAdmin && (
-            <div className="flex justify-end">
-              <button type="button" className={buttonPrimary} onClick={() => { const r = run(svc.setVoucherPrefixes, prefixes); if (!r.ok) return setErrors(r.errors); setErrors([]); setMsg('Entry prefixes saved.'); }}>
-                Save prefixes
-              </button>
-            </div>
-          )}
-        </PanelBody>
-      </Panel>
-      <Panel>
-        <PanelHeader title="Cash at start" description={`Company Cash in Hand at the start of the books. Current cash: ${fmt.money(books.totals.currentCash)}.`} />
-        <PanelBody className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <FormField label="Cash at start (₹)" htmlFor="oc-amt">
-              <input id="oc-amt" inputMode="decimal" value={opening.amount} onChange={(e) => setOpening({ ...opening, amount: e.target.value })} className={controlClass} disabled={!isAdmin} />
+    <Panel>
+      <PanelHeader title="Cash at start" description={`Cash in hand at the start of the books (before any entry). Cash in hand now: ${fmt.money(books.totals.currentCash)}.${isAdmin ? '' : ' Only the Admin can change this.'}`} />
+      <PanelBody className="space-y-4">
+        <FormErrors errors={errors} />
+        {msg && <Notice tone="success" title={msg} onClose={() => setMsg('')} />}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <FormField label="Cash at start (₹)" htmlFor="oc-amt">
+            <input id="oc-amt" inputMode="decimal" value={opening.amount} onChange={(e) => setOpening({ ...opening, amount: e.target.value })} className={controlClass} disabled={!isAdmin} />
+          </FormField>
+          <FormField label="As on" htmlFor="oc-date">
+            <input id="oc-date" type="date" value={opening.date} onChange={(e) => setOpening({ ...opening, date: e.target.value })} className={controlClass} disabled={!isAdmin} />
+          </FormField>
+          {hasCash && (
+            <FormField label="Reason (required — cash entries exist)" htmlFor="oc-reason">
+              <input id="oc-reason" value={opening.reason} onChange={(e) => setOpening({ ...opening, reason: e.target.value })} className={controlClass} disabled={!isAdmin} />
             </FormField>
-            <FormField label="As on" htmlFor="oc-date">
-              <input id="oc-date" type="date" value={opening.date} onChange={(e) => setOpening({ ...opening, date: e.target.value })} className={controlClass} disabled={!isAdmin} />
-            </FormField>
-            {hasCash && (
-              <FormField label="Reason (required — cash records exist)" htmlFor="oc-reason">
-                <input id="oc-reason" value={opening.reason} onChange={(e) => setOpening({ ...opening, reason: e.target.value })} className={controlClass} disabled={!isAdmin} />
-              </FormField>
-            )}
-          </div>
-          {isAdmin && (
-            <div className="flex justify-end">
-              <button type="button" className={buttonPrimary} onClick={() => { const r = run(svc.setOpeningCash, opening); if (!r.ok) return setErrors(r.errors); setErrors([]); setMsg('Cash at start saved. All balances were recalculated.'); }}>
-                Save opening cash
-              </button>
-            </div>
           )}
-        </PanelBody>
-      </Panel>
-    </PageStack>
+        </div>
+        {isAdmin && (
+          <div className="flex justify-end">
+            <button type="button" className={buttonPrimary} onClick={() => { const r = run(svc.setOpeningCash, opening); if (!r.ok) return setErrors(r.errors); setErrors([]); setMsg('Cash at start saved. All balances were recalculated.'); }}>
+              Save cash at start
+            </button>
+          </div>
+        )}
+      </PanelBody>
+    </Panel>
   );
 }
 
@@ -668,6 +645,7 @@ export function ImportExportPage() {
   return (
     <PageStack>
       {error && <Notice tone="error" title={error} onClose={() => setError('')} />}
+      <OpeningCashPanel />
       {can('importRecords') && (
         <Panel>
           <PanelHeader title="Import" description="Choose an Excel (.xlsx) or CSV file. If its column names match ours, they are matched automatically and you go straight to the preview. Nothing is saved until you confirm, and nothing is ever saved twice." />
