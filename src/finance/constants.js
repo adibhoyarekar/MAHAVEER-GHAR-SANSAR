@@ -63,7 +63,7 @@ export const OPEN_SETTLEMENT_STATUSES = [
   'Partially Settled',
 ];
 
-export const PARTY_TYPES = ['Individual', 'Business', 'Group', 'Other'];
+export const PARTY_TYPES = ['Individual', 'Business'];
 export const PARTY_STATUSES = ['Active', 'Inactive'];
 export const GROUP_TYPES = [
   { id: 'reporting', label: 'Reporting group' },
