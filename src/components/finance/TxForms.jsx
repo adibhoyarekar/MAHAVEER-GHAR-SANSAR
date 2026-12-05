@@ -11,7 +11,7 @@ import { useFinance } from '../../finance/FinanceContext.jsx';
 import * as svc from '../../finance/service.js';
 import { computeBooks } from '../../finance/engine.js';
 import { add, sub, sum, toPaise, parseAmount, maxMoney, minMoney } from '../../finance/money.js';
-import { PARTY_TYPES, FORM_CREDIT_TYPES } from '../../finance/constants.js';
+import { FORM_CREDIT_TYPES } from '../../finance/constants.js';
 import { todayIso, nowTime, CATEGORY_LABELS } from '../../finance/format.js';
 import {
   AttachmentField,
@@ -373,7 +373,7 @@ function QuickCashEntry({ fixedDirection, onSeveral, draft, onDone }) {
   const amount = amountOf(form.amount);
   const party = state.parties.find((p) => p.id === form.partyId);
   const summary = party ? books.parties.get(party.id) : null;
-  const parties = state.parties.filter((p) => !form.partyType || p.type === form.partyType);
+  const parties = state.parties;
   const financialGroups = state.groups.filter((g) => g.type === 'financial');
   const approvedSettlements = (state.settlements || []).filter((s) => ['Approved', 'Partially Settled'].includes(s.status));
 
@@ -461,27 +461,19 @@ function QuickCashEntry({ fixedDirection, onSeveral, draft, onDone }) {
               ) : (
                 showParty && (
                   <>
-                    <FormField label="Party type" htmlFor={`${uid}-pt`}>
-                      <select id={`${uid}-pt`} value={form.partyType} onChange={(e) => set({ partyType: e.target.value, partyId: '', newPartyName: '' })} className={controlClass}>
-                        <option value="">All types</option>
-                        {PARTY_TYPES.map((t) => (
-                          <option key={t}>{t}</option>
-                        ))}
-                      </select>
-                    </FormField>
                     <FormField
                       label="Party"
                       htmlFor={`${uid}-p`}
                       required={!(direction === 'in' ? form.receiptCategory === 'other' : ['expense', 'other'].includes(form.paymentCategory))}
                       error={fieldError(errors, 'partyId')}
-                      hint={form.newPartyName && !form.partyId ? `“${form.newPartyName}” will be saved as a new individual and shown in Party Management.` : direction === 'out' && ['expense', 'other'].includes(form.paymentCategory) ? 'Optional for expenses.' : party?.groupId ? `Group: ${state.groups.find((g) => g.id === party.groupId)?.name}` : form.partyType === 'Individual' ? 'Type a name to search. A new name can be added as an individual.' : 'Type a name or code to search.'}
+                      hint={form.newPartyName && !form.partyId ? `“${form.newPartyName}” will be saved as a new individual and shown in Party Management.` : direction === 'out' && ['expense', 'other'].includes(form.paymentCategory) ? 'Optional for expenses.' : party?.groupId ? `Group: ${state.groups.find((g) => g.id === party.groupId)?.name}` : 'Type a name to search. A new name is saved as an individual.'}
                     >
                       <PartySearchSelect
                         id={`${uid}-p`}
                         value={form.partyId}
                         newName={form.newPartyName}
                         onChange={(partyId) => set({ partyId, newPartyName: '' })}
-                        onCreateNew={form.partyType === 'Individual' && can('addParty') ? (name) => set({ partyId: '', newPartyName: name }) : undefined}
+                        onCreateNew={can('addParty') ? (name) => set({ partyId: '', newPartyName: name }) : undefined}
                         parties={parties}
                         error={fieldError(errors, 'partyId')}
                       />
