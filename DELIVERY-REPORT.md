@@ -71,7 +71,7 @@ The old `src/components/admin/*` views and old `src/utils/*` storage helpers are
 
 ## 5. New features created
 
-- Company Cash in Hand.
+- Company Cash.
 - Contribution, advance, credit and cash ledgers.
 - Reporting and financial groups.
 - Combined receipts and payments.
