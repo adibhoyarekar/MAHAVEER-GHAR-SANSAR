@@ -83,7 +83,7 @@ export function PartyProfile({ partyId, initialTab = 'statement' }) {
         <FigureCard label="Contribution paid" value={fmt.money(sum1.contributionPaid)} tone="in" />
         <FigureCard label="Contribution still unpaid" value={fmt.money(sum1.contributionOutstanding)} tone="out" onClick={() => setTab('contribution')} />
         <FigureCard label="Extra contribution paid" value={fmt.money(sum1.contributionCredit)} tone="credit" onClick={() => setTab('credit')} />
-        <FigureCard label="Total to return" value={fmt.money(sum1.totalCredit)} tone="credit" hint={sum1.otherCredit ? `incl. ${fmt.money(sum1.otherCredit)} other approved` : undefined} onClick={() => setTab('credit')} />
+        <FigureCard label="Total we have to return" value={fmt.money(sum1.totalCredit)} tone="credit" hint={sum1.otherCredit ? `incl. ${fmt.money(sum1.otherCredit)} other approved` : undefined} onClick={() => setTab('credit')} />
       </FigureGrid>
       <Tabs
         value={tab}
@@ -91,7 +91,7 @@ export function PartyProfile({ partyId, initialTab = 'statement' }) {
         tabs={[
           { id: 'statement', label: 'Complete statement' },
           { id: 'contribution', label: 'Contribution account' },
-          { id: 'credit', label: 'To return account' },
+          { id: 'credit', label: 'We have to return account' },
           { id: 'visual', label: 'Diagrams' },
           { id: 'settlement', label: 'Settle-up' },
         ]}
@@ -169,7 +169,7 @@ export function PartyStatement({ partyId }) {
         ['Contribution unpaid at end', fmt.money(maxMoney(contributionPeriod.closing, 0))],
         ['Money available', fmt.money(s.totalCredit)],
       ],
-      columns: [{ label: 'Date' }, { label: 'Entry' }, { label: 'Account' }, { label: 'Category' }, { label: 'Description' }, { label: 'Cash in', align: 'right' }, { label: 'Cash out', align: 'right' }, { label: 'Non-cash', align: 'right' }, { label: 'Contribution unpaid after', align: 'right' }, { label: 'To return' }, { label: 'Status' }],
+      columns: [{ label: 'Date' }, { label: 'Entry' }, { label: 'Account' }, { label: 'Category' }, { label: 'Description' }, { label: 'Cash in', align: 'right' }, { label: 'Cash out', align: 'right' }, { label: 'Non-cash', align: 'right' }, { label: 'Contribution unpaid after', align: 'right' }, { label: 'We have to return' }, { label: 'Status' }],
       rows: rows.map((r) => [fmt.date(r.t.date), r.t.voucherNo, r.ledger, CATEGORY_LABELS[r.t.category] || r.t.category, r.t.description, r.cashIn ? fmt.money(r.cashIn) : '', r.cashOut ? fmt.money(r.cashOut) : '', !r.t.direction ? fmt.money(r.amount) : '', r.contributionAfter !== null ? fmt.money(maxMoney(r.contributionAfter, 0)) : '', r.creditNote, txStatus(r.t)]),
     },
     {
@@ -179,7 +179,7 @@ export function PartyStatement({ partyId }) {
       totalRow: ['', 'Closing', '', '', '', '', fmt.money(maxMoney(contributionPeriod.closing, 0))],
     },
     {
-      title: 'To return',
+      title: 'We have to return',
       columns: [{ label: 'Created' }, { label: 'Type' }, { label: 'Source' }, { label: 'Original', align: 'right' }, { label: 'Used', align: 'right' }, { label: 'Refunded', align: 'right' }, { label: 'Available', align: 'right' }, { label: 'Status' }],
       rows: s.credits.map((c) => [fmt.date(c.date), CREDIT_LABELS[c.type], c.sourceLabel, fmt.money(c.original), fmt.money(c.used), fmt.money(c.refunded), fmt.money(c.available), c.status]),
     },
@@ -208,7 +208,7 @@ export function PartyStatement({ partyId }) {
           <select id={`${uid}-l`} value={f.ledger} onChange={(e) => set({ ledger: e.target.value })} className={controlClass}>
             <option value="">All accounts</option>
             <option value="contribution">Contribution</option>
-            <option value="credit">To return</option>
+            <option value="credit">We have to return</option>
             <option value="cash">Other cash</option>
           </select>
         </FormField>
@@ -247,8 +247,8 @@ export function PartyStatement({ partyId }) {
               <Th mobile="wide">Description</Th>
               <Th align="right">Cash in</Th>
               <Th align="right">Cash out</Th>
-              <Th align="right">To collect</Th>
-              <Th>To return</Th>
+              <Th align="right">We have to get</Th>
+              <Th>We have to return</Th>
             </>
           }
         >
@@ -400,7 +400,7 @@ export function CreditLedger({ partyId }) {
       {msg && <Notice tone="success" title={msg} onClose={() => setMsg('')} />}
       <Panel>
         <PanelHeader
-          title="To return"
+          title="We have to return"
           description="Money the company owes this party, kept by type. A credit can be retained, refunded in cash, or (with Admin approval) used against this same party's own balance. It is never moved to another party."
           actions={
             isAdmin && (
@@ -413,7 +413,7 @@ export function CreditLedger({ partyId }) {
         <Table
           head={
             <>
-              <Th>To return</Th>
+              <Th>We have to return</Th>
               <Th>Type</Th>
               <Th>Source</Th>
               <Th align="right">Original</Th>
@@ -535,7 +535,7 @@ function CreditActionDialog({ partyId, action, onClose, onDone, run }) {
           {action.type === 'adjust' && (
             <FormField label="Against" htmlFor="ca-led">
               <select id="ca-led" value={form.toLedger} onChange={(e) => setForm({ ...form, toLedger: e.target.value })} className={controlClass}>
-                <option value="contribution">To collect</option>
+                <option value="contribution">We have to get</option>
               </select>
             </FormField>
           )}
@@ -637,7 +637,7 @@ export function SettlementBreakdown({ partyId, onOpen }) {
         <StepFlowDiagram
           title={`Settle-up — ${s.party.name}`}
           steps={[
-            { label: 'Contribution to collect', amount: pos.contributionReceivable, op: 'start', tone: 'out' },
+            { label: 'We have to get', amount: pos.contributionReceivable, op: 'start', tone: 'out' },
             { label: 'Amount to collect', amount: pos.collect, op: 'total', tone: 'out' },
           ]}
           branch={[
@@ -645,7 +645,7 @@ export function SettlementBreakdown({ partyId, onOpen }) {
             { label: 'Other amount', amount: pos.otherCredit, tone: 'credit', from: 0 },
             { label: 'Amount to return', amount: pos.pay, tone: 'credit', from: 0 },
           ]}
-          caption={`To collect ${fmt.money(pos.collect)} and to return ${fmt.money(pos.pay)} are shown separately. Informational net, only if both sides agree to offset: ${fmt.money(pos.collect)} − ${fmt.money(pos.pay)} = ${fmt.money(pos.collect - pos.pay)}.`}
+          caption={`We have to get ${fmt.money(pos.collect)} and we have to return ${fmt.money(pos.pay)} are shown separately. Informational net, only if both sides agree to offset: ${fmt.money(pos.collect)} − ${fmt.money(pos.pay)} = ${fmt.money(pos.collect - pos.pay)}.`}
         />
       </PanelBody>
     </Panel>

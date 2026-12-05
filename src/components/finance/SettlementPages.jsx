@@ -58,11 +58,11 @@ export function SettlementDashboard() {
   return (
     <PageStack>
       <FigureGrid>
-        <FigureCard label="Total contribution to collect" value={fmt.money(t.grossContributionReceivable)} tone="out" onClick={() => navigate('settlement/collections')} />
-        <FigureCard label="Total to return" value={fmt.money(t.totalCredits)} tone="credit" onClick={() => navigate('settlement/credits')} />
-        <FigureCard label="To return at settle-up" value={fmt.money(sum(toRefund, (x) => x.pos.amountToPay))} tone="credit" onClick={() => navigate('settlement/credits')} />
-        <FigureCard label="Parties to collect from" value={String(toCollect.length)} onClick={() => navigate('settlement/collections')} />
-        <FigureCard label="Parties to return money to" value={String(toRefund.length)} onClick={() => navigate('settlement/credits')} />
+        <FigureCard label="Total we have to get" value={fmt.money(t.grossContributionReceivable)} tone="out" onClick={() => navigate('settlement/collections')} />
+        <FigureCard label="Total we have to return" value={fmt.money(t.totalCredits)} tone="credit" onClick={() => navigate('settlement/credits')} />
+        <FigureCard label="We have to return at settle-up" value={fmt.money(sum(toRefund, (x) => x.pos.amountToPay))} tone="credit" onClick={() => navigate('settlement/credits')} />
+        <FigureCard label="Parties we have to get from" value={String(toCollect.length)} onClick={() => navigate('settlement/collections')} />
+        <FigureCard label="Parties we have to return to" value={String(toRefund.length)} onClick={() => navigate('settlement/credits')} />
         <FigureCard label="Pending settle-ups" value={String(pending.length)} tone={pending.length ? 'pending' : undefined} onClick={() => navigate('settlement/history', { status: 'open' })} />
         <FigureCard label="Fully settled parties" value={String(settledParties.length)} tone="in" onClick={() => navigate('settlement/history', { status: 'Settled' })} />
       </FigureGrid>
@@ -94,7 +94,7 @@ function PositionsTable({ title, list, columns = 'all' }) {
             getTables={() => [
               {
                 title,
-                columns: [{ label: 'Party' }, { label: 'Contribution to collect', align: 'right' }, { label: 'Extra contribution paid', align: 'right' }, { label: 'Other amount', align: 'right' }, { label: 'To collect', align: 'right' }, { label: 'To return', align: 'right' }, { label: 'Open settle-up' }],
+                columns: [{ label: 'Party' }, { label: 'We have to get', align: 'right' }, { label: 'Extra contribution paid', align: 'right' }, { label: 'Other amount', align: 'right' }, { label: 'We have to get', align: 'right' }, { label: 'We have to return', align: 'right' }, { label: 'Open settle-up' }],
                 rows: list.map((x) => [x.party.name, fmt.money(x.pos.contributionReceivable), fmt.money(x.pos.contributionCredit), fmt.money(x.pos.otherCredit), fmt.money(x.pos.amountToCollect), fmt.money(x.pos.amountToPay), open.get(x.party.id)?.number || '']),
                 totalRow: ['Total', fmt.money(sum(list, (x) => x.pos.contributionReceivable)), fmt.money(sum(list, (x) => x.pos.contributionCredit)), fmt.money(sum(list, (x) => x.pos.otherCredit)), fmt.money(sum(list, (x) => x.pos.amountToCollect)), fmt.money(sum(list, (x) => x.pos.amountToPay)), ''],
               },
@@ -106,10 +106,10 @@ function PositionsTable({ title, list, columns = 'all' }) {
         head={
           <>
             <Th mobile="wide">Party</Th>
-            {show('contribution') && <Th align="right">Contribution to collect</Th>}
-            {show('credit') && <Th align="right">To return</Th>}
-            <Th align="right">To collect</Th>
-            {show('credit') && <Th align="right">To return</Th>}
+            {show('contribution') && <Th align="right">We have to get</Th>}
+            {show('credit') && <Th align="right">We have to return</Th>}
+            <Th align="right">We have to get</Th>
+            {show('credit') && <Th align="right">We have to return</Th>}
             <Th>Settle-up</Th>
           </>
         }
@@ -153,7 +153,7 @@ function PositionsTable({ title, list, columns = 'all' }) {
 function CollectionsPage() {
   const { books } = useFinance();
   const list = positions(books).filter((x) => x.pos.contributionReceivable > 0);
-  return <PositionsTable title="Contribution to collect" list={list} columns={['contribution']} />;
+  return <PositionsTable title="We have to get" list={list} columns={['contribution']} />;
 }
 
 function SettlementCreditsPage() {
@@ -177,8 +177,8 @@ export function PendingMoneyPage() {
         value={tab}
         onChange={(t) => navigate('settlement/open', { tab: t })}
         tabs={[
-          { id: 'collect', label: 'To collect' },
-          { id: 'owed', label: 'To return' },
+          { id: 'collect', label: 'We have to get' },
+          { id: 'owed', label: 'We have to return' },
           { id: 'split', label: 'Not yet split' },
         ]}
       />
@@ -214,7 +214,7 @@ function PositionFields({ pos, adjustment = 0 }) {
   const { fmt } = useFinance();
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <ReadOnlyField label="Contribution to collect" value={fmt.money(pos.contributionReceivable)} />
+      <ReadOnlyField label="We have to get" value={fmt.money(pos.contributionReceivable)} />
       <ReadOnlyField label="Extra contribution paid" value={fmt.money(pos.contributionCredit)} />
       <ReadOnlyField label="Other amount" value={fmt.money(pos.otherCredit)} />
       <ReadOnlyField label="Approved adjustment" value={fmt.money(adjustment)} hint="Credit used against this party’s own balance, approved by Admin from the due-to-party account." />
@@ -493,11 +493,11 @@ export function SettlementHistory() {
                 <option key={x}>{x}</option>
               ))}
             </select>
-            <ExportMenu title="Settle-ups" getTables={() => [{ title: 'Settle-ups', columns: [{ label: 'Number' }, { label: 'Date' }, { label: 'Party' }, { label: 'To collect', align: 'right' }, { label: 'To pay', align: 'right' }, { label: 'Prepared by' }, { label: 'Approved by' }, { label: 'Status' }], rows: list.map((s) => [s.number, fmt.date(s.date), parties.get(s.partyId)?.name || '', fmt.money(s.position.amountToCollect), fmt.money(s.position.amountToPay), s.preparedBy, s.approvedBy, s.status]) }]} />
+            <ExportMenu title="Settle-ups" getTables={() => [{ title: 'Settle-ups', columns: [{ label: 'Number' }, { label: 'Date' }, { label: 'Party' }, { label: 'We have to get', align: 'right' }, { label: 'We have to return', align: 'right' }, { label: 'Prepared by' }, { label: 'Approved by' }, { label: 'Status' }], rows: list.map((s) => [s.number, fmt.date(s.date), parties.get(s.partyId)?.name || '', fmt.money(s.position.amountToCollect), fmt.money(s.position.amountToPay), s.preparedBy, s.approvedBy, s.status]) }]} />
           </div>
         }
       />
-      <Table head={<><Th>Number</Th><Th>Date</Th><Th mobile="wide">Party</Th><Th align="right">To collect</Th><Th align="right">To pay</Th><Th>Prepared by</Th><Th>Status</Th></>}>
+      <Table head={<><Th>Number</Th><Th>Date</Th><Th mobile="wide">Party</Th><Th align="right">We have to get</Th><Th align="right">We have to return</Th><Th>Prepared by</Th><Th>Status</Th></>}>
         {list.length === 0 ? (
           <EmptyRow colSpan={7}>No settle-ups.</EmptyRow>
         ) : (
