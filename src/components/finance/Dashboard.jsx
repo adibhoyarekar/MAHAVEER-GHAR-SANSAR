@@ -170,7 +170,7 @@ export function Dashboard({ period: startPeriod }) {
         </div>
       </section>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
-        <FigureCard label="Contribution to collect" value={fmt.money(t.grossContributionReceivable)} tone="out" hint={`Net ${fmt.money(t.netContributionReceivable)} after extra paid`} onClick={() => navigate('ledgers/contribution')} />
+        <FigureCard label="We have to get" value={fmt.money(t.grossContributionReceivable)} tone="out" hint={`Net ${fmt.money(t.netContributionReceivable)} after extra paid`} onClick={() => navigate('ledgers/contribution')} />
         <FigureCard label="Extra contribution paid" value={fmt.money(t.contributionCredits)} tone="credit" onClick={() => navigate('ledgers/credit')} />
         <FigureCard label="Receipts not yet split" value={fmt.money(t.unallocatedReceipts)} tone={t.unallocatedReceipts ? 'pending' : undefined} onClick={() => navigate('settlement/unallocated')} />
         <FigureCard label="Pending settle-ups" value={String(t.pendingSettlements)} tone={t.pendingSettlements ? 'pending' : undefined} onClick={() => navigate('settlement/history', { status: 'open' })} />
@@ -198,13 +198,13 @@ export function Dashboard({ period: startPeriod }) {
           <HBarChart rows={charts.contributions} onSelect={openParty} />
         </ChartPanel>
         <ChartPanel title="Party outstanding balances" description="Contribution unpaid today">
-          <HBarChart rows={charts.outstanding} parts={[{ key: 'contribution', label: 'To collect', color: SERIES.out }]} onSelect={openParty} />
+          <HBarChart rows={charts.outstanding} parts={[{ key: 'contribution', label: 'We have to get', color: SERIES.out }]} onSelect={openParty} />
         </ChartPanel>
-        <ChartPanel title="To return, by party" description="Money to return today">
-          <DonutChart slices={charts.credits} centerLabel="To return" onSelect={(s) => navigate('ledgers/credit', { id: s.key })} />
+        <ChartPanel title="We have to return, by party" description="Money to return today">
+          <DonutChart slices={charts.credits} centerLabel="We have to return" onSelect={(s) => navigate('ledgers/credit', { id: s.key })} />
         </ChartPanel>
         <ChartPanel title="Group-wise contribution performance" description="Due, received (including not yet split group receipts) and outstanding">
-          <BarChart data={charts.groups} series={[{ key: 'due', label: 'Due', color: SERIES.neutral }, { key: 'received', label: 'Received', color: SERIES.in }, { key: 'outstanding', label: 'Balance left', color: SERIES.out }]} onSelect={(d) => navigate('visual/custom', { group: d.key })} />
+          <BarChart data={charts.groups} series={[{ key: 'due', label: 'Due', color: SERIES.neutral }, { key: 'received', label: 'Received', color: SERIES.in }, { key: 'outstanding', label: 'Still to come', color: SERIES.out }]} onSelect={(d) => navigate('visual/custom', { group: d.key })} />
         </ChartPanel>
         <ChartPanel title="Settle-up status" description="Settle-ups by status">
           <DonutChart slices={charts.statusCounts} centerLabel="Settle-ups" onSelect={(s) => navigate('settlement/history', { status: s.label })} count />

@@ -63,7 +63,7 @@ const STATUS_LABEL = {
   Reversal: 'Cancelling entry',
   Settled: 'Fully settled',
   'Pending Approval': 'Waiting for approval',
-  Outstanding: 'Balance left',
+  Outstanding: 'Still to come',
   'Posted from legacy': 'Recorded from old data',
 };
 

@@ -84,7 +84,7 @@ export const VISIBLE_CATEGORY_LABELS = Object.fromEntries(Object.entries(CATEGOR
 export const KIND_LABELS = {
   cash_in: 'Cash received',
   cash_out: 'Cash paid',
-  contribution_due: 'To collect',
+  contribution_due: 'We have to get',
   adjustment: 'Correction',
 };
 

@@ -67,8 +67,8 @@ export function AllLedgers() {
   return (
     <PageStack>
       <FigureGrid>
-        <FigureCard label="Total contribution to collect" value={fmt.money(t.grossContributionReceivable)} tone="out" onClick={() => setOnly('due')} />
-        <FigureCard label="To return" value={fmt.money(t.totalCredits)} tone="credit" onClick={() => setOnly('credit')} />
+        <FigureCard label="Total we have to get" value={fmt.money(t.grossContributionReceivable)} tone="out" onClick={() => setOnly('due')} />
+        <FigureCard label="We have to return" value={fmt.money(t.totalCredits)} tone="credit" onClick={() => setOnly('credit')} />
         <FigureCard label="Receipts not yet split" value={fmt.money(t.unallocatedReceipts)} hint="Held for groups, not parties" onClick={() => navigate('settlement/unallocated')} />
       </FigureGrid>
       <FilterPanel>
@@ -136,7 +136,7 @@ export function AccountBookPage() {
         onChange={(t) => navigate('ledgers/book', { tab: t })}
         tabs={[
           { id: 'contribution', label: 'Contribution' },
-          { id: 'credit', label: 'To return' },
+          { id: 'credit', label: 'We have to return' },
         ]}
       />
       <LedgerByType key={`${tab}-${route.params.id || ''}`} ledger={tab} />
@@ -155,12 +155,12 @@ function LedgerByType({ ledger }) {
   const config = {
     contribution: {
       title: 'Contribution account',
-      cols: ['Old unpaid amount', 'New charges', 'Received', 'Balance left', 'Balance created'],
+      cols: ['Old unpaid amount', 'New charges', 'Received', 'Still to come', 'Balance created'],
       row: (s) => [s.contribution.opening, s.contribution.charges, s.contribution.received, maxMoney(s.contribution.outstanding, 0), s.contribution.creditCreated],
       filter: (s) => s.contribution.opening || s.contribution.charges || s.contribution.received,
     },
     credit: {
-      title: 'To return account',
+      title: 'We have to return account',
       cols: ['Extra contribution paid', 'Other amount', 'Refunded', 'Available'],
       row: (s) => [s.creditTotals.excess_contribution, s.creditTotals.other_approved, sum(s.credits, (c) => c.refunded), s.totalCredit],
       filter: (s) => s.credits.length,
@@ -257,9 +257,9 @@ export function CreditList({ onlyAvailable = true }) {
   return (
     <Panel>
       <PanelHeader
-        title="Money to return"
+        title="Money we have to return"
         description="Refund, retain or adjust a credit from the party’s account of money due to the party. Amounts due to a party never move between parties."
-        actions={<ExportMenu title="To return" getTables={() => [{ title: 'To return', columns: [{ label: 'Date' }, { label: 'Party' }, { label: 'Type' }, { label: 'Source' }, { label: 'Original', align: 'right' }, { label: 'Used', align: 'right' }, { label: 'Refunded', align: 'right' }, { label: 'Available', align: 'right' }, { label: 'Status' }], rows: rows.map((c) => [fmt.date(c.date), c.party.name, CREDIT_LABELS[c.type], c.sourceLabel, fmt.money(c.original), fmt.money(c.used), fmt.money(c.refunded), fmt.money(c.available), c.status]) }]} />}
+        actions={<ExportMenu title="We have to return" getTables={() => [{ title: 'We have to return', columns: [{ label: 'Date' }, { label: 'Party' }, { label: 'Type' }, { label: 'Source' }, { label: 'Original', align: 'right' }, { label: 'Used', align: 'right' }, { label: 'Refunded', align: 'right' }, { label: 'Available', align: 'right' }, { label: 'Status' }], rows: rows.map((c) => [fmt.date(c.date), c.party.name, CREDIT_LABELS[c.type], c.sourceLabel, fmt.money(c.original), fmt.money(c.used), fmt.money(c.refunded), fmt.money(c.available), c.status]) }]} />}
       />
       <Table
         head={
